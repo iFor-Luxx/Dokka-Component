@@ -1,0 +1,11 @@
+[package]
+name = "dokka"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Añade componentes de Dokka Components UI a tu proyecto"
+
+[dependencies]
+
+[lints]
+workspace = true

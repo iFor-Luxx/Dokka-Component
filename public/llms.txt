@@ -2,24 +2,26 @@
 
 > Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 27 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
-Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y qué zona se pulsa. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
+Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
 ## Notas para generar código
 
+- Requiere Rust 1.88 o superior (edición 2024).
 - Los crates se añaden desde el repositorio con `cargo add --git https://github.com/iFor-Luxx/Dokka-Component <crate>`; no pongas versiones de crates.io.
 - El nombre del crate lleva guiones (`dokka-search-field`) y el del módulo guiones bajos (`dokka_search_field`).
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- El tema se obtiene con `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`); en otras plataformas lo aporta la aplicación.
-- Usa solo las funciones y tipos que aparecen en la referencia de cada componente.
+- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
+- No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, con `paint_panel`, `paint_overlay`, `paint_text` y `paint_icon`); en otras plataformas lo aporta la aplicación.
+- Usa solo las funciones y tipos que aparecen en la referencia.
 
 ## Documentación
 
-- [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento y firmas públicas de todos los componentes
+- [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento, tipos base y firmas públicas de todos los componentes
 - [Instalación](/#instalacion)
 - [Catálogo](/#catalogo)
 - [Cómo funcionan](/#como-funcionan)
-- [Accesibilidad y adaptación](/#accesibilidad)
+- [Adaptación](/#accesibilidad)
 - [Repositorio](https://github.com/iFor-Luxx/Dokka-Component)
 
 ## Controles básicos

@@ -2,7 +2,7 @@
 
 > Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 27 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
-Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y qué zona se pulsa. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
+Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
 Dokka Components UI es una librería de componentes escritos en Rust para construir interfaces de escritorio con el acabado de macOS: superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente de principio a fin. Reúne desde las piezas básicas, como interruptores, deslizadores y selectores, hasta paneles completos de batería, red, sonido y música, un centro de control, un calendario, un buscador, una cuadrícula de aplicaciones y menús contextuales.
 
@@ -19,12 +19,14 @@ Cada componente es su propio crate y devuelve una descripción de qué dibujar: 
 
 ## Notas para generar código
 
+- Requiere Rust 1.88 o superior (edición 2024).
 - Los crates se añaden desde el repositorio con `cargo add --git https://github.com/iFor-Luxx/Dokka-Component <crate>`; no pongas versiones de crates.io.
 - El nombre del crate lleva guiones (`dokka-search-field`) y el del módulo guiones bajos (`dokka_search_field`).
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- El tema se obtiene con `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`); en otras plataformas lo aporta la aplicación.
-- Usa solo las funciones y tipos que aparecen en la referencia de cada componente.
+- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
+- No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, con `paint_panel`, `paint_overlay`, `paint_text` y `paint_icon`); en otras plataformas lo aporta la aplicación.
+- Usa solo las funciones y tipos que aparecen en la referencia.
 
 ## Instalación
 
@@ -87,7 +89,7 @@ impl Ajustes {
 }
 ```
 
-Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa. Tu aplicación se las entrega a su renderizador, que es quien las pinta.
+Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa (`Overlay`). Tu aplicación se las entrega a su renderizador, que es quien las pinta.
 
 ### Verlo en pantalla
 
@@ -98,6 +100,8 @@ cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-web-canvas
 cargo add wasm-bindgen
 cargo add web-sys --features CanvasRenderingContext2d
 ```
+
+Con paneles sueltos:
 
 ```rust
 use dokka_scene::Panel;
@@ -111,6 +115,64 @@ pub fn pintar(ctx: &CanvasRenderingContext2d, paneles: &[Panel]) -> Result<(), J
         paint_panel(ctx, panel)?;
     }
     Ok(())
+}
+```
+
+Con una capa (`Overlay`), por ejemplo el calendario completo. Además de lo anterior:
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme dokka-icons dokka-nav-pill dokka-popup-panel
+```
+
+```rust
+use dokka_calendar_panel::{
+    calendar_month, calendar_panel, calendar_pill_props, calendar_size, calendar_step,
+};
+use dokka_nav_pill::NavPillIcons;
+use dokka_scene::{Overlay, Rect};
+use dokka_theme::Theme;
+use dokka_web_canvas::paint_overlay;
+use wasm_bindgen::JsValue;
+use web_sys::CanvasRenderingContext2d;
+
+/// El estado vive en tu aplicación: la fecha de hoy y cuántos meses te has movido.
+pub struct Calendario {
+    tema: Theme,
+    iconos: NavPillIcons,
+    /// (año, mes de 1 a 12, día).
+    hoy: (u16, u16, u16),
+    desfase: i32,
+}
+
+impl Calendario {
+    pub fn nuevo(hoy: (u16, u16, u16)) -> Self {
+        let tema = dokka_theme::light();
+        Self { iconos: NavPillIcons::new(&tema), tema, hoy, desfase: 0 }
+    }
+
+    fn zona() -> Rect {
+        let medida = calendar_size();
+        Rect { x: 0.0, y: 0.0, width: medida.width, height: medida.height }
+    }
+
+    pub fn dibujar(&self) -> Overlay {
+        // `true`: la semana empieza en lunes.
+        let mes = calendar_month(self.hoy, self.desfase, true);
+        // `None`: ninguna flecha bajo el cursor.
+        let pildora = calendar_pill_props(Self::zona(), None);
+        calendar_panel(&self.tema, &self.iconos, Self::zona(), &mes, &pildora)
+    }
+
+    /// Las flechas cambian de mes; vuelve a pintar después.
+    pub fn clic(&mut self, x: f32, y: f32) {
+        if let Some(desfase) = calendar_step(self.desfase, Self::zona(), x, y) {
+            self.desfase = desfase;
+        }
+    }
+
+    pub fn pintar(&self, ctx: &CanvasRenderingContext2d) -> Result<(), JsValue> {
+        paint_overlay(ctx, &self.dibujar())
+    }
 }
 ```
 
@@ -128,7 +190,7 @@ Las dependencias van en un solo sentido, hacia el núcleo:
 - **dokka-model**: Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción.
 - **dokka-icons**: Los iconos, dibujados con formas. Los de interfaz salen de Lucide.
 
-## Accesibilidad y adaptación
+## Adaptación
 
 - **Proyectos nuevos o en marcha**: Se suma como una dependencia más, sin reorganizar tu código. Solo tienes que conectar sus piezas a tu renderizador.
 - **Escritorio o navegador**: Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente.
@@ -156,9 +218,806 @@ pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
 
 MIT: se puede usar, modificar y redistribuir, también en proyectos comerciales, conservando el aviso de licencia.
 
+## Tipos base
+
+Los tipos del núcleo que aparecen en las firmas de los componentes, con sus campos. Los iconos de `dokka-icons` son funciones que reciben un color y devuelven un `Drawing`.
+
+### dokka-scene
+
+```rust
+/// Imagen en memoria: BGRA de 8 bits, alfa premultiplicado, filas de arriba abajo.
+pub struct Bitmap {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<u8>,
+}
+
+/// Color con transparencia, 8 bits por canal.
+pub struct Color {
+    pub red: u8,
+    pub green: u8,
+    pub blue: u8,
+    pub alpha: u8,
+}
+
+/// Cursor tras un texto de una línea: la escena dice detrás de qué texto va y
+/// la plataforma mide ESE texto con la misma fuente, tamaño y peso con que lo
+/// pinta (incluyendo los espacios finales) y coloca ahí el cursor.
+///
+/// Con la casilla vacía el cursor va al inicio del texto. `max_x` es el borde
+/// derecho que ni el texto ni el cursor pueden pasar. `visible` junta el foco
+/// y el parpadeo: `false` lo oculta sin destruir la capa.
+pub struct TextCursor {
+    /// Borde izquierdo donde empieza el texto.
+    pub text_x: f32,
+    /// Centro vertical del texto; el cursor se centra en él.
+    pub center_y: f32,
+    /// Lo escrito; vacío deja el cursor al inicio.
+    pub content: String,
+    /// Tamaño y peso iguales a los del `Text` pintado.
+    pub size: f32,
+    pub is_bold: bool,
+    /// Borde derecho interior de la casilla.
+    pub max_x: f32,
+    /// Aire entre la última letra y el cursor (0 con la casilla vacía).
+    pub gap: f32,
+    pub width: f32,
+    pub height: f32,
+    pub color: Color,
+    pub visible: bool,
+}
+
+/// Línea que separa grupos dentro de un panel.
+pub struct Divider {
+    pub bounds: Rect,
+    pub color: Color,
+}
+
+/// Punto circular; `x` e `y` son su esquina superior izquierda.
+pub struct Dot {
+    pub x: f32,
+    pub y: f32,
+    pub diameter: f32,
+    pub color: Color,
+}
+
+/// Forma plana en unidades del lienzo.
+pub enum Shape {
+    RoundedRect {
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+        radius: f32,
+        color: Color,
+    },
+    Circle {
+        x: f32,
+        y: f32,
+        radius: f32,
+        color: Color,
+    },
+    Line {
+        from: (f32, f32),
+        to: (f32, f32),
+        width: f32,
+        color: Color,
+    },
+    Triangle {
+        points: [(f32, f32); 3],
+        color: Color,
+    },
+    /// Texto centrado en (`x`, `y`).
+    Text {
+        text: String,
+        x: f32,
+        y: f32,
+        size: f32,
+        is_bold: bool,
+        color: Color,
+    },
+    /// Glifo de la fuente de iconos, centrado en (`x`, `y`).
+    /// `size` va en las mismas unidades del lienzo que `Text`.
+    Glyph {
+        glyph: char,
+        x: f32,
+        y: f32,
+        size: f32,
+        color: Color,
+    },
+}
+
+/// Imagen vectorial: las formas se pintan en orden.
+pub struct Drawing {
+    pub shapes: Vec<Shape>,
+}
+
+/// Borde donde el desenfoque es más fuerte; hacia el lado contrario se apaga.
+pub enum BlurEdge {
+    Top,
+    Bottom,
+}
+
+/// Zona de desenfoque progresivo, como en macOS: lo que pasa por debajo se
+/// desenfoca y se lava con el color del fondo cada vez más hacia un borde,
+/// sin corte visible. Reutilizable en cualquier superficie.
+pub struct GradualBlur {
+    pub bounds: Rect,
+    pub edge: BlurEdge,
+    /// Color del lavado; su alfa es el que alcanza en el borde.
+    pub tint: Color,
+    /// Desenfoque que se acumula en el borde.
+    pub blur_radius: f32,
+    /// Capas apiladas: más capas, transición más suave.
+    pub layers: u8,
+    /// De 0 (invisible) a 1 (plena).
+    pub strength: f32,
+}
+
+/// Contenido de un icono.
+pub enum IconImage {
+    Pixels(Arc<Bitmap>),
+    Drawing(Arc<Drawing>),
+}
+
+/// Icono cuadrado dentro de un panel.
+pub struct Icon {
+    pub x: f32,
+    pub y: f32,
+    pub side: f32,
+    pub image: Option<IconImage>,
+    /// Color del cuadro que se muestra cuando no hay imagen.
+    pub placeholder: Color,
+    pub placeholder_radius: f32,
+}
+
+/// Etiqueta flotante: píldora de cristal con punta hacia el icono.
+/// La plataforma mide el texto y calcula el tamaño: el radio de la
+/// píldora es la mitad de su alto y la punta usa el mismo tinte y borde,
+/// sin costura entre ambas piezas.
+pub struct Label {
+    pub text: String,
+    pub center_x: f32,
+    /// Centro vertical para etiquetas laterales; sin uso abajo.
+    pub center_y: f32,
+    /// Extremo de la punta hacia el icono (abajo o al lado).
+    pub bottom: f32,
+    /// Lado donde está el icono respecto a la píldora.
+    pub side: LabelSide,
+    pub font_size: f32,
+    pub text_color: Color,
+    pub tint: Color,
+    pub border: Color,
+    pub border_width: f32,
+    pub padding_x: f32,
+    pub padding_y: f32,
+    pub pointer_height: f32,
+    /// Radio del vértice de la punta.
+    pub pointer_radius: f32,
+}
+
+/// Dónde está el icono respecto a la etiqueta.
+pub enum LabelSide {
+    Below,
+    After,
+    Before,
+}
+
+/// Botones que deben verse por encima de una miniatura.
+pub struct Controls {
+    pub panel: Panel,
+    pub icons: Vec<Icon>,
+}
+
+/// Panel flotante sobre la escena principal.
+/// Orden de pintado: panel, píldora, punta, resaltado, líneas, puntos, textos, iconos.
+pub struct Overlay {
+    pub panel: Panel,
+    /// Sombra suave bajo el fondo, con su forma redondeada. Hoy nadie la pide;
+    /// existe para que cualquier panel pueda pedirla igual que las piezas.
+    pub panel_shadow: Option<Shadow>,
+    /// Piezas de cristal separadas (cápsulas y círculos) sobre el panel.
+    pub tiles: Vec<Panel>,
+    /// Sombra suave bajo cada pieza (`tiles`), con su forma redondeada.
+    /// La piden el buscador y el Centro de control; el resto vale `None`.
+    pub tile_shadow: Option<Shadow>,
+    /// Sombra distinta para la pieza levantada del Centro de control: solo
+    /// vale para la pieza cuyo cristal tiene exactamente estos límites.
+    pub lift_shadow: Option<LiftShadow>,
+    /// Fondo de la píldora segmentada de navegación, sobre el panel.
+    /// Su hover va en `highlight`.
+    pub pill: Option<Panel>,
+    pub highlight: Option<Panel>,
+    /// Rectángulos planos (tinte y borde, sin cristal) sobre el panel: barras
+    /// de deslizadores y tarjetas. Se pintan tras el resaltado.
+    pub flat_panels: Vec<Panel>,
+    pub dividers: Vec<Divider>,
+    /// Cursores tras un texto: la plataforma mide ese texto y los coloca.
+    pub cursors: Vec<TextCursor>,
+    /// Se dibujan debajo de los textos.
+    pub dots: Vec<Dot>,
+    pub pointer: Option<Pointer>,
+    pub texts: Vec<Text>,
+    /// Iconos sobre el resaltado, junto a los textos (el chevrón del menú).
+    pub icons: Vec<Icon>,
+    /// Dueño explícito de cada plano, texto e icono, por pieza (`tiles`).
+    /// Vacío o más corto usa la posición como hoy; solo el Centro de
+    /// control lo rellena para que la pieza levantada quede entera encima.
+    pub owners: PieceOwners,
+    pub thumbnails: Vec<Thumbnail>,
+    /// La plataforma los pone en una capa propia, sobre las miniaturas.
+    pub controls: Option<Controls>,
+    /// Cuánto se ve el panel, de 0 (oculto) a 1 (reposo).
+    /// El menú siempre vale 1.
+    pub opacity: f32,
+    /// Escala del panel, con origen en `origin`. Los paneles animados
+    /// crecen desde el icono; el menú siempre vale 1.
+    pub scale: f32,
+    /// Punto que queda fijo al escalar, en unidades lógicas
+    /// (centro inferior del panel, sobre el icono).
+    pub origin: (f32, f32),
+}
+
+/// Panel de cristal con esquinas redondeadas.
+pub struct Panel {
+    pub bounds: Rect,
+    pub corner_radius: f32,
+    pub border_width: f32,
+    pub tint: Color,
+    pub border: Color,
+}
+
+/// Dueño explícito de cada plano, texto e icono del panel flotante.
+///
+/// `None` (o vector más corto) deja la asignación por posición de siempre.
+pub struct PieceOwners {
+    /// Dueño de cada panel plano (`flat_panels`), por índice.
+    pub flats: Vec<Option<usize>>,
+    /// Dueño de cada texto (`texts`), por índice.
+    pub texts: Vec<Option<usize>>,
+    /// Dueño de cada icono (`icons`), por índice.
+    pub icons: Vec<Option<usize>>,
+}
+
+/// Punta que une el panel con el sitio pulsado. La base mide el doble que la altura.
+pub struct Pointer {
+    pub center_x: f32,
+    /// Centro vertical para puntas laterales; sin uso abajo.
+    pub center_y: f32,
+    pub height: f32,
+    pub side: PointerSide,
+}
+
+pub enum PointerSide {
+    Bottom,
+    Left,
+    Right,
+}
+
+/// Rectángulo en unidades lógicas, con origen arriba a la izquierda.
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// Sombra negra suave bajo una pieza de cristal.
+///
+/// El color trae su propia opacidad (negro con alfa ~25-35%), el desenfoque
+/// ronda 24-32 y el desplazamiento baja unos 8. La plataforma la dibuja con
+/// `DropShadow` bajo el cristal, con la misma forma redondeada, sin tapar el
+/// interior translúcido. `None` donde se pida es no tener sombra.
+pub struct Shadow {
+    pub color: Color,
+    pub blur: f32,
+    pub offset: (f32, f32),
+}
+
+/// Sombra distinta para la pieza cuyo cristal tiene exactamente estos límites.
+pub struct LiftShadow {
+    pub bounds: Rect,
+    pub shadow: Shadow,
+}
+
+/// Tamaño en unidades lógicas.
+pub struct Size {
+    pub width: f32,
+    pub height: f32,
+}
+
+/// Cómo se coloca el texto respecto a `x`.
+pub enum TextAlign {
+    Center,
+    Left,
+    Right,
+}
+
+/// Texto de una línea. Con `Center` va centrado en `x`;
+/// con `Left` empieza en `x`; con `Right` termina en `x`.
+pub struct Text {
+    pub x: f32,
+    pub center_y: f32,
+    pub content: String,
+    pub size: f32,
+    pub is_bold: bool,
+    pub color: Color,
+    pub align: TextAlign,
+}
+
+/// Vista en vivo de una ventana de otra app.
+///
+/// La plataforma la dibuja por encima de todo lo demás de la escena, así que lo que
+/// deba verse junto a ella tiene que ir en la esquina reservada.
+pub struct Thumbnail {
+    /// Identificador de la ventana mostrada.
+    pub window: u64,
+    /// Hueco disponible; la miniatura se ajusta sin deformarse.
+    pub bounds: Rect,
+    /// Lado del cuadrado libre en la esquina inferior derecha.
+    pub reserved_corner: f32,
+}
+
+impl Color {
+    pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self
+}
+
+impl IconImage {
+    /// `true` si es el mismo objeto en memoria, sin comparar su contenido.
+    pub fn is_same(&self, other: &Self) -> bool
+}
+```
+
+### dokka-model
+
+```rust
+/// El contenido del panel.
+pub enum BatteryPanelStyle {
+    Rings,
+    List,
+}
+
+/// Esquina superior izquierda de una pieza en la rejilla de 4 columnas.
+pub struct ControlCell {
+    pub col: u8,
+    pub row: u8,
+}
+
+/// Casilla de cada una de las 13 piezas (índice = pieza como número).
+pub struct ControlCells;
+
+/// Cada pieza del Centro de control, en su orden de fábrica.
+pub enum ControlItem {
+    Network,
+    Music,
+    Desktop,
+    Lock,
+    Settings,
+    TaskView,
+    Project,
+    Brightness,
+    Sound,
+    Calculator,
+    ScreenClip,
+    Clock,
+    TaskManager,
+}
+
+/// Conjunto de controles ocultos, como máscara de bits. Vacío por defecto.
+pub struct HiddenControls;
+
+/// Qué clase de aparato es; decide su dibujo.
+pub enum BatteryKind {
+    Computer,
+    Mouse,
+    Keyboard,
+    Headset,
+    Gamepad,
+    Other,
+}
+
+/// Último dato conocido de un aparato. Nunca se inventa un porcentaje.
+pub struct DeviceBattery {
+    /// Estable entre lecturas.
+    pub id: String,
+    pub name: String,
+    pub kind: BatteryKind,
+    /// De 0 a 100.
+    pub percent: u8,
+    pub charging: bool,
+    /// `None` si el dato es de la última lectura; si el aparato no contestó,
+    /// minutos desde que lo hizo.
+    pub stale_minutes: Option<u32>,
+}
+
+/// Volumen general del equipo.
+pub struct VolumeState {
+    /// De 0 (silencio) a 1 (máximo).
+    pub level: f32,
+    pub is_muted: bool,
+}
+
+/// Salida de audio activa (punto de render).
+pub struct AudioOutput {
+    /// Identificador del punto (`IMMDevice::GetId`).
+    pub id: String,
+    /// Nombre descriptivo (`PKEY_Device_FriendlyName`).
+    pub name: String,
+    /// `true` si es la predeterminada multimedia.
+    pub is_default: bool,
+}
+
+/// Cómo está conectado el equipo.
+pub enum NetworkKind {
+    Offline,
+    Ethernet,
+    Wifi,
+    Other,
+}
+
+/// Conexión de red en uso.
+pub struct NetworkState {
+    pub kind: NetworkKind,
+    /// Nombre de la red; vacío si no hay conexión.
+    pub name: String,
+    pub has_internet: bool,
+    /// Nombre del perfil VPN activo, si lo hay. La red real sigue en
+    /// `kind`/`name`: la VPN no cambia el tipo ni el icono.
+    pub vpn: Option<String>,
+}
+
+/// Canción o vídeo que informa una app.
+pub struct NowPlayingInfo {
+    pub title: String,
+    pub artist: String,
+    pub is_playing: bool,
+}
+
+pub struct TrayItemId;
+
+/// Versión `mayor.menor.parche`; se compara en ese orden.
+pub struct Version {
+    pub major: u32,
+    pub minor: u32,
+    pub patch: u32,
+}
+
+impl ControlCells {
+    /// Casilla guardada de esta pieza.
+    pub fn cell(self, item: ControlItem) -> ControlCell
+    /// Fija la casilla guardada de esta pieza.
+    pub fn set(&mut self, item: ControlItem, cell: ControlCell)
+    /// Copia con las visibles en casillas sin solape: se ordenan por
+    /// (fila, columna, índice de fábrica) y cada una baja filas hasta no
+    /// solapar con las ya colocadas; `first` va la primera si se pide.
+    /// Las ocultas quedan como estaban.
+    pub fn resolved(self, hidden: HiddenControls, first: Option<ControlItem>) -> Self
+    /// Suelta la pieza en `(col, row)` como inserción estable: se ordenan
+    /// las visibles sin ella por (fila, columna, índice de fábrica), se
+    /// inserta donde señala el destino y cada una fluye a la primera
+    /// casilla libre; las ocultas no se tocan.
+    pub fn place(&mut self, item: ControlItem, col: u8, row: u8, hidden: HiddenControls)
+    /// Coloca esta pieza en la primera casilla libre donde quepa (por
+    /// filas, de izquierda a derecha), sin mover las demás.
+    pub fn auto_place(&mut self, item: ControlItem, hidden: HiddenControls)
+}
+
+impl ControlItem {
+    /// Nombre guardado en `menubar.hidden_controls`, en minúsculas.
+    pub fn name(self) -> &'static str
+    /// Pieza con este nombre guardado, si está bien escrita.
+    pub fn from_name(name: &str) -> Option<Self>
+    pub fn span(self) -> (u8, u8)
+}
+
+impl HiddenControls {
+    /// Sin nada oculto.
+    pub fn empty() -> Self
+    /// `true` si este control está oculto.
+    pub fn contains(self, item: ControlItem) -> bool
+    /// Oculta este control.
+    pub fn insert(&mut self, item: ControlItem)
+    /// Vuelve a mostrar este control.
+    pub fn remove(&mut self, item: ControlItem)
+    /// Copia con la Pantalla oculta si no hay brillo: así el resto recibe
+    /// el conjunto ya efectivo sin repetir la condición.
+    pub fn with_brightness_unavailable(self, with_brightness: bool) -> Self
+}
+
+impl Version {
+    /// Acepta `0.0.3` o la etiqueta `v0.0.3`; con sufijo u otra forma, `None`.
+    pub fn parse(text: &str) -> Option<Self>
+}
+```
+
+### dokka-theme
+
+```rust
+pub struct Theme {
+    pub dock: DockColors,
+    pub menubar: MenubarColors,
+    pub panel: PanelColors,
+    pub tooltip: TooltipColors,
+    pub media: MediaColors,
+    pub menu: MenuColors,
+    pub launchpad: LaunchpadColors,
+    pub settings: SettingsColors,
+    pub nav_pill: NavPillColors,
+    pub tray: TrayColors,
+    pub icons: IconColors,
+    pub installer: InstallerColors,
+    pub updates: UpdateColors,
+}
+
+pub struct DockColors {
+    pub background: Color,
+    pub border: Color,
+    pub placeholder: Color,
+    pub divider: Color,
+    pub running_dot: Color,
+    pub home_line: Color,
+    /// Borde oscuro de la línea, que la recorta sobre fondos claros.
+    pub home_line_border: Color,
+}
+
+/// Calendario y vistas previas.
+pub struct PanelColors {
+    pub background: Color,
+    pub border: Color,
+    pub text: Color,
+    /// Días vecinos del mes anterior y del siguiente: mismo tono que
+    /// el texto, atenuado para distinguirse sin perder legibilidad.
+    pub adjacent_text: Color,
+    pub highlight: Color,
+}
+
+pub struct TooltipColors {
+    pub tint: Color,
+    pub border: Color,
+    pub text: Color,
+}
+
+pub struct MediaColors {
+    pub background: Color,
+    pub border: Color,
+    pub icon: Color,
+}
+
+pub struct MenubarColors {
+    pub background: Color,
+    pub border: Color,
+    pub text: Color,
+    pub hover: Color,
+}
+
+/// Colores del menú del clic derecho.
+pub struct MenuColors {
+    pub background: Color,
+    pub border: Color,
+    pub text: Color,
+    pub highlighted_text: Color,
+    pub highlight: Color,
+    pub separator: Color,
+}
+
+/// Colores del Launchpad a pantalla completa.
+pub struct LaunchpadColors {
+    pub background: Color,
+    pub text: Color,
+    pub highlight: Color,
+    pub search_background: Color,
+    pub search_border: Color,
+    pub search_text: Color,
+    /// Marcador "Buscar" tenue junto al cursor cuando la casilla está enfocada y vacía.
+    pub search_placeholder: Color,
+    pub dot_active: Color,
+    pub dot_inactive: Color,
+    /// Baldosa clara de los iconos uniformes.
+    pub tile: Color,
+}
+
+pub struct NavPillColors {
+    pub background: Color,
+    pub border: Color,
+    pub icon: Color,
+    pub icon_disabled: Color,
+    pub divider: Color,
+    pub hover: Color,
+}
+
+/// Paneles de la barra superior: un solo cristal ahumado con texto blanco.
+pub struct TrayColors {
+    /// Fondo transparente que agrupa las piezas.
+    pub clear: Color,
+    pub tile: Color,
+    pub tile_border: Color,
+    /// Sombra negra suave bajo las piezas del buscador.
+    pub shadow: Color,
+    /// Tinte propio del Centro de control, apenas más translúcido que `tile`.
+    pub tile_translucent: Color,
+    pub text: Color,
+    pub secondary: Color,
+    pub track: Color,
+    pub fill: Color,
+    /// Círculo de un icono apagado y su icono.
+    pub circle: Color,
+    pub circle_icon: Color,
+    /// Círculo activo (blanco con icono azul).
+    pub circle_active: Color,
+    pub circle_active_icon: Color,
+    pub hover: Color,
+    /// Cristal único oscuro de cada menú.
+    pub panel: Color,
+    /// Borde fino del cristal único, con filo claro.
+    pub panel_border: Color,
+    /// Línea fina entre secciones del cristal único.
+    pub separator: Color,
+    /// Número del volumen sobre el relleno blanco.
+    pub percent: Color,
+    /// Relleno del anillo y de la batería con carga o por encima del 20%.
+    pub battery_ok: Color,
+    /// Relleno con 20% o menos sin cargar: el mismo rojo del instalador.
+    pub battery_low: Color,
+    /// Pista del anillo de batería: negro al 10%.
+    pub battery_track: Color,
+    /// Punto sobre el icono de actualización pendiente: el naranja del tema.
+    pub update_dot: Color,
+}
+
+pub struct SettingsColors {
+    pub window: Color,
+    pub window_border: Color,
+    pub sidebar: Color,
+    pub sidebar_border: Color,
+    pub search_background: Color,
+    pub search_border: Color,
+    pub search_text: Color,
+    pub search_icon: Color,
+    pub row_text: Color,
+    pub row_text_selected: Color,
+    pub selection: Color,
+    pub hover: Color,
+    pub title: Color,
+    pub nav: Color,
+    pub divider: Color,
+    pub card: Color,
+    pub card_border: Color,
+    pub card_text: Color,
+    /// Pista encendida del interruptor.
+    pub switch_on: Color,
+    /// Pista apagada del interruptor.
+    pub switch_off: Color,
+    /// Tirador del interruptor.
+    pub switch_knob: Color,
+    pub danger: Color,
+    /// Barra del deslizador.
+    pub slider_track: Color,
+    /// Relleno del deslizador cuando responde.
+    pub slider_fill: Color,
+    /// Relleno del deslizador cuando está atenuado.
+    pub slider_muted: Color,
+    /// Marca del valor de fábrica en el deslizador.
+    pub slider_tick: Color,
+    /// Cápsula gris del segmentado de posición.
+    pub segment_track: Color,
+    /// Pastilla blanca del segmento elegido.
+    pub segment_selected: Color,
+    /// Cuadrado de color de cada sección, en su orden.
+    pub badge: [Color; 8],
+    /// Semáforos rojo, amarillo y verde, en ese orden.
+    pub traffic: [Color; 3],
+    /// Símbolos oscuros sobre cada semáforo al pasar el cursor, en su orden.
+    pub traffic_symbol: [Color; 3],
+    /// Gris de los tres semáforos cuando la ventana no tiene el foco.
+    pub traffic_inactive: Color,
+}
+
+pub struct IconColors {
+    pub explorer_background: Color,
+    pub folder_back: Color,
+    pub folder_front: Color,
+    pub launchpad_background: Color,
+    pub launchpad_squares: [Color; 9],
+    pub calendar_background: Color,
+    pub calendar_month: Color,
+    pub calendar_day: Color,
+    pub clock_background: Color,
+    pub clock_face: Color,
+    pub clock_ink: Color,
+    pub clock_second_hand: Color,
+    pub trash_body: Color,
+    pub trash_rim: Color,
+    pub trash_rib: Color,
+    pub trash_paper: Color,
+    pub trash_waste: Color,
+    /// Marco claro del iMac de la ficha.
+    pub imac_frame: Color,
+    /// Mentón gris bajo la pantalla del iMac.
+    pub imac_chin: Color,
+    /// Cuello del pie del iMac: tramo superior oscuro.
+    pub imac_neck_top: Color,
+    /// Cuello del pie del iMac: tramo medio.
+    pub imac_neck_mid: Color,
+    /// Cuello del pie del iMac: filete claro.
+    pub imac_neck_light: Color,
+    /// Cuello del pie del iMac: borde inferior oscuro.
+    pub imac_neck_edge: Color,
+    /// Pantalla del iMac.
+    pub imac_screen: Color,
+    /// Aluminio claro del MacBook de la ficha.
+    pub macbook_body: Color,
+    /// Borde más oscuro del MacBook.
+    pub macbook_frame: Color,
+    /// Pantalla del MacBook.
+    pub macbook_screen: Color,
+    /// Labio bajo la pantalla del MacBook y marcas bajo su base.
+    pub macbook_lip: Color,
+}
+
+/// Colores de la ventana del instalador propio, estilo iPhone.
+pub struct InstallerColors {
+    pub text: Color,
+    pub secondary: Color,
+    pub accent: Color,
+    pub accent_hover: Color,
+    pub accent_pressed: Color,
+    pub danger: Color,
+    pub danger_hover: Color,
+    pub danger_pressed: Color,
+    pub switch_on: Color,
+    pub switch_off: Color,
+    pub switch_knob: Color,
+    pub card: Color,
+    pub card_border: Color,
+    /// Crema de respaldo si la foto no se puede decodificar.
+    pub fallback: Color,
+    pub close: Color,
+    pub close_border: Color,
+}
+
+/// Colores de la ventana blanca de actualización.
+pub struct UpdateColors {
+    /// Fondo de la ventana: blanco.
+    pub window: Color,
+    pub window_border: Color,
+    pub text: Color,
+    pub secondary: Color,
+    pub accent: Color,
+    pub accent_hover: Color,
+    pub accent_pressed: Color,
+    /// Botón secundario gris ("Más tarde", "Cancelar", "Cerrar").
+    pub muted: Color,
+    pub muted_hover: Color,
+    pub muted_pressed: Color,
+    /// Tarjeta blanca de las novedades.
+    pub card: Color,
+    pub card_border: Color,
+    /// Pista de la barra de descarga.
+    pub bar_track: Color,
+    /// Azulejo azul de la app y su dibujo blanco.
+    pub app: Color,
+    pub app_ink: Color,
+    /// Etiqueta "Versión de prueba".
+    pub test_bg: Color,
+    pub test_fg: Color,
+    /// Círculo de "al día".
+    pub ok: Color,
+    /// Círculo de error.
+    pub danger: Color,
+    /// Semáforo rojo que cierra.
+    pub traffic_close: Color,
+    /// Semáforos amarillo y verde, apagados.
+    pub traffic_idle: Color,
+    /// X oscura sobre el rojo al pasar el cursor.
+    pub traffic_symbol: Color,
+}
+
+pub fn light() -> Theme
+```
+
 ## Referencia de componentes
 
-Cada bloque lista los tipos y las firmas públicas del crate, sin sus cuerpos.
+Cada bloque lista los tipos y las firmas públicas del crate, con sus comentarios y sin sus cuerpos.
 
 ## Controles básicos
 
@@ -168,21 +1027,36 @@ Las piezas pequeñas con las que se construye lo demás.
 
 Interruptor de encendido y apagado.
 
+Interruptor estilo Tahoe: pista redondeada con tirador alargado.
+
+No sabe qué ajusta: recibe si está encendido y dibuja su pista y su
+tirador en cápsula con los colores del tema. Sin texto ni iconos.
+
 - Crate: `dokka-switch`
 - Página con demo: /catalogo/switch
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/switch/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
 ```
 
 ```rust
+/// Lo que necesita el interruptor, sin saber qué ajusta.
 pub struct SwitchProps {
+    /// `true` cuando está encendido (tirador a la derecha).
     pub on: bool,
 }
 
+/// Zona de toque del interruptor, alineada a la derecha de su fila con el
+/// mismo aire que el texto a la izquierda.
 pub fn switch_touch(row: Rect) -> Rect
+
+/// Tirador alargado en cápsula blanca, con 2 de aire al borde.
 pub fn switch_knob_bounds(touch: Rect, on: bool) -> Rect
+
+/// Pista y tirador, en ese orden. El estilo no cambia al moverse el tirador:
+/// solo su posición, así `SceneLayers` lo mueve sin reconstruir.
 pub fn switch_panels(theme: &Theme, touch: Rect, props: &SwitchProps) -> [Panel; 2]
 ```
 
@@ -190,29 +1064,51 @@ pub fn switch_panels(theme: &Theme, touch: Rect, props: &SwitchProps) -> [Panel;
 
 Deslizador con marca opcional del valor de fábrica.
 
+Deslizador estilo Tahoe: pista fina con relleno y tirador en cápsula. Da cuatro planos
+—barra, relleno, marca y tirador— y el valor bajo un punto. El relleno y la marca existen
+siempre (de tamaño cero si no se ven) y su estilo no cambia al arrastrar: así no se
+reconstruyen capas. El área deja medio tirador de aire a cada lado para que el tirador no
+se salga en los extremos. Sin saber qué ajusta.
+
 - Crate: `dokka-slider`
 - Página con demo: /catalogo/slider
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/slider/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-slider dokka-scene dokka-theme
 ```
 
 ```rust
+/// El deslizador no necesita dibujos propios: barra, relleno y tirador en
+/// cápsula son planos. Existe para que la isla lo cree una vez
+/// como el resto de iconos.
 pub struct SliderIcons;
 
+/// Lo que necesita el deslizador, sin saber qué ajusta.
 pub struct SliderProps {
+    /// De 0 (mínimo) a 1 (máximo). Se recorta al pintar y al pulsar.
     pub value: f32,
+    /// Valor de fábrica de 0 a 1: con él (`Some`) el relleno va desde ahí hasta el valor y se ve
+    /// su marca; sin él (`None`) el relleno va desde la izquierda y no hay marca.
     pub neutral: Option<f32>,
+    /// Si responde ahora (relleno principal) o está atenuado.
     pub active: bool,
 }
 
+/// Colores del deslizador según la superficie: tarjeta clara o cristal.
 pub struct SliderColors {
+    /// Barra de fondo.
     pub track: Color,
+    /// Relleno hasta el valor cuando está activo.
     pub fill: Color,
+    /// Relleno hasta el valor cuando está atenuado.
     pub muted: Color,
+    /// Marca del valor de fábrica sobre la pista.
     pub tick: Color,
+    /// Tirador blanco en cápsula.
     pub knob: Color,
+    /// Borde fino del tirador sobre la tarjeta.
     pub knob_border: Color,
 }
 
@@ -221,18 +1117,50 @@ impl SliderIcons {
 }
 
 impl SliderColors {
+    /// Sobre cristal (volumen y centro de control): pista del tema, relleno
+    /// blanco, atenuado secundario y tirador blanco con borde sutil.
     pub fn glass(theme: &Theme) -> Self
 }
 
+/// Barra fina centrada en vertical dentro de su zona, con aire a los lados
+/// de medio tirador: el centro del tirador recorre la pista sin salirse del
+/// área y en los extremos el tirador enrasa con ella.
 pub fn slider_track_bounds(area: Rect) -> Rect
+
+/// Barra de fondo con el color recibido, extremos totalmente redondos.
 pub fn slider_track_panel(track: Rect, colors: &SliderColors) -> Panel
+
+/// Relleno desde la fábrica (`neutral`) hasta el valor con el color recibido
+/// (principal o atenuado). Con fábrica en el valor el ancho es cero: no hay
+/// relleno. Sin fábrica (`None`) el relleno va desde la izquierda hasta el
+/// valor. Existe siempre y su radio no depende del ancho: así el estilo no
+/// cambia al arrastrar y no se reconstruyen capas.
 pub fn slider_fill_panel(track: Rect, value: f32, neutral: Option<f32>, active: bool, colors: &SliderColors) -> Panel
+
+/// Marca vertical donde está la fábrica, algo más alta que la pista.
+/// Sin fábrica no hay marca: existe igual de tamaño cero para no cambiar la
+/// cantidad de planos al arrastrar.
 pub fn slider_tick_bounds(track: Rect, neutral: Option<f32>) -> Rect
+
+/// Marca con el color de fábrica del tema, siempre presente para no cambiar
+/// la cantidad de planos al arrastrar. Sin fábrica mide cero y no se ve.
 pub fn slider_tick_panel(track: Rect, neutral: Option<f32>, colors: &SliderColors) -> Panel
+
+/// Tirador en cápsula blanca centrado sobre el valor, con borde fino para
+/// verse sobre la tarjeta. Es un plano porque los puntos son círculos.
 pub fn slider_knob_bounds(track: Rect, value: f32) -> Rect
+
+/// Tirador con el borde sutil del tema sobre la tarjeta clara.
 pub fn slider_knob_panel(track: Rect, value: f32, knob: dokka_scene::Color, edge: dokka_scene::Color) -> Panel
+
+/// Barra, relleno, marca y tirador, en ese orden y siempre los cuatro.
 pub fn slider_panels(track: Rect, props: &SliderProps, colors: &SliderColors) -> [Panel; 4]
+
+/// Valor bajo el punto sobre la pista, de 0 a 1. Usa la misma pista que el
+/// dibujo: el centro del tirador coincide con el valor pulsado.
 pub fn slider_value_at(track: Rect, x: f32) -> f32
+
+/// Valor elegido si el punto cae en la zona de toque; fuera, nada.
 pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
 ```
 
@@ -240,24 +1168,50 @@ pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
 
 Selector de una opción entre varias.
 
+Segmentado estilo Tahoe para elegir una opción entre varias.
+
+Cápsula gris con la opción elegida en pastilla blanca de radios
+concéntricos y texto centrado en cada tercio. No sabe qué ajusta: recibe
+los textos y el índice elegido; si la isla usa otro tipo, lo traduce.
+Da dos planos (fondo y pastilla) y un texto por opción, y el segmento
+bajo un punto con la misma geometría del dibujo. Los textos caben con el
+ancho del tema.
+
 - Crate: `dokka-segmented-control`
 - Página con demo: /catalogo/segmented_control
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/segmented_control/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-segmented-control dokka-scene dokka-theme
 ```
 
 ```rust
+/// Segmentado estilo Tahoe: cápsula gris con la opción elegida en blanco.
 pub struct SegmentedProps {
+    /// Textos de cada segmento, en orden de izquierda a derecha.
     pub options: Vec<String>,
+    /// Índice elegido (0 al primero). La isla traduce a su ajuste.
     pub selected: usize,
 }
 
+/// Zona del segmentado, a la derecha de su fila con el mismo aire que el
+/// texto a la izquierda. El dibujo y el golpe usan este rectángulo.
 pub fn segmented_touch(row: Rect) -> Rect
+
+/// Tercio del segmento `index` dentro de la cápsula, de igual ancho.
 pub fn segment_bounds(touch: Rect, index: usize, count: usize) -> Rect
+
+/// Fondo y pastilla elegida, siempre dos planos: al cambiar de segmento solo
+/// se mueve la pastilla, sin reconstruir capas.
 pub fn segmented_panels(theme: &Theme, touch: Rect, props: &SegmentedProps) -> [Panel; 2]
+
+/// Textos centrados en cada tercio: con el ancho del tema caben sin salirse.
+/// El elegido va en tinta, el resto en gris de la tarjeta.
 pub fn segmented_texts(theme: &Theme, touch: Rect, props: &SegmentedProps) -> Vec<Text>
+
+/// Segmento bajo el punto con la misma geometría del dibujo: la cápsula
+/// completa dividida en tercios iguales; fuera, nada.
 pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
 ```
 
@@ -265,23 +1219,36 @@ pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
 
 Puntos para indicar y cambiar de página.
 
+Puntos de página sin saber qué es el Launchpad.
+
 - Crate: `dokka-page-dots`
 - Página con demo: /catalogo/page_dots
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/page_dots/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-page-dots dokka-scene dokka-theme
 ```
 
 ```rust
+/// Lo que necesitan los puntos, sin significado.
 pub struct PageDotsProps {
     pub screen: Size,
+    /// Cuántas páginas hay; siempre al menos una.
     pub total: usize,
+    /// La que se muestra.
     pub current: usize,
 }
 
+/// Puntos centrados en la línea de páginas; el actual en blanco.
 pub fn page_dots(theme: &Theme, props: &PageDotsProps) -> Vec<Dot>
+
+/// Qué punto hay en el punto, con una zona amplia para acertar con el mouse.
 pub fn dot_at(props: &PageDotsProps, x: f32, y: f32) -> Option<usize>
+
+/// Aro claro tras el punto actual: lo hace algo mayor sin cambiar el tamaño
+/// de los puntos, que solo se actualiza en posición y color. Siempre hay uno,
+/// así las capas no se reconstruyen al cambiar de página.
 pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
 ```
 
@@ -289,28 +1256,42 @@ pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
 
 Botones de anterior y siguiente en una cápsula.
 
+Píldora segmentada de navegación estilo Tahoe: cápsula con dos
+chevrones Lucide y una línea corta en el centro. No sabe qué navega:
+recibe su rectángulo, qué lados están disponibles y el hover.
+
 - Crate: `dokka-nav-pill`
 - Página con demo: /catalogo/nav_pill
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/nav_pill/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-nav-pill dokka-scene dokka-theme dokka-icons
 ```
 
 ```rust
+/// Chevrones de la píldora ya construidos con los colores del tema.
+/// Se reutilizan entre fotogramas: la plataforma solo repinta
+/// cuando recibe otro dibujo. Sin tema en caliente, basta con crearlos una vez.
 pub struct NavPillIcons {
     // …campos privados
 }
 
+/// Mitad de la píldora: anterior a la izquierda, siguiente a la derecha.
 pub enum NavHalf {
     Previous,
     Next,
 }
 
+/// Lo que necesita la píldora, sin saber qué navega.
 pub struct NavPillProps {
+    /// Cápsula completa.
     pub bounds: Rect,
+    /// Si se puede ir atrás (mitad izquierda pulsable).
     pub can_previous: bool,
+    /// Si se puede ir adelante (mitad derecha pulsable).
     pub can_next: bool,
+    /// Mitad bajo el cursor, si hay alguna.
     pub hovered: Option<NavHalf>,
 }
 
@@ -318,11 +1299,26 @@ impl NavPillIcons {
     pub fn new(theme: &Theme) -> Self
 }
 
+/// Cápsula gris muy clara con borde fino y luminoso.
 pub fn nav_pill_panel(theme: &Theme, props: &NavPillProps) -> Panel
+
+/// Resaltado suave de la mitad bajo el cursor. Existe siempre, con el mismo
+/// estilo: de tamaño cero cuando no hay mitad pulsable bajo el cursor, para
+/// no reconstruir capas al moverse (igual que el hover de las filas).
+/// Es una cápsula con margen interior dentro de su mitad, sin tocar la línea
+/// central ni salirse del borde. Al ser plano se ve como sombra neutra.
 pub fn nav_pill_highlight(theme: &Theme, props: &NavPillProps) -> Panel
+
+/// Línea vertical fina y corta que separa ambas mitades.
 pub fn nav_pill_divider(theme: &Theme, props: &NavPillProps) -> Divider
+
+/// Chevrones oscuros centrados en cada mitad; el lado no disponible, atenuado.
 pub fn nav_pill_icons(theme: &Theme, drawings: &NavPillIcons, props: &NavPillProps) -> Vec<Icon>
+
+/// Mitad pulsable que hay en el punto, si cae en la píldora y está disponible.
 pub fn nav_pill_at(props: &NavPillProps, x: f32, y: f32) -> Option<NavHalf>
+
+/// `true` si el punto cae en la píldora, esté disponible o no.
 pub fn nav_pill_contains(bounds: Rect, x: f32, y: f32) -> bool
 ```
 
@@ -330,21 +1326,30 @@ pub fn nav_pill_contains(bounds: Rect, x: f32, y: f32) -> bool
 
 Botones de cerrar, minimizar y ampliar la ventana.
 
+
+
 - Crate: `dokka-window-controls`
 - Página con demo: /catalogo/window_controls
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window_controls/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-window-controls dokka-scene dokka-theme dokka-icons
 ```
 
 ```rust
+/// Botón pulsado de la esquina superior izquierda.
 pub enum TrafficButton {
     Close,
     Minimize,
     Zoom,
 }
 
+/// Botones completos de los semáforos: cada uno es un solo dibujo con su
+/// círculo de color y, con el cursor encima, su símbolo oscuro. Sin foco, los
+/// tres comparten el mismo gris. Se crean una vez por estado y se reutiliza
+/// el mismo `Arc`: la plataforma solo repinta cuando cambia el dibujo, sin
+/// reconstruir nada al pasar el cursor ni al perder el foco.
 pub struct TrafficButtons {
     // …campos privados
 }
@@ -353,7 +1358,12 @@ impl TrafficButtons {
     pub fn new(theme: &Theme) -> Self
 }
 
+/// Los tres botones a su diámetro y posición reales. Siempre hay tres, con
+/// imagen propia: al pasar el cursor solo cambia el dibujo, como el cursor
+/// de la casilla de búsqueda.
 pub fn traffic_icons(theme: &Theme, drawings: &TrafficButtons, focused: bool, hovered: bool) -> Vec<Icon>
+
+/// Botón que hay en el punto, con aire alrededor de cada círculo.
 pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
 ```
 
@@ -361,33 +1371,67 @@ pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
 
 Casilla de búsqueda.
 
+Casilla de búsqueda sin saber qué es el Launchpad.
+
 - Crate: `dokka-search-field`
 - Página con demo: /catalogo/search_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/search_field/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-field dokka-scene dokka-theme
 ```
 
 ```rust
+/// Lo que necesita la casilla, sin significado.
 pub struct SearchFieldProps {
     pub screen: Size,
     pub query: String,
+    /// `true` cuando la casilla tiene el foco: muestra el cursor vertical.
     pub focused: bool,
+    /// Fase del parpadeo del cursor; solo se pinta si hay foco y es `true`.
     pub cursor_visible: bool,
 }
 
+/// Único cursor para las tres casillas: la escena dice detrás de qué texto va
+/// (`text_x`), con qué estilo (`content`, `size`) y hasta dónde puede llegar
+/// (`max_x`); la plataforma mide ese texto y coloca ahí el cursor. Con la
+/// casilla vacía no lleva aire: queda al inicio.
 pub fn text_cursor(mut cursor: TextCursor) -> TextCursor
+
+/// No cambia el aspecto de la casilla del Launchpad.
 pub fn settings_search_text(text_color: Color, bounds: Rect, query: &str) -> Text
+
+/// Cursor vertical tras el texto medido (o tras el borde si está vacío).
+/// Siempre hay uno: `focused` lo oculta sin destruir la capa al enfocar.
 pub fn settings_search_cursor(cursor_color: Color, bounds: Rect, query: &str, focused: bool) -> TextCursor
+
+/// Fondo de la casilla: panel nítido con tinte, borde fino y radio.
 pub fn search_panel(theme: &Theme, props: &SearchFieldProps) -> Panel
+
 pub fn search_panel_at(tint: Color, border: Color, bounds: Rect, corner_radius: f32, border_width: f32) -> Panel
+
+/// Lupa (glifo Lucide): siempre a la izquierda de la casilla, haya foco o no.
+/// El dibujo lo crea la isla una vez con `dokka_icons::search_icon` y lo reutiliza.
 pub fn search_magnifier(theme: &Theme, props: &SearchFieldProps, drawing: &Arc<Drawing>) -> Icon
+
 pub fn search_magnifier_at(placeholder: Color, x: f32, y: f32, side: f32, drawing: &Arc<Drawing>) -> Icon
+
+/// Lo escrito a la izquierda tras la lupa; con la casilla vacía, el marcador
+/// "Buscar" también a la izquierda: tenue junto al cursor si hay foco, del
+/// mismo blanco si no lo hay.
 pub fn search_label(theme: &Theme, props: &SearchFieldProps) -> Text
+
+/// Cursor vertical tras el texto medido (o tras el borde si está vacío).
+/// Siempre hay uno: `visible` lo oculta sin destruir la capa al parpadear.
 pub fn search_cursor(theme: &Theme, props: &SearchFieldProps) -> TextCursor
+
+/// `true` si el punto cae dentro de la casilla.
 pub fn search_contains(props: &SearchFieldProps, x: f32, y: f32) -> bool
+
+/// `true` si el punto cae dentro de una casilla en un sitio fijo.
 pub fn search_contains_at(bounds: Rect, x: f32, y: f32) -> bool
+
 pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size: f32) -> Text
 ```
 
@@ -399,33 +1443,50 @@ Lo que se despliega al pulsar un icono de la barra de arriba.
 
 Batería de tus dispositivos, en lista o en anillos.
 
+Panel de batería que cuelga de la barra, estilo Tahoe: un solo cristal
+oscuro con título y dos estilos. Anillos: rejilla de 3 columnas con
+anillo de 64, porcentaje y tipo/"Cargando"/"Hace N min". Lista: filas
+con círculo de 34, nombre, detalle y porcentaje con batería. Sin
+aparatos, solo el título. Sin interacción: no hay `hit`.
+
 - Crate: `dokka-battery-panel`
 - Página con demo: /catalogo/battery_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/battery_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-battery-panel dokka-scene dokka-theme dokka-model dokka-icons
 ```
 
 ```rust
+/// Aparatos y colores de batería con el tema aplicado.
 pub struct BatteryPanelIcons {
     // …campos privados
 }
 
-pub struct BatteryPanelProps {
+/// Lo que pinta el panel: aparatos y estilo elegido.
+pub struct BatteryPanelProps<'a> {
     pub devices: &'a [DeviceBattery],
     pub style: BatteryPanelStyle,
 }
 
 impl BatteryPanelIcons {
     pub fn new(theme: &Theme) -> Self
+    /// Dibujo de línea del aparato.
     pub fn device(&self, kind: BatteryKind) -> &Arc<Drawing>
+    /// Anillo con pista y arco proporcional.
     pub fn ring(&self, percent: u8, charging: bool) -> Arc<Drawing>
+    /// Batería de la fila de lista del panel.
     pub fn bar(&self, percent: u8, charging: bool) -> Arc<Drawing>
+    /// Batería de la barra superior, con la tinta de la barra.
     pub fn menubar(&self, percent: u8, charging: bool) -> Arc<Drawing>
 }
 
+/// Tamaño del panel para estos aparatos y estilo (vacío: solo el título).
 pub fn battery_panel_size(style: BatteryPanelStyle, count: usize) -> Size
+
+/// Un solo cristal oscuro Tahoe: título "Batería" y rejilla de anillos o
+/// filas con círculo, nombre, porcentaje y batería. Sin aparatos, el título.
 pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, props: &BatteryPanelProps) -> Overlay
 ```
 
@@ -433,19 +1494,29 @@ pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, pro
 
 Estado de la conexión, VPN y acceso a los ajustes.
 
+Panel de red que cuelga de la barra, estilo Tahoe: un solo cristal
+oscuro con título, estado con círculo e internet, línea y ajustes.
+El círculo activo es blanco con icono azul; el apagado, translúcido
+con icono blanco. El icono blanco de la barra sale de `for_bar`.
+
 - Crate: `dokka-network-panel`
 - Página con demo: /catalogo/network_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/network_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-network-panel dokka-scene dokka-theme dokka-icons
 ```
 
 ```rust
+/// Dibujos de red ya construidos con los colores de un tema.
+/// Se reutilizan entre fotogramas: la plataforma solo repinta
+/// cuando recibe otro dibujo.
 pub struct NetworkIcons {
     // …campos privados
 }
 
+/// Tipo de conexión (como `NetworkKind` del modelo).
 pub enum NetworkType {
     Offline,
     Ethernet,
@@ -453,29 +1524,54 @@ pub enum NetworkType {
     Other,
 }
 
+/// Fila elegible del panel de red.
 pub enum NetworkHit {
     Settings,
 }
 
-pub struct NetworkPanelData {
+/// Datos que pinta el panel: red real más VPN opcional y resaltado.
+/// Agrupa los argumentos de `network_panel` para no superar el límite
+/// de `clippy::too_many_arguments`.
+pub struct NetworkPanelData<'a> {
     pub name: &'a str,
     pub kind: NetworkType,
     pub has_internet: bool,
+    /// Nombre de la VPN; `None` o vacío es sin VPN.
     pub vpn: Option<&'a str>,
     pub highlighted: Option<NetworkHit>,
 }
 
 impl NetworkIcons {
     pub fn new(theme: &Theme) -> Self
+    /// Dibujo azul para el círculo blanco activo (se mantiene por
+    /// compatibilidad: es el icono de la cabecera).
     pub fn for_panel(&self, kind: NetworkType) -> Arc<Drawing>
+    /// Icono del círculo según si la conexión está activa.
     pub fn for_circle(&self, kind: NetworkType, is_active: bool) -> Arc<Drawing>
+    /// Engranaje blanco de la zona de ajustes.
     pub fn settings(&self) -> &Arc<Drawing>
+    /// Chevrón blanco de la zona de ajustes.
     pub fn chevron(&self) -> &Arc<Drawing>
+    /// Dibujo blanco para la barra, según el tipo de red.
     pub fn for_bar(&self, kind: NetworkType) -> Arc<Drawing>
 }
 
+impl<'a> NetworkPanelData<'a> {
+    /// `true` si hay línea de VPN que dibujar (nombre no vacío).
+    pub fn has_vpn(&self) -> bool
+    /// Nombre de la VPN recortado, si hay línea que dibujar.
+    pub fn vpn_name(&self) -> Option<&'a str>
+}
+
+/// Fila de ajustes que hay en el punto, si cae en ella.
 pub fn network_hit(bounds: Rect, x: f32, y: f32, has_vpn: bool) -> Option<NetworkHit>
+
+/// Alto del panel de red: con VPN cabe una línea más.
 pub fn network_size(has_vpn: bool) -> Size
+
+/// Un solo cristal oscuro: título, estado con círculo e internet, línea
+/// de VPN si la hay y ajustes. Sin VPN como antes: sin planos, una línea,
+/// un punto, cuatro textos y dos iconos; con VPN un texto más.
 pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &NetworkPanelData) -> Overlay
 ```
 
@@ -483,26 +1579,39 @@ pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &N
 
 Lista para cambiar de idioma.
 
+Lista de idiomas estilo Tahoe: un solo cristal oscuro con título,
+una fila compacta por idioma con marca y código, línea y ajustes.
+En la barra el idioma es su código en texto.
+
 - Crate: `dokka-language-panel`
 - Página con demo: /catalogo/language_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/language_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-language-panel dokka-scene dokka-theme dokka-icons
 ```
 
 ```rust
+/// Marca de cada fila e icono de ajustes, ya construidos con el tema.
+/// La marca de verificación indica el idioma en uso. Se reutiliza entre
+/// fotogramas.
 pub struct LanguageIcons {
     // …campos privados
 }
 
+/// Idioma instalado (como `KeyboardLanguage` del modelo).
 pub struct LanguageEntry {
+    /// Identificador opaco de la distribución.
     pub id: u64,
+    /// Nombre completo, como "Español (Perú)".
     pub name: String,
     pub is_active: bool,
 }
 
+/// Fila elegible del panel de idioma.
 pub enum LanguageHit {
+    /// Idioma con este identificador.
     Language(u64),
     Settings,
 }
@@ -511,8 +1620,15 @@ impl LanguageIcons {
     pub fn new(theme: &Theme) -> Self
 }
 
+/// Fila que hay en el punto, si es elegible.
 pub fn language_hit(bounds: Rect, x: f32, y: f32, languages: &[LanguageEntry]) -> Option<LanguageHit>
+
+/// Alto del panel para estos idiomas.
 pub fn language_size(languages: &[LanguageEntry]) -> Size
+
+/// Un solo cristal oscuro: título, una fila compacta por idioma con marca
+/// y código, línea y ajustes. `tiles` vacío; planos y textos crecen con
+/// las filas, el resto es constante.
 pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, languages: &[LanguageEntry], highlighted: Option<LanguageHit>) -> Overlay
 ```
 
@@ -520,25 +1636,37 @@ pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, langua
 
 Carátula, título y controles de la canción.
 
+Cristal único de música sin saber qué es la barra: carátula cuadrada
+(foto real cuando Windows la publica, marcador si no), título y artista
+recortados con "…" y controles grandes de anterior, pausa/reproducir y
+siguiente; sin canción, atenuados.
+
 - Crate: `dokka-music-panel`
 - Página con demo: /catalogo/music_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/music_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-music-panel dokka-scene dokka-theme dokka-icons
 ```
 
 ```rust
+/// Botones ya construidos con los colores del tema. Se reutilizan entre
+/// fotogramas: la plataforma solo repinta cuando recibe otro dibujo.
+/// Blancos sobre el cristal ahumado; los atenuados (misma forma en blanco
+/// tenue) se muestran sin canción.
 pub struct MusicPanelIcons {
     // …campos privados
 }
 
+/// Canción en curso: título, artista y si suena.
 pub struct MusicTrack {
     pub title: String,
     pub artist: String,
     pub is_playing: bool,
 }
 
+/// Botón pulsado del panel.
 pub enum MusicPanelHit {
     Previous,
     Toggle,
@@ -549,8 +1677,20 @@ impl MusicPanelIcons {
     pub fn new(theme: &Theme) -> Self
 }
 
+/// Tamaño fijo de la tarjeta, con o sin canción para no reconstruir capas.
 pub fn music_panel_size(_track: Option<&MusicTrack>) -> Size
+
+/// Un solo cristal oscuro con carátula, título y controles grandes.
+/// Sin canción muestra "Nada en reproducción" con los botones atenuados.
+/// Capas siempre iguales: cristal, un plano marcador, dos textos
+/// y cuatro iconos (la carátula primero, luego los tres botones).
+/// La carátula es un icono con píxeles cuando hay foto; sin ella, un
+/// marcador transparente sobre el plano. El número no cambia para no
+/// reconstruir capas, y pasar de foto a marcador (o al revés) reconstruye
+/// una vez esa capa en la plataforma y queda bien.
 pub fn music_panel_panel(theme: &Theme, icons: &MusicPanelIcons, bounds: Rect, track: Option<&MusicTrack>, artwork: Option<&Arc<Bitmap>>) -> Overlay
+
+/// Botón bajo el punto, si hay canción (atenuados no responden).
 pub fn music_panel_hit(bounds: Rect, x: f32, y: f32, track: Option<&MusicTrack>) -> Option<MusicPanelHit>
 ```
 
@@ -558,43 +1698,82 @@ pub fn music_panel_hit(bounds: Rect, x: f32, y: f32, track: Option<&MusicTrack>)
 
 Volumen, silencio y salida de audio.
 
+Panel de volumen estilo Tahoe: título con porcentaje, barra fina con
+tirador en cápsula entre dos altavoces, sección de salidas si hay,
+silenciar y ajustes separados por líneas.
+
+No sabe de dónde sale el volumen: recibe el nivel de 0 a 1,
+si está silenciado, las salidas activas y la zona bajo el cursor.
+`tiles` vacío; el resaltado oculto es de tamaño cero para no
+reconstruir capas. El deslizador es el componente `slider`
+(cuatro planos, sin puntos): la geometría vive en `layout` y el dibujo,
+el golpe y el arrastre salen de él.
+
 - Crate: `dokka-volume-panel`
 - Página con demo: /catalogo/volume_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
-- Usa además: `dokka-slider` (Cargo los descarga solo)
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/volume_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-volume-panel dokka-scene dokka-theme dokka-model dokka-icons
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-volume-panel dokka-scene dokka-theme dokka-model dokka-icons dokka-slider
 ```
 
 ```rust
+/// Altavoz del panel y de la barra ya construidos con los colores del tema,
+/// en blanco Tahoe. Se reutilizan entre fotogramas: la plataforma solo
+/// repinta cuando recibe otro dibujo. Los laterales del deslizador tienen su
+/// versión atenuada para el silencio, como los botones de música.
 pub struct VolumePanelIcons {
     // …campos privados
 }
 
+/// Lo que se tocó del panel de volumen.
 pub enum VolumePanelHit {
+    /// La barra, con el valor elegido de 0 a 1.
     Slider(f32),
+    /// Una salida de la lista, por su índice visible.
     Output(usize),
+    /// El botón de silencio.
     Mute,
+    /// La fila que abre los ajustes.
     Settings,
 }
 
+/// Lo que necesita el panel, sin saber de dónde sale el volumen.
 pub struct VolumePanelProps {
+    /// De 0 (silencio) a 1 (máximo).
     pub level: f32,
     pub is_muted: bool,
+    /// Zona bajo el cursor, si hay alguna.
     pub hovered: Option<VolumePanelHit>,
 }
 
 impl VolumePanelIcons {
     pub fn new(theme: &Theme) -> Self
+    /// Altavoz blanco junto a la barra, según nivel y silencio.
+    /// Es el botón que silencia.
     pub fn speaker(&self, level: f32, is_muted: bool) -> &Arc<Drawing>
+    /// Altavoz blanco de la barra superior, según nivel y silencio.
     pub fn bar(&self, level: f32, is_muted: bool) -> &Arc<Drawing>
+    /// Chevrón blanco de la fila de ajustes.
     pub fn chevron(&self) -> &Arc<Drawing>
 }
 
+/// Zona tocada: salida, silenciar, ajustes o valor sobre la barra fina.
+/// La zona de toque es la fila entera, pero el valor siempre sale del
+/// componente `slider` con su misma geometría del dibujo.
 pub fn volume_panel_hit(bounds: Rect, x: f32, y: f32, outputs: &[AudioOutput]) -> Option<VolumePanelHit>
+
+/// Nivel que corresponde a `x` mientras se arrastra, sobre la misma pista
+/// que dibuja el deslizador: se queda en 0 o en 1 en los extremos.
 pub fn volume_slider_value(bounds: Rect, x: f32) -> f32
+
+/// Tamaño del panel para estas salidas (sin ninguna, el compacto de antes).
 pub fn volume_panel_size(output_count: usize) -> Size
+
+/// Un solo cristal oscuro Tahoe: título con porcentaje, barra fina con
+/// tirador entre dos altavoces, sección de salidas si hay, línea,
+/// silenciar, línea y ajustes.
 pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Overlay
 ```
 
@@ -602,25 +1781,38 @@ pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props
 
 Aviso de una nueva versión, para instalar o dejar para luego.
 
+Tarjeta de actualización que cuelga del icono de la barra.
+
+Un solo cristal claro con la insignia azul, el título con la versión,
+la descripción en dos líneas y dos botones abajo del mismo ancho:
+"Más tarde" y "Instalar" ("Probar" con versión de prueba).
+
 - Crate: `dokka-update-card`
 - Página con demo: /catalogo/update_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/update_card/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-update-card dokka-scene dokka-theme dokka-model dokka-icons
 ```
 
 ```rust
+/// Lo tocado de la tarjeta.
 pub enum UpdateCardHit {
+    /// El botón gris de la izquierda.
     Later,
+    /// El botón gris de la derecha ("Instalar" o "Probar").
     Install,
+    /// Dentro de la tarjeta pero fuera de los botones: nada.
     Inside,
 }
 
+/// Insignia blanca de la tarjeta con el tema aplicado.
 pub struct UpdateCardIcons {
     // …campos privados
 }
 
+/// Lo que pinta la tarjeta: la versión avisada y si es de prueba.
 pub struct UpdateCardProps {
     pub version: Version,
     pub is_test: bool,
@@ -628,11 +1820,17 @@ pub struct UpdateCardProps {
 
 impl UpdateCardIcons {
     pub fn new(theme: &Theme) -> Self
+    /// Marca blanca centrada en la insignia azul.
     pub fn badge(&self) -> &Arc<Drawing>
 }
 
+/// Botón o interior que hay en el punto, si cae en la tarjeta.
 pub fn update_card_hit(bounds: Rect, x: f32, y: f32) -> Option<UpdateCardHit>
+
+/// Tamaño fijo de la tarjeta, como en la maqueta.
 pub fn update_card_panel(theme: &Theme, icons: &UpdateCardIcons, bounds: Rect, props: &UpdateCardProps, hovered: Option<UpdateCardHit>) -> Overlay
+
+/// Tamaño fijo de la tarjeta, como en la maqueta.
 pub fn update_card_size() -> Size
 ```
 
@@ -640,21 +1838,28 @@ pub fn update_card_size() -> Size
 
 Apps abiertas en segundo plano.
 
+Apps en segundo plano estilo Tahoe: un solo cristal con título y una
+fila por app (círculo suave con su icono real y nombre); sin apps,
+el mensaje de vacío. Como el resto de paneles de la barra.
+
 - Crate: `dokka-background-panel`
 - Página con demo: /catalogo/background_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/background_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-background-panel dokka-scene dokka-theme dokka-model
 ```
 
 ```rust
+/// Una fila del panel: nombre para mostrar e icono real de la bandeja.
 pub struct BackgroundApp {
     pub id: TrayItemId,
     pub name: String,
     pub icon: Option<Arc<Bitmap>>,
 }
 
+/// Fila bajo el punto, con su app.
 pub enum BackgroundHit {
     Row(TrayItemId),
 }
@@ -663,8 +1868,16 @@ impl BackgroundApp {
     pub fn new(id: TrayItemId, name: impl Into<String>, icon: Option<Arc<Bitmap>>) -> Self
 }
 
+/// Fila que hay en el punto, si es una app visible.
 pub fn background_hit(bounds: Rect, x: f32, y: f32, apps: &[BackgroundApp]) -> Option<BackgroundHit>
+
+/// Alto del panel para estas apps (como máximo diez filas).
 pub fn background_size(count: usize) -> Size
+
+/// Un solo cristal: título y una fila por app con círculo suave, icono
+/// real y nombre; sin apps, el mensaje de vacío. Capas siempre iguales:
+/// un cristal, un resaltado, diez círculos, diez iconos, un título más
+/// diez nombres más el vacío (lo que no se ve va de tamaño cero o vacío).
 pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], highlighted: Option<BackgroundHit>) -> Overlay
 ```
 
@@ -672,41 +1885,64 @@ pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], hig
 
 Centro de control con red, música, brillo y sonido.
 
+Una carpeta por zona (`capsules`, `music`, `circles`, `slider`, `brightness`) con ayudas
+comunes en `paint`, el reparto en `layout` y la burbuja de editar con sus botones "−" en
+`edit`. No conoce ninguna isla ni llama a Windows: describe qué dibujar y qué zona se
+pulsa.
+
 - Crate: `dokka-control-center-panel`
 - Página con demo: /catalogo/control_center_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
-- Usa además: `dokka-slider` (Cargo los descarga solo)
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_center_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-center-panel dokka-scene dokka-theme dokka-model dokka-icons
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-center-panel dokka-scene dokka-theme dokka-model dokka-icons dokka-slider
 ```
 
 ```rust
+/// Iconos ya construidos con los colores de un tema. Se reutilizan entre
+/// fotogramas: la plataforma solo repinta cuando recibe otro dibujo.
 pub struct ControlCenterIcons {
+    /// Icono blanco de la barra superior (deslizadores Lucide).
     pub bar: Arc<Drawing>,
     // …campos privados
 }
 
+/// Estado que pinta el panel: red, volumen, reproducción en curso, carátula,
+/// brillo y qué controles están ocultos.
 pub struct ControlCenterProps {
     pub network: NetworkState,
     pub volume: VolumeState,
     pub now_playing: NowPlayingInfo,
+    /// Carátula real; sin ella la tarjeta muestra su marcador.
     pub artwork: Option<Arc<Bitmap>>,
+    /// Brillo del monitor de 0 a 1; `None` sin DDC: sin tarjeta.
     pub brightness: Option<f32>,
+    /// Controles ocultos; no se dibujan ni responden.
     pub hidden: HiddenControls,
+    /// Casilla propia de cada pieza; la rejilla colapsa las filas vacías.
     pub cells: ControlCells,
+    /// Posición animada de cada pieza en coordenadas locales del panel;
+    /// `None` usa su destino (reposo). Lo rellena la isla por fotograma.
     pub motion: ControlMotionRects,
+    /// Pieza levantada y cuánto (de 0 a 1); `None` sin arrastre.
     pub lifted: Option<(ControlItem, f32)>,
+    /// Pieza agarrada que deja su hueco punteado; `None` sin arrastre.
     pub ghost: Option<ControlItem>,
 }
 
+/// Posición animada de cada pieza en coordenadas locales del panel
+/// (origen en su esquina). `None` es su destino sin animar.
 pub struct ControlMotionRects {
     // …campos privados
 }
 
+/// Zona pulsable del panel.
 pub enum ControlCenterHit {
     Network,
+    /// Punto del deslizador de volumen, de 0 (mínimo) a 1 (máximo).
     Slider(f32),
+    /// Punto del deslizador de brillo, de 0 (mínimo) a 1 (máximo).
     Brightness(f32),
     Mute,
     Previous,
@@ -721,8 +1957,11 @@ pub enum ControlCenterHit {
     ScreenClip,
     Clock,
     TaskManager,
+    /// Burbuja "Editar controles" bajo la rejilla (solo sin editar).
     Edit,
+    /// Botón "−" de este control (solo al editar): se oculta al momento.
     Remove(dokka_model::ControlItem),
+    /// Pieza visible para arrastrar en modo editar (no su "−").
     Grab(dokka_model::ControlItem),
 }
 
@@ -731,21 +1970,69 @@ impl ControlCenterIcons {
 }
 
 impl ControlMotionRects {
+    /// Rectángulos locales ya calculados, uno por pieza de fábrica.
     pub fn new(rects: [Option<Rect>; 13]) -> Self
+    /// Rectángulo local de esta pieza, si se está animando.
     pub fn get(self, item: ControlItem) -> Option<Rect>
+    /// Fija el rectángulo local de esta pieza (`None` vuelve a su destino).
     pub fn set(&mut self, item: ControlItem, rect: Option<Rect>)
 }
 
+/// Zona pulsable bajo el punto, solo entre los controles visibles: primero
+/// los círculos y los botones de música, luego la Pantalla si se ve, el
+/// silencio y el deslizador de Sonido y al final las cápsulas. Dibujo,
+/// golpe y arrastre usan la misma geometría del componente `slider`.
+/// Al editar, solo responden los botones "−" (el resto no hace su acción);
+/// sin editar, la burbuja bajo la rejilla entra en modo editar.
 pub fn control_center_hit(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps, editing: bool) -> Option<ControlCenterHit>
+
+/// Nivel de Sonido que corresponde a `x` mientras se arrastra, aunque el
+/// cursor se pase de la barra: se queda en 0 o en 1. Sin Sonido visible
+/// devuelve el nivel que ya había.
 pub fn control_center_slider_value(bounds: Rect, x: f32, props: &ControlCenterProps) -> f32
+
+/// Nivel de Pantalla que corresponde a `x` mientras se arrastra, aunque el
+/// cursor se pase de la barra: se queda en 0 o en 1. Misma geometría que
+/// Sonido, en su tarjeta de encima. Sin Pantalla visible no hay nivel.
 pub fn control_center_brightness_value(bounds: Rect, x: f32, props: &ControlCenterProps) -> f32
+
+/// Pieza visible bajo el cursor, si hay alguna: la isla la usa al arrastrar
+/// en modo editar. Misma rejilla que el dibujo y el golpe.
 pub fn control_center_piece_at(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps) -> Option<ControlItem>
+
+/// Tamaño del control aislado, igual que su pieza en el centro.
 pub fn preview_size(item: ControlItem) -> Size
+
+/// Piezas del control en el origen dado, con los mismos datos del centro
+/// (red, volumen, música y brillo). Sin DDC no dibuja la Pantalla.
 pub fn preview_panels(theme: &Theme, icons: &ControlCenterIcons, item: ControlItem, props: &ControlCenterProps, origin: (f32, f32)) -> (Vec<Panel>, Vec<Panel>, Vec<Text>, Vec<Icon>)
+
+/// Destino local de cada pieza visible (origen en la esquina del panel).
 pub fn control_center_targets(cells: ControlCells, hidden: HiddenControls, with_brightness: bool) -> ControlMotionRects
+
+/// Bandas verticales (arriba, alto) de cada fila mostrada y sus filas de
+/// casillas, en el mismo orden. La isla las guarda mientras `cells`,
+/// `hidden` y el brillo no cambien y así cada movimiento solo calcula la
+/// columna y busca su fila, sin rehacer `arrange`.
 pub fn control_center_row_bands(cells: ControlCells, hidden: HiddenControls, with_brightness: bool) -> (Vec<(f32, f32)>, Vec<u8>)
+
+/// Casilla `(col, row)` bajo la esquina superior izquierda de la pieza
+/// arrastrada, en coordenadas locales del panel. La columna sale de la
+/// `x` redondeada a la casilla más cercana; la fila sale de la banda
+/// vertical que contiene el punto medio de una celda bajo esa esquina.
+/// Siempre hay destino: fuera por arriba es la primera fila y por debajo
+/// la última (la vacía extra al editar).
 pub fn control_center_cell_at(cells: ControlCells, hidden: HiddenControls, with_brightness: bool, dragged: ControlItem, left_top: (f32, f32)) -> Option<(u8, u8)>
+
+/// Tamaño del panel: rejilla con sus casillas, más la burbuja de editar
+/// bajo ella (solo sin editar); con todo oculto solo queda el aire
+/// exterior más la burbuja. Al editar hay una fila vacía de más al final.
 pub fn control_center_size(cells: ControlCells, hidden: HiddenControls, brightness: Option<f32>, editing: bool) -> Size
+
+/// Rejilla Tahoe de cuatro columnas con sus casillas sobre fondo invisible:
+/// cada zona añade lo suyo si su control se ve. Sin editar se suma la
+/// burbuja centrada bajo la rejilla; al editar, cada pieza visible lleva
+/// su botón "−" y la burbuja desaparece.
 pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, editing: bool) -> Overlay
 ```
 
@@ -753,64 +2040,128 @@ pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: R
 
 Ventana para elegir los controles del centro de control.
 
+Galería de controles del modo editar, estilo Tahoe.
+
+Ventana flotante de cristal claro con la columna de categorías a la
+izquierda y las secciones a la derecha, cada control dibujado igual que
+en el centro (mismo tamaño y mismo dibujo) con su nombre debajo. Abajo
+queda fijo el aviso con el botón "Aceptar". No sabe de la isla: recibe
+qué dibujar y dice qué zona se pulsa.
+
 - Crate: `dokka-control-gallery`
 - Página con demo: /catalogo/control_gallery
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
-- Usa además: `dokka-control-center-panel`, `dokka-search-field` (Cargo los descarga solo)
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_gallery/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-gallery dokka-scene dokka-theme dokka-model
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-gallery dokka-scene dokka-theme dokka-model dokka-icons dokka-control-center-panel dokka-slider dokka-search-field
 ```
 
 ```rust
+/// Control colocado con su etiqueta debajo.
 pub struct PlacedItem {
     pub item: ControlItem,
     pub tile: Rect,
+    /// Centro vertical del nombre bajo la pieza.
     pub label_y: f32,
     pub category: usize,
 }
 
+/// Sección con su título y sus controles ya colocados.
 pub struct PlacedSection {
     pub category: usize,
     pub title: Rect,
     pub items: Vec<PlacedItem>,
 }
 
+/// Estado que pinta la galería: los datos del centro para dibujar cada
+/// control igual que allí, más la categoría elegida y lo escrito.
 pub struct ControlGalleryProps {
     pub center: ControlCenterProps,
+    /// Índice de la categoría elegida (0: todas).
     pub selected: usize,
+    /// Lo escrito en "Buscar controles".
     pub query: String,
+    /// Desplazamiento de la columna de categorías y de las secciones.
     pub list_scroll: f32,
     pub grid_scroll: f32,
+    /// Fase del parpadeo del cursor de la casilla.
     pub cursor_visible: bool,
 }
 
+/// Zona pulsable de la galería.
 pub enum GalleryHit {
+    /// Fila de esta categoría en la columna.
     Category(usize),
+    /// Control para añadir al centro.
     Control(ControlItem),
+    /// Clic en la casilla: no hace nada y no cierra.
     Search,
+    /// Botón azul "Aceptar": cierra la galería y el modo editar.
     Accept,
 }
 
+/// Nombre visible de cada categoría.
 pub fn category_name(index: usize) -> &'static str
+
+/// Controles de cada categoría; Pantalla solo con brillo DDC.
 pub fn category_items(index: usize, with_brightness: bool) -> Vec<ControlItem>
+
+/// Categoría a la que pertenece cada control.
 pub fn item_category(item: ControlItem) -> usize
+
+/// Nombre visible bajo cada control.
 pub fn item_name(item: ControlItem) -> &'static str
+
+/// Controles a mostrar: con búsqueda se filtra por nombre en todas las
+/// categorías; sin ella, solo la elegida (todas si es la primera).
 pub fn visible_items(selected: usize, query: &str, with_brightness: bool) -> Vec<(usize, ControlItem)>
+
+/// Categorías en el orden de la columna: primero todas.
 pub const CATEGORY_COUNT: usize;
+
+/// Zona bajo el punto, si es pulsable.
 pub fn gallery_hit(gallery: Rect, props: &ControlGalleryProps, x: f32, y: f32) -> Option<GalleryHit>
+
+/// `true` si el punto cae en la ventana (con el aire de la sombra).
 pub fn gallery_contains(gallery: Rect, x: f32, y: f32) -> bool
+
+/// Casilla "Buscar controles" dentro del panel lateral.
 pub fn search_box(gallery: Rect) -> Rect
+
+/// Caja visible de las filas de categorías (lo que sobra se recorta).
 pub fn list_view(gallery: Rect) -> Rect
+
+/// Fila de esta categoría con el desplazamiento aplicado.
 pub fn category_row(gallery: Rect, index: usize, list_scroll: f32) -> Rect
+
+/// Alto de todas las filas, para recortar el desplazamiento.
 pub fn list_height() -> f32
+
+/// Desplazamiento recortado de la columna.
 pub fn clamp_list_scroll(gallery: Rect, scroll: f32) -> f32
+
+/// Caja visible de las secciones (sobre el pie fijo).
 pub fn grid_view(gallery: Rect) -> Rect
+
+/// Línea del pie fijo, solo bajo la zona derecha.
 pub fn footer_line(gallery: Rect) -> Rect
+
+/// Botón azul "Aceptar" a la derecha del pie.
 pub fn accept_button(gallery: Rect) -> Rect
+
+/// Secciones con sus controles en flujo, con el desplazamiento y recortadas
+/// a la caja visible para que nada se salga del panel.
 pub fn place_sections(gallery: Rect, selected: usize, query: &str, with_brightness: bool, grid_scroll: f32) -> Vec<PlacedSection>
+
+/// Alto de todo el contenido derecho, para recortar el desplazamiento.
+/// Se mide sin recortar: el alto no depende del sitio ni del desplazamiento.
 pub fn grid_height(selected: usize, query: &str, with_brightness: bool) -> f32
+
+/// Desplazamiento recortado de la zona derecha.
 pub fn clamp_grid_scroll(gallery: Rect, selected: usize, query: &str, with_brightness: bool, scroll: f32) -> f32
+
+/// Ventana de la galería sobre el cristal claro del tema.
 pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<Drawing>, badges: &[Arc<Drawing>], gallery: Rect, props: &ControlGalleryProps) -> Overlay
 ```
 
@@ -818,31 +2169,49 @@ pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<
 
 Calendario del mes con navegación.
 
+
+
 - Crate: `dokka-calendar-panel`
 - Página con demo: /catalogo/calendar_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/calendar_panel/src
-- Usa además: `dokka-nav-pill`, `dokka-popup-panel` (Cargo los descarga solo)
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/calendar_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme dokka-icons dokka-nav-pill dokka-popup-panel
 ```
 
 ```rust
+/// Datos de un mes ya calculados.
 pub struct CalendarMonth {
     pub title: String,
+    /// Columna del día 1; 0 es domingo, o lunes con `monday_first`.
     pub first_column: u16,
     pub days: u16,
+    /// Días que trae el mes anterior, para dibujar sus últimos días
+    /// en las celdas antes del día 1.
     pub prev_days: u16,
     pub today: Option<u16>,
+    /// La semana empieza en lunes; si no, en domingo.
     pub monday_first: bool,
 }
 
+/// Mes situado a `offset` meses del de `today` (año, mes, día).
 pub fn calendar_month(today: (u16, u16, u16), offset: i32, monday_first: bool) -> CalendarMonth
+
+/// Píldora del calendario sobre `bounds`, con ambas mitades disponibles.
 pub fn calendar_pill_props(bounds: Rect, hovered: Option<NavHalf>) -> NavPillProps
+
+/// Mitad de la píldora bajo el cursor, si el calendario está abierto.
 pub fn calendar_hovered(bounds: Rect, x: f32, y: f32) -> Option<NavHalf>
+
+/// Paso de mes si el clic cae en la píldora: el nuevo desfase.
 pub fn calendar_step(offset: i32, bounds: Rect, x: f32, y: f32) -> Option<i32>
+
 pub fn calendar_size() -> Size
+
+/// Cápsula de navegación, arriba a la derecha de la cabecera.
 pub fn calendar_nav_pill(bounds: Rect) -> Rect
+
 pub fn calendar_panel(theme: &Theme, drawings: &NavPillIcons, bounds: Rect, month: &CalendarMonth, pill: &NavPillProps) -> Overlay
 ```
 
@@ -854,15 +2223,23 @@ Para encontrar y abrir aplicaciones.
 
 Convierte cualquier icono en una baldosa cuadrada.
 
+Baldosa uniforme de app: el icono sobre un cuadrado muy redondeado.
+
+Los iconos llegan con formas distintas. Si ya llenan un cuadrado, ocupan toda la baldosa;
+si son una silueta (un círculo, un escudo) se centran sobre un degradado claro sacado de
+sus propios colores. Así todas las apps se ven del mismo tamaño y forma.
+
 - Crate: `dokka-app-tile`
 - Página con demo: /catalogo/app_tile
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_tile/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-tile dokka-scene dokka-theme
 ```
 
 ```rust
+/// Pasa un icono de app a la baldosa uniforme. `None` si no se puede leer.
 pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
 ```
 
@@ -870,32 +2247,53 @@ pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
 
 Cuadrícula de apps a pantalla completa.
 
+Cuadrícula de apps sin saber qué es el Launchpad.
+
 - Crate: `dokka-app-grid`
 - Página con demo: /catalogo/app_grid
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_grid/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-grid dokka-scene dokka-theme
 ```
 
 ```rust
+/// Una app para dibujar: nombre e imagen ya resuelta.
 pub struct AppGridItem {
     pub name: String,
     pub image: Option<IconImage>,
 }
 
+/// Lo que necesita la cuadrícula, sin significado.
 pub struct AppGridProps {
     pub apps: Vec<AppGridItem>,
     pub highlighted: Option<usize>,
     pub screen: Size,
 }
 
+/// Celdas de la página: 7 columnas fijas que empiezan arriba y se llenan de
+/// izquierda a derecha. La cuadrícula entera queda centrada, pero las apps que
+/// no llenan la fila ocupan las primeras columnas sin centrarse.
 pub fn grid_cells(props: &AppGridProps) -> Vec<GridCell>
+
+/// Iconos grandes de las celdas visibles.
 pub fn app_icons(theme: &Theme, props: &AppGridProps) -> Vec<Icon>
+
+/// Nombres bajo los iconos, recortados con "…".
 pub fn app_texts(theme: &Theme, props: &AppGridProps) -> Vec<Text>
+
+/// Resaltado suave detrás de la app bajo el cursor. Siempre entrega un panel con
+/// el mismo estilo: sin app resaltada tiene tamaño cero y no se ve, como el menú.
 pub fn app_highlight(theme: &Theme, props: &AppGridProps) -> Panel
+
+/// Cuántas apps caben en una página para esta pantalla.
 pub fn page_capacity(screen: Size) -> usize
+
+/// Qué app hay en el punto, si es visible.
 pub fn app_at(props: &AppGridProps, x: f32, y: f32) -> Option<usize>
+
+/// Mensaje centrado cuando el filtro no encuentra nada, a media cuadrícula.
 pub fn empty_label(theme: &Theme, screen: Size) -> Text
 ```
 
@@ -903,49 +2301,77 @@ pub fn empty_label(theme: &Theme, screen: Size) -> Text
 
 Buscador con resultados, tipo Spotlight.
 
+Buscador tipo Spotlight de Tahoe: cápsula grande con lupa y texto más
+tarjeta de resultados con icono y "Sin resultados"; la fila resaltada
+es una cápsula translúcida.
+
 - Crate: `dokka-search-panel`
 - Página con demo: /catalogo/search_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_panel/src
-- Usa además: `dokka-search-field` (Cargo los descarga solo)
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/search_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-panel dokka-scene dokka-theme dokka-icons
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-panel dokka-scene dokka-theme dokka-icons dokka-search-field
 ```
 
 ```rust
+/// Dibujos del buscador ya construidos con los colores del tema.
+/// Se reutilizan entre fotogramas: la plataforma solo repinta
+/// cuando recibe otro dibujo. Sin tema en caliente, basta con crearlos una vez.
 pub struct SearchPanelIcons {
     // …campos privados
 }
 
+/// Un resultado: nombre e icono de app ya resuelto, si lo hay.
 pub struct SearchPanelItem {
     pub name: String,
     pub image: Option<Arc<Bitmap>>,
 }
 
+/// Lo que necesita el panel, sin saber qué es cada app.
 pub struct SearchPanelProps {
+    /// Lo escrito en la casilla grande.
     pub query: String,
+    /// Resultados ya filtrados en su orden; se muestran los 7 primeros.
     pub results: Vec<SearchPanelItem>,
+    /// Fila resaltada con flechas u hover, si es visible.
     pub highlighted: Option<usize>,
+    /// Fase del parpadeo del cursor; solo se pinta si es `true`.
     pub cursor_visible: bool,
 }
 
+/// Fila bajo el punto, sin significado.
 pub enum SearchHit {
     Result(usize),
 }
 
 impl SearchPanelIcons {
     pub fn new(theme: &Theme) -> Self
+    /// Lupa blanca de la cápsula grande sobre el cristal ahumado.
     pub fn field(&self) -> &Arc<Drawing>
+    /// Lupa blanca de la barra superior para abrir el buscador.
     pub fn bar(&self) -> &Arc<Drawing>
 }
 
 impl SearchPanelItem {
+    /// Resultado con nombre e icono opcional.
     pub fn new(name: impl Into<String>, image: Option<Arc<Bitmap>>) -> Self
 }
 
+/// Índices de `names` que contienen a `query`, ya ordenados y recortados a
+/// lo que cabe en el panel. Con la consulta vacía devuelve los primeros.
 pub fn filter_search_order(names: &[String], query: &str) -> Vec<usize>
+
+/// Alto del panel para lo que se muestra (hasta siete filas).
 pub fn search_panel_size(props: &SearchPanelProps) -> Size
+
+/// Dos piezas de cristal separadas: cápsula de búsqueda y tarjeta de
+/// resultados, con sombra suave bajo cada una. Capas siempre iguales:
+/// panel invisible, dos piezas, un resaltado, un cursor, nueve
+/// textos y ocho iconos; lo que no se ve va de tamaño cero o vacío.
 pub fn search_panel_panel(theme: &Theme, drawings: &SearchPanelIcons, bounds: Rect, props: &SearchPanelProps) -> Overlay
+
+/// Fila bajo el punto, si es visible.
 pub fn search_panel_hit(bounds: Rect, x: f32, y: f32, props: &SearchPanelProps) -> Option<SearchHit>
 ```
 
@@ -957,16 +2383,22 @@ Aparecen por encima del resto cuando hacen falta.
 
 Etiqueta flotante con una punta hacia lo que describe.
 
+Etiqueta flotante con una punta hacia lo que describe.
+
 - Crate: `dokka-tooltip`
 - Página con demo: /catalogo/tooltip
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/tooltip/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-tooltip dokka-scene dokka-theme
 ```
 
 ```rust
+/// Etiqueta centrada en `center_x` sobre el borde superior `target_top`.
 pub fn tooltip(theme: &Theme, text: &str, center_x: f32, target_top: f32) -> Label
+
+/// Etiqueta al lado del icono, hacia dentro.
 pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, after: bool) -> Label
 ```
 
@@ -974,29 +2406,40 @@ pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, 
 
 Menú contextual con submenús.
 
+Menú propio del clic derecho: filas de texto con resaltado, punta
+e iconos de marca elegida y chevrón.
+
 - Crate: `dokka-menu-panel`
 - Página con demo: /catalogo/menu_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menu_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-menu-panel dokka-scene dokka-theme dokka-icons
 ```
 
 ```rust
+/// Marcas de opción elegida ya construidas con los colores de un tema.
+/// Se reutilizan entre fotogramas: la plataforma solo repinta
+/// cuando recibe otro dibujo.
 pub struct MenuChecks {
     // …campos privados
 }
 
+/// Chevrones ya construidos con los colores de un tema. Se reutilizan entre fotogramas:
+/// la plataforma solo repinta cuando recibe otro dibujo.
 pub struct MenuChevrons {
     // …campos privados
 }
 
+/// Texto de una fila, sin significado.
 pub struct MenuItem {
     pub label: String,
     pub checked: bool,
     pub has_submenu: bool,
 }
 
+/// Fila del menú, sin significado.
 pub enum MenuRow {
     Item(MenuItem),
     Separator,
@@ -1011,16 +2454,29 @@ impl MenuChevrons {
 }
 
 impl MenuRow {
+    /// Fila de texto sin marcas.
     pub fn item(label: impl Into<String>) -> Self
+    /// Fila madre que abre un submenú al pasar el mouse.
     pub fn submenu(label: impl Into<String>) -> Self
+    /// Fila elegible con icono de marca a la izquierda cuando está elegida.
     pub fn checked(label: impl Into<String>, checked: bool) -> Self
 }
 
+/// Alto del panel para estas filas.
 pub fn menu_size(rows: &[MenuRow]) -> Size
+
+/// Panel con resaltado, líneas, punta, textos e iconos.
 pub fn menu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip_x: f32, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+
 pub fn menu_overlay_side(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip: (f32, bool), rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+
+/// Mismo cristal y resaltado que el menú, sin punta.
 pub fn submenu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+
+/// Fila de texto que hay en el punto, si es elegible.
 pub fn menu_row_at(rows: &[MenuRow], bounds: Rect, x: f32, y: f32) -> Option<usize>
+
+/// Borde superior de la fila, para alinear el submenú con su madre.
 pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
 ```
 
@@ -1028,34 +2484,43 @@ pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
 
 Miniaturas de las ventanas abiertas de una app.
 
+Vistas en vivo de las ventanas de una app, con su título y controles de música.
+
 - Crate: `dokka-preview-card`
 - Página con demo: /catalogo/preview_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
-- Usa además: `dokka-popup-panel` (Cargo los descarga solo)
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/preview_card/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-preview-card dokka-scene dokka-theme dokka-icons
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-preview-card dokka-scene dokka-theme dokka-icons dokka-popup-panel
 ```
 
 ```rust
+/// Iconos ya construidos con los colores de un tema. Se reutilizan entre fotogramas:
+/// el pintor solo repinta cuando recibe otro dibujo.
 pub struct MediaIcons {
     // …campos privados
 }
 
+/// Ventana que se muestra en la tarjeta.
 pub struct PreviewWindow {
     pub window: u64,
     pub title: String,
 }
 
+/// Reproducción en curso de la app de la tarjeta.
 pub struct NowPlaying {
     pub is_playing: bool,
 }
 
+/// Mini ventana bajo el cursor, con su estado de fijada.
 pub struct PreviewHover {
     pub index: usize,
     pub is_pinned: bool,
 }
 
+/// Botones de cerrar y fijar, ya construidos con los colores de un tema.
+/// Se reutilizan entre fotogramas: el pintor solo repinta si cambia el dibujo.
 pub struct WindowButtonIcons {
     // …campos privados
 }
@@ -1068,10 +2533,18 @@ impl WindowButtonIcons {
     pub fn new(theme: &Theme) -> Self
 }
 
+/// Zonas de anterior, reproducir/pausar y siguiente, sobre la imagen.
 pub fn media_buttons(bounds: Rect) -> [Rect; 3]
+
+/// Con música no hay títulos: la imagen y los botones bastan.
 pub fn preview_size(windows: usize, has_media: bool) -> Size
+
+/// Zona pulsable de la ventana número `index`.
 pub fn preview_slot(bounds: Rect, index: usize) -> Rect
+
 pub fn preview_card(theme: &Theme, buttons: &WindowButtonIcons, bounds: Rect, windows: &[PreviewWindow], media: Option<(&NowPlaying, &MediaIcons)>, hovered: Option<PreviewHover>) -> Overlay
+
+/// Zonas de cerrar y fijar, arriba a la izquierda de la imagen `index`.
 pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
 ```
 
@@ -1079,19 +2552,32 @@ pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
 
 Fondo de los paneles flotantes y su colocación.
 
+Fondo común de los paneles flotantes y colocación sobre un punto.
+
 - Crate: `dokka-popup-panel`
 - Página con demo: /catalogo/popup_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popup_panel/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/popup_panel/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-popup-panel dokka-scene dokka-theme
 ```
 
 ```rust
+/// Rectángulo de tamaño `size` centrado en `center_x` y apoyado en `bottom`,
+/// sin salirse de un ancho `limit`.
 pub fn place_above(size: Size, center_x: f32, bottom: f32, limit: f32) -> Rect
+
+/// Rectángulo a la derecha de `left`, centrado en `center_y`,
+/// sin salirse de un alto `limit`.
 pub fn place_after(size: Size, left: f32, center_y: f32, limit: f32) -> Rect
+
+/// Rectángulo a la izquierda de `right`, centrado en `center_y`,
+/// sin salirse de un alto `limit`.
 pub fn place_before(size: Size, right: f32, center_y: f32, limit: f32) -> Rect
+
 pub fn popup_panel(theme: &Theme, bounds: Rect) -> Panel
+
 pub fn text(theme: &Theme, content: String, center: (f32, f32), size: f32, is_bold: bool) -> Text
 ```
 
@@ -1103,25 +2589,59 @@ Para construir una pantalla de preferencias.
 
 Barra lateral de una ventana de ajustes.
 
+
+
 - Crate: `dokka-settings-list`
 - Página con demo: /catalogo/settings_list
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_list/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_list/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-list dokka-scene dokka-theme
 ```
 
 ```rust
+/// Cuadrados de color de las filas visibles, en su orden de arriba abajo.
+/// Van como imagen para que al filtrar cada capa repinte su color (el
+/// marcador de un icono no cambia al actualizarse). `badges` ya viene en
+/// orden visible, como `order`.
 pub fn filtered_badges(theme: &Theme, order: &[usize], badges: &[Arc<Drawing>]) -> Vec<Icon>
+
+/// Glifos blancos centrados sobre los cuadrados visibles.
 pub fn filtered_icons(theme: &Theme, order: &[usize], glyphs: &[Arc<Drawing>]) -> Vec<Icon>
+
+/// Nombres de las filas visibles, seguidos desde arriba; la elegida en blanco.
 pub fn filtered_labels(theme: &Theme, selected: usize, order: &[usize], names: &[String]) -> Vec<Text>
+
+/// Fondo azul de la fila elegida en su sitio visible; oculto si el filtro la
+/// esconde, con el mismo estilo para no reconstruir capas. Misma columna que
+/// la casilla de búsqueda.
 pub fn filtered_selection(theme: &Theme, selected: usize, order: &[usize]) -> Panel
+
+/// Fondo suave de la fila visible bajo el cursor; oculto sin fila, sobre la
+/// elegida o cuando el filtro la esconde. Misma columna que la casilla.
 pub fn filtered_hover(theme: &Theme, selected: usize, hovered: Option<usize>, order: &[usize]) -> Panel
+
+/// Fila visible que hay en el punto, siguiendo lo mostrado: la misma columna
+/// dibujada.
 pub fn filtered_row_at(order: &[usize], x: f32, y: f32) -> Option<usize>
+
+/// Mensaje centrado en la barra cuando el filtro no encuentra nada.
 pub fn filtered_empty(theme: &Theme) -> Text
+
+/// Panel flotante para esta altura de ventana.
 pub fn sidebar_panel_for(theme: &Theme, window_height: f32) -> Panel
+
+/// Sitio de la casilla de búsqueda bajo los semáforos, dentro del panel.
 pub fn search_bounds() -> Rect
+
+/// Glifos blancos centrados sobre los cuadrados, creados una vez por la isla.
+/// El marcador nunca se ve (siempre hay imagen): usa del tema el color del
+/// cuadrado que tiene detrás.
 pub fn row_icons(theme: &Theme, drawings: &[Arc<Drawing>]) -> Vec<Icon>
+
+/// Fila que hay en el punto, si cae en su resaltado dentro del panel: la misma
+/// columna dibujada.
 pub fn row_at(x: f32, y: f32) -> Option<usize>
 ```
 
@@ -1129,28 +2649,58 @@ pub fn row_at(x: f32, y: f32) -> Option<usize>
 
 Tarjeta de filas para una pantalla de ajustes.
 
+Grupo de filas de ajustes estilo Tahoe: tarjeta clara con filas
+separadas por líneas finas, etiqueta a la izquierda y control a la
+derecha. No sabe qué ajusta cada fila: da la tarjeta, las líneas, las
+etiquetas y la geometría de cada fila para que la isla coloque sus
+interruptores y deslizadores. Las filas pueden medir distinto (el
+deslizador es más alto por sus textos). Sin iconos ni texto dibujado.
+
 - Crate: `dokka-settings-group`
 - Página con demo: /catalogo/settings_group
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_group/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_group/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-group dokka-scene dokka-theme
 ```
 
 ```rust
+/// Una tarjeta de ajustes: dónde empieza, qué filas trae y cuánto mide cada
+/// una. Las filas del deslizador son más altas por sus textos bajo la barra.
 pub struct SettingsGroupProps {
+    /// Borde superior de la tarjeta en la ventana.
     pub top: f32,
+    /// Etiquetas de sus filas, en orden de arriba abajo.
     pub rows: Vec<String>,
+    /// Alto de cada fila, en el mismo orden.
     pub heights: Vec<f32>,
+    /// Ancho de la tarjeta: el del contenido actual (crece con el zoom verde).
     pub width: f32,
 }
 
+/// Alto de la tarjeta: suma de sus filas.
 pub fn group_height(heights: &[f32]) -> f32
+
+/// Límites de la tarjeta para este ancho de contenido.
 pub fn group_panel_bounds_for(top: f32, total: f32, width: f32) -> Rect
+
+/// Fila para este ancho de contenido: los controles, pegados al margen
+/// derecho, se adaptan solos al ensancharse.
 pub fn row_bounds_for(top: f32, heights: &[f32], index: usize, width: f32) -> Rect
+
+/// Línea para este ancho de contenido.
 pub fn divider_rect_for(top: f32, heights: &[f32], index: usize, width: f32) -> Rect
+
+/// Tarjeta clara con el mismo radio y borde de siempre: cambiar de sección
+/// solo cambia la cantidad de planos, no su estilo.
 pub fn group_panel(theme: &Theme, props: &SettingsGroupProps) -> Panel
+
+/// Líneas finas entre filas, con el divisor del tema.
 pub fn group_dividers(theme: &Theme, props: &SettingsGroupProps) -> Vec<Divider>
+
+/// Etiquetas a la izquierda de cada fila. Las atenuadas (`dim`) van en el
+/// gris de la tarjeta, como el texto "Próximamente".
 pub fn group_labels(theme: &Theme, props: &SettingsGroupProps, dim: &[bool]) -> Vec<Text>
 ```
 
@@ -1158,22 +2708,32 @@ pub fn group_labels(theme: &Theme, props: &SettingsGroupProps, dim: &[bool]) -> 
 
 Desenfoque progresivo en el borde de una lista o cabecera.
 
+Desenfoque progresivo estilo macOS, para cualquier borde con contenido
+que pasa por debajo (cabeceras, pies, listas).
+
 - Crate: `dokka-gradual-blur`
 - Página con demo: /catalogo/gradual_blur
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/gradual_blur/src/lib.rs
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-gradual-blur dokka-scene dokka-theme
 ```
 
 ```rust
+/// Lo que cambia de un uso a otro; el aspecto lo pone el tema.
 pub struct GradualBlurProps {
     pub bounds: Rect,
+    /// Borde donde es más fuerte.
     pub edge: BlurEdge,
+    /// Color del fondo sobre el que se usa.
     pub tint: Color,
+    /// De 0 (invisible) a 1 (plena).
     pub strength: f32,
+    /// Fuerza del desenfoque; `None` usa la del tema.
     pub radius: Option<f32>,
 }
 
+/// Arma el desenfoque con las medidas del tema.
 pub fn gradual_blur(props: GradualBlurProps) -> GradualBlur
 ```
