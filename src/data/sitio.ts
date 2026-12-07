@@ -136,3 +136,54 @@ pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
     tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
     switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
 }`
+
+// Ejemplo completo con una capa (`Overlay`); lo usa `llms-full.txt`.
+export const ejemploCalendario = `use crate::components::calendar_panel::{
+    calendar_month, calendar_panel, calendar_pill_props, calendar_size, calendar_step,
+};
+use crate::components::nav_pill::NavPillIcons;
+use dokka_scene::{Overlay, Rect};
+use dokka_theme::Theme;
+use dokka_web_canvas::paint_overlay;
+use wasm_bindgen::JsValue;
+use web_sys::CanvasRenderingContext2d;
+
+/// El estado vive en tu aplicación: la fecha de hoy y cuántos meses te has movido.
+pub struct Calendario {
+    tema: Theme,
+    iconos: NavPillIcons,
+    /// (año, mes de 1 a 12, día).
+    hoy: (u16, u16, u16),
+    desfase: i32,
+}
+
+impl Calendario {
+    pub fn nuevo(hoy: (u16, u16, u16)) -> Self {
+        let tema = dokka_theme::light();
+        Self { iconos: NavPillIcons::new(&tema), tema, hoy, desfase: 0 }
+    }
+
+    fn zona() -> Rect {
+        let medida = calendar_size();
+        Rect { x: 0.0, y: 0.0, width: medida.width, height: medida.height }
+    }
+
+    pub fn dibujar(&self) -> Overlay {
+        // \`true\`: la semana empieza en lunes.
+        let mes = calendar_month(self.hoy, self.desfase, true);
+        // \`None\`: ninguna flecha bajo el cursor.
+        let pildora = calendar_pill_props(Self::zona(), None);
+        calendar_panel(&self.tema, &self.iconos, Self::zona(), &mes, &pildora)
+    }
+
+    /// Las flechas cambian de mes; vuelve a pintar después.
+    pub fn clic(&mut self, x: f32, y: f32) {
+        if let Some(desfase) = calendar_step(self.desfase, Self::zona(), x, y) {
+            self.desfase = desfase;
+        }
+    }
+
+    pub fn pintar(&self, ctx: &CanvasRenderingContext2d) -> Result<(), JsValue> {
+        paint_overlay(ctx, &self.dibujar())
+    }
+}`

@@ -1,0 +1,331 @@
+// Genera public/llms.txt y public/llms-full.txt desde los datos del sitio y el código real.
+// Se ejecuta en cada `bun run build`; esos dos archivos no se editan a mano.
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+
+const root = import.meta.dir
+// El servidor entrega .txt sin charset: la marca UTF-8 evita que los acentos salgan rotos.
+const BOM = String.fromCharCode(0xfeff)
+const { componentes } = await import(`${root}/src/data/componentes.ts`)
+const d = await import(`${root}/src/data/sitio.ts`)
+const repo = "https://github.com/iFor-Luxx/Dokka-Component"
+const read = (f: string) => readFileSync(join(root, f), "utf8").replace(/\r/g, "")
+
+// Párrafos de la portada, tal como los muestra el sitio.
+const resumen = [...read("src/sections/Resumen.astro").matchAll(/<p class="leading-7[^"]*">\s*([\s\S]*?)\s*<\/p>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""))
+if (resumen.length !== 2) throw new Error("párrafos de la portada: " + resumen.length)
+
+const guion = (slug: string) => `dokka-${slug.replaceAll("_", "-")}`
+const NUCLEO = ["dokka-scene", "dokka-theme", "dokka-model", "dokka-icons"]
+const carpeta = (crate: string) =>
+  NUCLEO.includes(crate) ? `core/${crate}` : `components/${crate.replace("dokka-", "").replaceAll("-", "_")}`
+
+const archivos = (dir: string): string[] =>
+  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? archivos(`${dir}/${e.name}`) : e.name.endsWith(".rs") ? [`${dir}/${e.name}`] : [],
+  )
+
+// Fin del bloque que abre en `desde` (posición de la llave).
+const cierre = (s: string, desde: number) => {
+  let n = 0
+  for (let i = desde; i < s.length; i++) {
+    if (s[i] === "{") n++
+    else if (s[i] === "}" && --n === 0) return i
+  }
+  throw new Error("llave sin cerrar")
+}
+
+const firma = (s: string) => s.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/,? \)/g, ")").trim()
+
+// Frases de los comentarios que hablan de otro producto y no pintan nada aquí.
+const AJENO = /Dokka(?! Components)|Preferencias|\b[Dd]ock\b|\b[Ll]a app de Windows/
+const comentario = (lineas: string[], marca = "///", sangria = "") => {
+  if (!lineas.length) return []
+  const texto = lineas.map((l) => l.trim().replace(/^\/\/[\/!] ?/, ""))
+  if (!AJENO.test(texto.join(" "))) return texto.map((t) => `${sangria}${marca} ${t}`.trimEnd())
+  const frases = texto.join(" ").split(/(?<=\.)\s+/).filter((f) => !AJENO.test(f))
+  const salida: string[] = []
+  let actual = ""
+  for (const palabra of frases.join(" ").split(" ").filter(Boolean)) {
+    if (actual && actual.length + palabra.length > 88) {
+      salida.push(`${sangria}${marca} ${actual}`)
+      actual = ""
+    }
+    actual = actual ? `${actual} ${palabra}` : palabra
+  }
+  if (actual) salida.push(`${sangria}${marca} ${actual}`)
+  return salida
+}
+// Comentario `///` pegado encima de la posición `i`.
+const encima = (s: string, i: number) => {
+  const antes = s.slice(0, i).split("\n")
+  antes.pop()
+  const doc: string[] = []
+  while (antes.length && /^\s*\/\/\//.test(antes[antes.length - 1])) doc.unshift(antes.pop()!)
+  return doc
+}
+
+// Código sin pruebas, atributos ni comentarios normales; conserva los `///`.
+const limpio = (f: string) =>
+  read(f)
+    .split("#[cfg(test)]")[0]
+    .split("\n")
+    .filter((l) => !/^\s*(\/\/(?!\/)|#\[)/.test(l))
+    .map((l) => (/^\s*\/\/\//.test(l) ? l : l.replace(/\s\/\/.*$/, "")))
+    .join("\n")
+
+type Pieza = { nombre: string; clase: "tipo" | "metodos" | "funcion"; texto: string }
+
+// Lo que exporta un crate, sacado de su código.
+const piezasDe = (crate: string): Pieza[] => {
+  const dir = `${carpeta(crate)}/src`
+  const lib = limpio(`${dir}/lib.rs`)
+  const exportados = new Set<string>()
+  for (const m of lib.matchAll(/pub use [a-z_0-9:]+::(\{[^}]*\}|[A-Za-z0-9_]+);/g))
+    for (const n of m[1].replace(/[{}]/g, "").split(",")) if (n.trim()) exportados.add(n.trim())
+  for (const m of lib.matchAll(/^pub (?:const )?(?:fn|struct|enum|const|type) ([A-Za-z0-9_]+)/gm)) exportados.add(m[1])
+
+  const piezas: Pieza[] = []
+  const añadir = (nombre: string, clase: Pieza["clase"], doc: string[], codigo: string) =>
+    piezas.push({ nombre, clase, texto: [...comentario(doc), codigo].join("\n") })
+  for (const f of archivos(dir)) {
+    const s = limpio(f)
+    for (const m of s.matchAll(/^pub (struct|enum) ([A-Za-z0-9_]+)(<[^>]*>)?[^{(;]*([{(;])/gm)) {
+      const [, clase, nombre, genericos = "", abre] = m
+      if (!exportados.has(nombre)) continue
+      const cabecera = `pub ${clase} ${nombre}${genericos}`
+      if (abre !== "{") {
+        añadir(nombre, "tipo", encima(s, m.index!), `${cabecera};`)
+        continue
+      }
+      const llave = m.index! + m[0].length - 1
+      const lineas = s.slice(llave + 1, cierre(s, llave)).split("\n").filter((l) => l.trim())
+      const cuerpo: string[] = []
+      let doc: string[] = []
+      let privados = false
+      for (const l of lineas) {
+        if (/^\s*\/\/\//.test(l)) doc.push(l)
+        else {
+          if (clase === "enum" || /^\s*pub /.test(l)) cuerpo.push(...comentario(doc, "///", "    "), l)
+          else privados = true
+          doc = []
+        }
+      }
+      if (privados) cuerpo.push("    // …campos privados")
+      añadir(nombre, "tipo", encima(s, m.index!), `${cabecera} {\n${cuerpo.join("\n")}\n}`)
+    }
+    for (const m of s.matchAll(/^pub (?:const )?fn ([A-Za-z0-9_]+)[\s\S]*?(?=\s*\{\n|\s*\{\})/gm))
+      if (exportados.has(m[1])) añadir(m[1], "funcion", encima(s, m.index!), firma(m[0]))
+    for (const m of s.matchAll(/^pub const ([A-Z0-9_]+): [^=]+/gm))
+      if (exportados.has(m[1])) añadir(m[1], "funcion", encima(s, m.index!), firma(m[0]) + ";")
+    for (const m of s.matchAll(/^impl(?:<[^>]*>)? ([A-Za-z0-9_]+)(?:<[^>]*>)? \{/gm)) {
+      if (!exportados.has(m[1])) continue
+      const llave = m.index! + m[0].length - 1
+      const bloque = s.slice(llave + 1, cierre(s, llave))
+      const propios = [...bloque.matchAll(/^    pub (?:const )?fn [\s\S]*?(?=\s*\{\n|\s*\{\})/gm)].map((x) =>
+        [...comentario(encima(bloque, x.index!), "///", "    "), "    " + firma(x[0])].join("\n"),
+      )
+      if (propios.length) piezas.push({ nombre: m[1], clase: "metodos", texto: `${m[0]}\n${propios.join("\n")}\n}` })
+    }
+  }
+  return piezas
+}
+
+const unir = (piezas: Pieza[]) => {
+  const de = (clase: Pieza["clase"]) => piezas.filter((p) => p.clase === clase).map((p) => p.texto)
+  return [...de("tipo"), ...de("metodos"), ...de("funcion")].join("\n\n")
+}
+
+const lineas = (a: string[]) => a.join("\n")
+const lista = (a: any[]) => lineas(a.map((i) => `- **${i.nombre}**: ${i.descripcion}`))
+const bloque = (lenguaje: string, codigo: string) => "```" + lenguaje + "\n" + codigo + "\n```"
+const porSlug = (slug: string) => {
+  const c = componentes.find((x: any) => x.slug === slug)
+  if (!c) throw new Error("sin componente " + slug)
+  return c
+}
+const enFamilias: string[] = d.familias.flatMap((f: any) => f.slugs)
+if (enFamilias.length !== componentes.length) throw new Error("familias y componentes no coinciden")
+
+const intro = `# Dokka Components UI
+
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: ${componentes.length} componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+
+Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.`
+
+const reglas = `## Notas para generar código
+
+- Requiere Rust 1.88 o superior (edición 2024).
+- Instala el comando una vez con \`cargo install --git ${repo} dokka\` y añade componentes con \`dokka add <componente>\`, dentro de la carpeta del proyecto.
+- \`dokka add\` copia el código a \`src/components/<componente>/\`, declara \`mod components;\` y añade las bases al \`Cargo.toml\`. Los componentes no están en crates.io.
+- Un componente se importa como \`crate::components::search_field\`; las bases, como \`dokka_scene\` y \`dokka_theme\`.
+- El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
+- Solo existe el tema claro, \`dokka_theme::light()\`; sus colores son campos públicos y se pueden modificar.
+- No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (\`render/dokka-web-canvas\`, con \`paint_panel\`, \`paint_overlay\`, \`paint_text\` y \`paint_icon\`); en otras plataformas lo aporta la aplicación.
+- Usa solo las funciones y tipos que aparecen en la referencia.`
+
+writeFileSync(
+  join(root, "public/llms.txt"),
+  BOM + `${intro}
+
+${reglas}
+
+## Documentación
+
+- [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento, tipos base y firmas públicas de todos los componentes
+- [Instalación](/#instalacion)
+- [Catálogo](/#catalogo)
+- [Cómo funcionan](/#como-funcionan)
+- [Adaptación](/#accesibilidad)
+- [Repositorio](${repo})
+
+${lineas(
+  d.familias.map(
+    (f: any) => `## ${f.nombre}
+
+${lineas(f.slugs.map((s: string) => `- [${porSlug(s).nombre}](/catalogo/${s}): ${porSlug(s).descripcion} \`dokka add ${s}\``))}
+`,
+  ),
+)}`,
+)
+
+const moduloDe = (slug: string) =>
+  comentario(read(`components/${slug}/src/lib.rs`).split("\n").filter((l) => l.startsWith("//!")), "//!")
+    .map((l) => l.replace(/^\/\/! ?/, ""))
+    .join("\n")
+    .trim()
+
+const apis = new Map<string, string>(enFamilias.map((s) => [s, unir(piezasDe(guion(s)))]))
+
+// Tipos del núcleo que aparecen en alguna firma, y los que estos usan a su vez.
+const delNucleo = ["dokka-scene", "dokka-model", "dokka-theme"].flatMap((crate) =>
+  piezasDe(crate)
+    .filter((p) => p.clase !== "funcion")
+    .map((p) => ({ ...p, crate })),
+)
+// Sin comentarios ni variantes sueltas de enum, que se llaman como algunos tipos.
+const codigoSolo = (t: string) => t.split("\n").filter((l) => !/^\s*\/\//.test(l) && !/^\s+[A-Z][A-Za-z]*,$/.test(l)).join("\n")
+const usados = new Set<string>(["Theme"])
+let texto = [...apis.values()].map(codigoSolo).join("\n")
+for (let crece = true; crece; ) {
+  crece = false
+  for (const p of delNucleo) {
+    if (usados.has(p.nombre) && texto.includes(p.texto)) continue
+    if (!usados.has(p.nombre) && !new RegExp(`\\b${p.nombre}\\b`).test(texto)) continue
+    usados.add(p.nombre)
+    texto += "\n" + p.texto
+    crece = true
+  }
+}
+const base = (crate: string) => {
+  const piezas = delNucleo.filter((p) => p.crate === crate && usados.has(p.nombre))
+  const extra = crate === "dokka-theme" ? "\n\npub fn light() -> Theme" : ""
+  return `### ${crate}\n\n${bloque("rust", unir(piezas) + extra)}\n`
+}
+
+const referencia = (slug: string) => {
+  const c = porSlug(slug)
+  const demo = existsSync(join(root, `demos/${slug}/src/lib.rs`))
+  return `### ${c.nombre}
+
+${c.descripcion}
+
+${moduloDe(slug)}
+
+- Módulo: \`crate::components::${slug}\`
+- Página con demo: /catalogo/${slug}
+- Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/blob/main/demos/${slug}/src/lib.rs` : ""}
+
+${bloque("bash", `dokka add ${slug}`)}
+
+${bloque("rust", apis.get(slug)!)}
+`
+}
+
+writeFileSync(
+  join(root, "public/llms-full.txt"),
+  BOM + `${intro}
+
+${resumen.join("\n\n")}
+
+## Características
+
+${lista(d.caracteristicas)}
+
+${reglas}
+
+## Instalación
+
+1. Instala el comando, una sola vez:
+
+${bloque("bash", `cargo install --git ${repo} dokka`)}
+
+2. En la carpeta de tu proyecto (edición 2024), añade componentes. Este es el interruptor:
+
+${bloque("bash", "dokka add switch")}
+
+3. Impórtalo. El componente devuelve paneles: posición, forma y color. No abre ventanas ni pinta; eso lo hace el renderizador de tu aplicación.
+
+${bloque("rust", d.ejemplo)}
+
+## Cómo funcionan
+
+${d.flujo.join(" → ")}
+
+La aplicación guarda el dato, pide el dibujo al componente y, cuando alguien pulsa dentro de su zona, cambia el dato y vuelve a dibujar:
+
+${bloque("rust", d.ejemploProyecto)}
+
+Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa (\`Overlay\`). Tu aplicación se las entrega a su renderizador, que es quien las pinta.
+
+### Verlo en pantalla
+
+En el navegador puedes usar el renderizador del repositorio. En otras plataformas, tu aplicación pinta las piezas con el suyo.
+
+${bloque("bash", `cargo add --git ${repo} dokka-web-canvas` + "\ncargo add wasm-bindgen\ncargo add web-sys --features CanvasRenderingContext2d")}
+
+Con paneles sueltos:
+
+${bloque("rust", d.ejemploPintado)}
+
+Con una capa (\`Overlay\`), por ejemplo el calendario completo. Además de lo anterior:
+
+${bloque("bash", "dokka add calendar_panel")}
+
+${bloque("rust", d.ejemploCalendario)}
+
+Las dependencias van en un solo sentido, hacia el núcleo:
+
+${lineas(d.piezas.map((p: any) => `- **${p.nombre}**. Conoce: ${p.conoce} No sabe nada de: ${p.ignora}`))}
+
+### El núcleo
+
+${lista(d.nucleo)}
+
+## Adaptación
+
+${lista(d.adaptaciones)}
+
+Los componentes describen solo el dibujo. El uso con teclado, el foco y los lectores de pantalla los pone la aplicación.
+
+Cambiar un color:
+
+${bloque("rust", d.ejemploTema)}
+
+## Licencia
+
+MIT: se puede usar, modificar y redistribuir, también en proyectos comerciales, conservando el aviso de licencia.
+
+## Tipos base
+
+Los tipos del núcleo que aparecen en las firmas de los componentes, con sus campos. Los iconos de \`dokka-icons\` son funciones que reciben un color y devuelven un \`Drawing\`.
+
+${lineas(["dokka-scene", "dokka-model", "dokka-theme"].map(base))}
+## Referencia de componentes
+
+Cada bloque lista los tipos y las firmas públicas del crate, con sus comentarios y sin sus cuerpos.
+
+${lineas(d.familias.map((f: any) => `## ${f.nombre}\n\n${f.descripcion}\n\n${lineas(f.slugs.map(referencia))}`))}`,
+)
+console.log(componentes.length, "componentes")
