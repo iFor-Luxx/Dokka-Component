@@ -5,8 +5,8 @@ use dokka_liquid::lens_panel;
 use dokka_model::{DOCK_ICON_SCALE_RANGE, DOCK_MAGNIFICATION_RANGE, DockPosition};
 use dokka_scene::Rect;
 use dokka_settings_window::{
-    Lens, SettingsControl, SettingsPage, SettingsValues, SettingsWindow, SettingsWindowProps,
-    StorageItem, Swell, settings_window, settings_window_size, switch_animate,
+    Lens, Liquid, SettingsControl, SettingsPage, SettingsValues, SettingsWindow,
+    SettingsWindowProps, StorageItem, Swell, settings_window, settings_window_size, switch_animate,
 };
 use dokka_slider::{slider_knob_bounds, slider_track_bounds, slider_value_at};
 use dokka_theme::{Theme, settings};
@@ -34,6 +34,8 @@ struct SettingsDemo {
     /// Interruptores en movimiento.
     switches: Vec<(SettingsControl, Lens)>,
     last_frame: Option<f64>,
+    nav: Liquid,
+    date_press: Liquid,
 }
 
 impl SettingsDemo {
@@ -59,6 +61,8 @@ impl SettingsDemo {
                 can_back: !self.back.is_empty(),
                 can_forward: !self.forward.is_empty(),
                 swells: self.swells,
+                nav: self.nav,
+                date_press: self.date_press,
             },
         )
     }
@@ -222,11 +226,10 @@ impl SettingsDemo {
             }
             SettingsControl::CancelServer => values.server_draft = None,
             SettingsControl::EditDate => values.manual = Some([7, 12, 26, 9, 30]),
-            SettingsControl::DateStep(field, step) => {
-                if let Some(date) = &mut values.manual
-                    && let Some(value) = date.get_mut(field)
-                {
-                    *value = value.saturating_add_signed(i16::from(step));
+            SettingsControl::DateField(field) => values.date_editor.select(field),
+            SettingsControl::DateStep(step) => {
+                if let Some(date) = &mut values.manual {
+                    values.date_editor.press(date, step);
                 }
             }
             SettingsControl::Hour24 => values.hour_24 ^= true,
@@ -275,6 +278,13 @@ impl SettingsDemo {
     }
 
     fn key(&mut self, key: &str) -> bool {
+        if !self.searching
+            && self.values.server_draft.is_none()
+            && self.page == SettingsPage::DateTime
+            && let Some(date) = &mut self.values.manual
+        {
+            return self.values.date_editor.key(date, key);
+        }
         let text = match &mut self.values.server_draft {
             Some(draft) if !self.searching => draft,
             _ if self.searching => &mut self.query,
@@ -305,6 +315,12 @@ impl Demo for SettingsDemo {
         let [first, second] = &mut self.swells;
         let moved = first.tick(seconds);
         let mut moving = second.tick(seconds) || moved;
+        moving |= self.nav.tick(seconds.min(0.05));
+        moving |= self.date_press.tick(seconds.min(0.05));
+        if let Some(date) = &mut self.values.manual {
+            moving |= self.values.date_editor.tick(seconds.min(0.05), date);
+            moving |= self.values.date_editor.held().is_some();
+        }
         self.switches.retain_mut(|(_, lens)| {
             let moved = lens.tick(seconds);
             moving |= moved;
@@ -349,6 +365,13 @@ impl Demo for SettingsDemo {
             Input::Move { x, y } => {
                 let (x, y) = (x / k, y / k);
                 self.hovered = window.hit(x, y);
+                let before_nav = self.nav;
+                self.nav.hover(matches!(
+                    self.hovered,
+                    Some(SettingsControl::Back | SettingsControl::Forward)
+                ));
+                self.nav.drag(x, y);
+                redraw |= before_nav != self.nav;
                 if let Some(control) = self.sliding
                     && let Some(area) = window.bounds_of(control)
                 {
@@ -364,6 +387,12 @@ impl Demo for SettingsDemo {
                 let (x, y) = (x / k, y / k);
                 self.searching = false;
                 if let Some(control) = window.hit(x, y) {
+                    if matches!(control, SettingsControl::Back | SettingsControl::Forward) {
+                        self.nav.press(x, y);
+                    }
+                    if matches!(control, SettingsControl::DateStep(_)) {
+                        self.date_press.press(x, y);
+                    }
                     match self.is_on(control) {
                         Some(on) => self.press_switch(control, on),
                         None => self.click(control, x, y, &window),
@@ -374,6 +403,9 @@ impl Demo for SettingsDemo {
             Input::Up { .. } | Input::Leave => {
                 redraw = self.sliding.take().is_some() || self.values.drag.is_some();
                 self.swells.iter_mut().for_each(Swell::release);
+                self.nav.cancel();
+                self.date_press.cancel();
+                self.values.date_editor.release();
                 redraw |= self.release_switches(&window);
                 self.drop_row(&window);
                 if matches!(input, Input::Leave) {
@@ -498,5 +530,7 @@ pub fn start() -> Result<(), JsValue> {
         swells: Default::default(),
         switches: Vec::new(),
         last_frame: None,
+        nav: Liquid::default(),
+        date_press: Liquid::default(),
     })
 }

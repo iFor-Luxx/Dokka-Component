@@ -44,7 +44,7 @@ export const componentes: Componente[] = [
   { slug: "value_list", nombre: "Value List", descripcion: "Filas con nombre y valor, con icono opcional.", disponible: true, nuevo: true, demo: demo("value_list"), props: [] },
   { slug: "dropdown_list", nombre: "Dropdown List", descripcion: "Casilla que despliega una lista de opciones.", disponible: true, nuevo: true, demo: demo("dropdown_list"), props: [] },
   { slug: "inline_editor", nombre: "Inline Editor", descripcion: "Casilla editable con Aplicar y Cancelar.", disponible: true, nuevo: true, demo: demo("inline_editor"), props: [] },
-  { slug: "date_stepper", nombre: "Date Stepper", descripcion: "Fecha y hora editables con botones de más y menos.", disponible: true, nuevo: true, demo: demo("date_stepper"), props: [] },
+  { slug: "date_stepper", nombre: "Date Stepper", descripcion: "Fecha y hora al estilo macOS: se elige un número y se cambia con las flechas o el teclado.", disponible: true, nuevo: true, demo: demo("date_stepper"), props: [] },
   { slug: "reorder_list", nombre: "Reorder List", descripcion: "Lista que se ordena arrastrando, con interruptores.", disponible: true, nuevo: true, demo: demo("reorder_list"), props: [] },
   { slug: "action_button", nombre: "Action Button", descripcion: "Botón discreto de una página de ajustes.", disponible: true, nuevo: true, demo: demo("action_button"), props: [] },
   { slug: "computer_art", nombre: "Computer Art", descripcion: "Dibujo de un equipo de sobremesa o portátil.", disponible: true, nuevo: true, demo: demo("computer_art"), props: [] },

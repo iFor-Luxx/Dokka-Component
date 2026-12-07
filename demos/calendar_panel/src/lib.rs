@@ -1,7 +1,7 @@
 //! Demo del calendario: la píldora cambia de mes; el día de hoy va marcado.
 
 use dokka_calendar_panel::{
-    CalendarMonth, calendar_hovered, calendar_month, calendar_panel, calendar_pill_props,
+    CalendarMonth, Liquid, calendar_hovered, calendar_month, calendar_panel, calendar_pill_props,
     calendar_size, calendar_step,
 };
 use dokka_nav_pill::{NavHalf, NavPillIcons};
@@ -16,6 +16,8 @@ struct CalendarDemo {
     today: (u16, u16, u16),
     offset: i32,
     hovered: Option<NavHalf>,
+    liquid: Liquid,
+    last_frame: Option<f64>,
 }
 
 impl CalendarDemo {
@@ -36,39 +38,55 @@ impl Demo for CalendarDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let bounds = Self::bounds(size);
-        let pill = calendar_pill_props(bounds, self.hovered);
+        let mut pill = calendar_pill_props(bounds, self.hovered);
+        pill.liquid = self.liquid;
         let overlay = calendar_panel(&self.theme, &self.icons, bounds, &self.month(), &pill);
         paint_overlay(ctx, &overlay)
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
         let bounds = Self::bounds(size);
+        let rest = calendar_pill_props(bounds, None).bounds;
+        let before = (self.liquid, self.offset, self.hovered);
         match input {
             Input::Move { x, y } => {
-                let hovered = calendar_hovered(bounds, x, y);
-                let changed = hovered != self.hovered;
-                self.hovered = hovered;
-                Response {
-                    redraw: changed,
-                    pointer: hovered.is_some(),
-                }
+                self.hovered = calendar_hovered(bounds, x, y);
+                self.liquid.hover(self.hovered.is_some());
+                self.liquid.drag(x, y);
             }
             Input::Down { x, y } => {
-                if let Some(offset) = calendar_step(self.offset, bounds, x, y) {
-                    self.offset = offset;
-                    return Response {
-                        redraw: true,
-                        pointer: true,
-                    };
+                if calendar_hovered(bounds, x, y).is_some() {
+                    self.liquid.press(x, y);
                 }
-                Response::default()
             }
-            Input::Leave => Response {
-                redraw: self.hovered.take().is_some(),
-                pointer: false,
-            },
-            _ => Response::default(),
+            // Cambia de mes al soltar sobre la píldora.
+            Input::Up { x, y } => {
+                if self.liquid.release(rest, x, y)
+                    && let Some(offset) = calendar_step(self.offset, bounds, x, y)
+                {
+                    self.offset = offset;
+                }
+            }
+            Input::Leave => {
+                self.hovered = None;
+                self.liquid.release(rest, f32::MIN, f32::MIN);
+                self.liquid.hover(false);
+            }
+            _ => {}
         }
+        Response {
+            redraw: before != (self.liquid, self.offset, self.hovered),
+            pointer: self.hovered.is_some() || self.liquid.is_held(),
+        }
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32)
+            .min(0.05);
+        self.last_frame = Some(now_ms);
+        self.liquid.tick(seconds)
     }
 }
 
@@ -87,5 +105,7 @@ pub fn start() -> Result<(), JsValue> {
         today,
         offset: 0,
         hovered: None,
+        liquid: Liquid::default(),
+        last_frame: None,
     })
 }

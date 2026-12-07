@@ -10,6 +10,7 @@ pub fn calendar_pill_props(bounds: Rect, hovered: Option<NavHalf>) -> NavPillPro
         can_previous: true,
         can_next: true,
         hovered,
+        liquid: Default::default(),
     }
 }
 

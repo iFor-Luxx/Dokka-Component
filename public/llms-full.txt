@@ -417,6 +417,8 @@ impl Liquid {
     /// Se suelta en el punto. `true` si cuenta como clic: se soltó sobre la
     /// pieza, allí donde está dibujada.
     pub fn release(&mut self, rest: Rect, x: f32, y: f32) -> bool
+    /// Se suelta sin que cuente como clic.
+    pub fn cancel(&mut self)
     /// `true` mientras se mantiene pulsada.
     pub fn is_held(&self) -> bool
     /// Cuánta luz tiene, de 0 (reposo) a 1 (pulsada).
@@ -1533,6 +1535,8 @@ pub struct SettingsWindowProps<'a> {
     pub can_forward: bool,
     /// Lentes de los tiradores: tamaño de los iconos y ampliación.
     pub swells: [Swell; 2],
+    /// Movimiento de la píldora de atrás y adelante.
+    pub nav: Liquid,
 }
 
 /// Control que se puede pulsar.
@@ -2386,6 +2390,9 @@ Píldora segmentada de navegación estilo Tahoe: cápsula con dos
 chevrones Lucide y una línea corta en el centro. No sabe qué navega:
 recibe su rectángulo, qué lados están disponibles y el hover.
 
+Con [`Liquid`] es Liquid Glass: todo el cuerpo se hincha al pasar y al
+pulsar, se enciende, se deja arrastrar como goma y vuelve.
+
 - Módulo: `crate::components::nav_pill`
 - Página con demo: /catalogo/nav_pill
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
@@ -2419,6 +2426,8 @@ pub struct NavPillProps {
     pub can_next: bool,
     /// Mitad bajo el cursor, si hay alguna.
     pub hovered: Option<NavHalf>,
+    /// Movimiento del cuerpo; `Liquid::default()` la deja quieta.
+    pub liquid: Liquid,
 }
 
 impl NavPillIcons {

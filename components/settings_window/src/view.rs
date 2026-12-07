@@ -339,6 +339,7 @@ pub fn settings_window(
             Some(SettingsControl::Forward) => Some(NavHalf::Next),
             _ => None,
         },
+        liquid: props.nav,
     };
     let half = Rect {
         width: pill.bounds.width / 2.0,
@@ -439,6 +440,8 @@ mod tests {
             can_back: false,
             can_forward: false,
             swells: Default::default(),
+            nav: Default::default(),
+            date_press: Default::default(),
         };
         let window = settings_window(&theme, 0.0, 0.0, &props);
         let about = SettingsControl::Open(SettingsPage::About);

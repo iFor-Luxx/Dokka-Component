@@ -1,54 +1,36 @@
-//! Demo del editor de fecha: cada botón suma o resta en su campo.
+//! Demo de la fecha y hora: toca un número y usa las flechas (mantenlas para
+//! repetir) o el teclado.
 
-use dokka_date_stepper::{date_stepper, date_stepper_hit};
-use dokka_scene::{Panel, Rect};
-use dokka_theme::Theme;
+use dokka_date_stepper::{
+    DateEditor, DateHit, DateStepperProps, Liquid, date_stepper, date_stepper_control,
+    date_stepper_hit,
+};
+use dokka_scene::{Color, Panel, Rect, Shadow, Text, TextAlign};
+use dokka_theme::{Theme, settings as measures};
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_icon, paint_panel, paint_text, run,
+    Demo, Input, Response, paint_backdrop, paint_divider, paint_icon, paint_panel, paint_shadow,
+    paint_text, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
-const PAD: f32 = 16.0;
-const WIDTH: f32 = 420.0;
-const HEIGHT: f32 = 56.0;
-/// Menor y mayor valor de cada campo.
-const LIMITS: [(u16, u16); 5] = [(1, 31), (1, 12), (0, 99), (0, 23), (0, 59)];
-
-/// Fondo de la ventana de ajustes donde vive la pieza.
-fn stage(
-    ctx: &CanvasRenderingContext2d,
-    theme: &Theme,
-    bounds: Rect,
-    size: (f32, f32),
-) -> Result<(), JsValue> {
-    paint_backdrop(ctx, size.0, size.1);
-    paint_panel(
-        ctx,
-        &Panel {
-            bounds: Rect {
-                x: bounds.x - PAD,
-                y: bounds.y - PAD,
-                width: bounds.width + PAD * 2.0,
-                height: bounds.height + PAD * 2.0,
-            },
-            corner_radius: 20.0,
-            border_width: 1.0,
-            tint: theme.settings.window,
-            border: theme.settings.window_border,
-        },
-    )
-}
+const WIDTH: f32 = 380.0;
+const HEIGHT: f32 = 60.0;
+const RADIUS: f32 = 20.0;
+const MARGIN: f32 = 12.0;
 
 struct StepperDemo {
     theme: Theme,
     values: [u16; 5],
-    hovered: bool,
+    editor: DateEditor,
+    liquid: Liquid,
+    last_frame: Option<f64>,
+    pointer: bool,
 }
 
 impl StepperDemo {
     fn bounds(size: (f32, f32)) -> Rect {
-        let width = WIDTH.min(size.0 - PAD * 4.0);
+        let width = WIDTH.min(size.0 - MARGIN * 2.0);
         Rect {
             x: (size.0 - width) / 2.0,
             y: (size.1 - HEIGHT) / 2.0,
@@ -60,45 +42,110 @@ impl StepperDemo {
 
 impl Demo for StepperDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        let bounds = Self::bounds(size);
-        stage(ctx, &self.theme, bounds, size)?;
-        let (icons, texts) = date_stepper(&self.theme, bounds, self.values);
-        for icon in &icons {
+        paint_backdrop(ctx, size.0, size.1);
+        let row = Self::bounds(size);
+        paint_panel(
+            ctx,
+            &Panel {
+                bounds: row,
+                corner_radius: RADIUS,
+                border_width: 1.0,
+                tint: self.theme.settings.window,
+                border: self.theme.settings.window_border,
+            },
+        )?;
+        let props = DateStepperProps {
+            values: self.values,
+            selected: Some(self.editor.field),
+            held: self.editor.held(),
+            liquid: self.liquid,
+        };
+        let parts = date_stepper(&self.theme, row, &props);
+        let [field, selection, capsule, pressed] = &parts.panels;
+        paint_panel(ctx, field)?;
+        paint_panel(ctx, selection)?;
+        let glow = self.liquid.glow();
+        let shadow = Shadow {
+            color: Color::rgba(0, 0, 0, 35 + (35.0 * glow) as u8),
+            blur: 6.0 + 10.0 * glow,
+            offset: (0.0, 2.0 + 3.0 * glow),
+        };
+        paint_shadow(ctx, capsule, &shadow)?;
+        paint_panel(ctx, capsule)?;
+        if pressed.bounds.width > 0.0 {
+            paint_panel(ctx, pressed)?;
+        }
+        paint_divider(ctx, &parts.divider);
+        for icon in &parts.icons {
             paint_icon(ctx, icon)?;
         }
-        for text in &texts {
+        paint_text(
+            ctx,
+            &Text {
+                x: row.x + measures::CONTENT_PADDING,
+                center_y: row.y + row.height / 2.0,
+                content: "Fecha y hora".to_owned(),
+                size: measures::CONTENT_LABEL_SIZE,
+                is_bold: false,
+                color: self.theme.settings.row_text,
+                align: TextAlign::Left,
+            },
+        )?;
+        for text in &parts.texts {
             paint_text(ctx, text)?;
         }
         Ok(())
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
-        let bounds = Self::bounds(size);
-        let mut redraw = false;
+        let row = Self::bounds(size);
+        let rest = date_stepper_control(row);
+        let before = (self.values, self.editor, self.liquid);
         match input {
-            Input::Move { x, y } => self.hovered = date_stepper_hit(bounds, x, y).is_some(),
-            Input::Down { x, y } => {
-                if let Some((field, step)) = date_stepper_hit(bounds, x, y)
-                    && let Some(value) = self.values.get_mut(field)
-                    && let Some((low, high)) = LIMITS.get(field).copied()
-                {
-                    // Al pasar de un extremo se vuelve por el otro.
-                    *value = match step {
-                        1 if *value >= high => low,
-                        1 => *value + 1,
-                        _ if *value <= low => high,
-                        _ => *value - 1,
-                    };
-                    redraw = true;
-                }
+            Input::Move { x, y } => {
+                let hit = date_stepper_hit(row, x, y);
+                self.pointer = hit.is_some();
+                self.liquid.hover(matches!(hit, Some(DateHit::Step(_))));
+                self.liquid.drag(x, y);
             }
-            Input::Leave => self.hovered = false,
+            Input::Down { x, y } => match date_stepper_hit(row, x, y) {
+                Some(DateHit::Field(field)) => self.editor.select(field),
+                Some(DateHit::Step(step)) => {
+                    self.liquid.press(x, y);
+                    self.editor.press(&mut self.values, step);
+                }
+                None => {}
+            },
+            Input::Up { x, y } => {
+                self.editor.release();
+                self.liquid.release(rest, x, y);
+            }
+            Input::Leave => {
+                self.pointer = false;
+                self.editor.release();
+                self.liquid.cancel();
+                self.liquid.hover(false);
+            }
+            Input::Key { key } => {
+                self.editor.key(&mut self.values, &key);
+            }
             _ => {}
         }
         Response {
-            redraw,
-            pointer: self.hovered,
+            redraw: before != (self.values, self.editor, self.liquid),
+            pointer: self.pointer,
         }
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32)
+            .min(0.05);
+        self.last_frame = Some(now_ms);
+        let changed = self.editor.tick(seconds, &mut self.values);
+        // Mientras se mantiene la flecha hay que seguir contando el tiempo.
+        self.liquid.tick(seconds) || changed || self.editor.held().is_some()
     }
 }
 
@@ -107,6 +154,9 @@ pub fn start() -> Result<(), JsValue> {
     run(StepperDemo {
         theme: dokka_theme::light(),
         values: [7, 12, 26, 9, 30],
-        hovered: false,
+        editor: DateEditor::default(),
+        liquid: Liquid::default(),
+        last_frame: None,
+        pointer: false,
     })
 }

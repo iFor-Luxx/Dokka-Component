@@ -100,6 +100,13 @@ impl Liquid {
         clicked
     }
 
+    /// Se suelta sin que cuente como clic.
+    pub fn cancel(&mut self) {
+        self.grip = None;
+        (self.x.target, self.y.target) = (0.0, 0.0);
+        self.aim();
+    }
+
     /// `true` mientras se mantiene pulsada.
     pub fn is_held(&self) -> bool {
         self.grip.is_some()

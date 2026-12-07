@@ -1,13 +1,15 @@
-//! Demo de la píldora de navegación (anterior / siguiente): se desactiva en los extremos.
+//! Demo de la píldora de navegación (anterior / siguiente): se desactiva en los
+//! extremos. Mantén pulsada y arrastra: es de cristal.
 
 use dokka_nav_pill::{
-    NavHalf, NavPillIcons, NavPillProps, nav_pill_at, nav_pill_divider, nav_pill_highlight,
+    Liquid, NavHalf, NavPillIcons, NavPillProps, nav_pill_at, nav_pill_divider, nav_pill_highlight,
     nav_pill_icons, nav_pill_panel,
 };
-use dokka_scene::{Panel, Rect, Text, TextAlign};
+use dokka_scene::{Color, Rect, Shadow, Text, TextAlign};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_divider, paint_glass, paint_icon, paint_panel, paint_text, run,
+    Demo, Input, Response, backdrop_color, paint_backdrop, paint_divider, paint_drop, paint_icon,
+    paint_panel, paint_shadow, paint_text, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -15,16 +17,14 @@ use web_sys::CanvasRenderingContext2d;
 const PILL_WIDTH: f32 = 84.0;
 const PILL_HEIGHT: f32 = 36.0;
 const PAGES: usize = 5;
-/// Tarjeta clara bajo la píldora y su texto, para que se lean en los dos temas.
-const CARD_WIDTH: f32 = 200.0;
-const CARD_HEIGHT: f32 = 112.0;
-const CARD_RADIUS: f32 = 20.0;
 
 struct PillDemo {
     theme: Theme,
     icons: NavPillIcons,
     page: usize,
     hovered: Option<NavHalf>,
+    liquid: Liquid,
+    last_frame: Option<f64>,
 }
 
 impl PillDemo {
@@ -39,30 +39,24 @@ impl PillDemo {
             can_previous: self.page > 0,
             can_next: self.page + 1 < PAGES,
             hovered: self.hovered,
+            liquid: self.liquid,
         }
     }
 }
 
 impl Demo for PillDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
+        paint_backdrop(ctx, size.0, size.1);
         let props = self.props(size);
-        paint_panel(
-            ctx,
-            &Panel {
-                bounds: Rect {
-                    x: (size.0 - CARD_WIDTH) / 2.0,
-                    y: props.bounds.y - 20.0,
-                    width: CARD_WIDTH,
-                    height: CARD_HEIGHT,
-                },
-                corner_radius: CARD_RADIUS,
-                border_width: 1.0,
-                tint: self.theme.settings.window,
-                border: self.theme.settings.window_border,
-            },
-        )?;
-        paint_glass(ctx, &nav_pill_panel(&self.theme, &props))?;
+        let panel = nav_pill_panel(&self.theme, &props);
+        let glow = props.liquid.glow();
+        let shadow = Shadow {
+            color: Color::rgba(0, 0, 0, 45 + (25.0 * glow) as u8),
+            blur: 14.0 + 10.0 * glow,
+            offset: (0.0, 4.0 + 3.0 * glow),
+        };
+        paint_shadow(ctx, &panel, &shadow)?;
+        paint_drop(ctx, &panel)?;
         let highlight = nav_pill_highlight(&self.theme, &props);
         if highlight.bounds.width > 0.0 {
             paint_panel(ctx, &highlight)?;
@@ -71,15 +65,20 @@ impl Demo for PillDemo {
         for icon in nav_pill_icons(&self.theme, &self.icons, &props) {
             paint_icon(ctx, &icon)?;
         }
+        let color = if backdrop_color().red < 128 {
+            Color::rgba(255, 255, 255, 255)
+        } else {
+            self.theme.settings.title
+        };
         paint_text(
             ctx,
             &Text {
                 x: size.0 / 2.0,
-                center_y: props.bounds.y + PILL_HEIGHT + 30.0,
+                center_y: props.bounds.y + PILL_HEIGHT + 34.0,
                 content: format!("Página {} de {PAGES}", self.page + 1),
                 size: 14.0,
                 is_bold: false,
-                color: self.theme.settings.title,
+                color,
                 align: TextAlign::Center,
             },
         )
@@ -87,36 +86,53 @@ impl Demo for PillDemo {
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
         let props = self.props(size);
+        let before = (self.liquid, self.page);
         match input {
             Input::Move { x, y } => {
-                let hovered = nav_pill_at(&props, x, y);
-                let changed = hovered != self.hovered;
-                self.hovered = hovered;
-                Response {
-                    redraw: changed,
-                    pointer: hovered.is_some(),
-                }
+                self.hovered = nav_pill_at(&props, x, y);
+                self.liquid.hover(self.hovered.is_some());
+                self.liquid.drag(x, y);
             }
             Input::Down { x, y } => {
-                match nav_pill_at(&props, x, y) {
-                    Some(NavHalf::Previous) if props.can_previous => self.page -= 1,
-                    Some(NavHalf::Next) if props.can_next => self.page += 1,
-                    _ => return Response::default(),
+                if nav_pill_at(&props, x, y).is_some() {
+                    self.liquid.press(x, y);
                 }
-                Response {
-                    redraw: true,
-                    pointer: true,
+            }
+            Input::Up { x, y } => {
+                // Cuenta si se suelta sobre la cápsula, allí donde está ahora.
+                let drawn = NavPillProps {
+                    bounds: self.liquid.bounds(props.bounds),
+                    ..props
+                };
+                if self.liquid.release(props.bounds, x, y) {
+                    match nav_pill_at(&drawn, x, y) {
+                        Some(NavHalf::Previous) => self.page -= 1,
+                        Some(NavHalf::Next) => self.page += 1,
+                        None => {}
+                    }
                 }
             }
             Input::Leave => {
-                let changed = self.hovered.take().is_some();
-                Response {
-                    redraw: changed,
-                    pointer: false,
-                }
+                self.hovered = None;
+                self.liquid.release(props.bounds, f32::MIN, f32::MIN);
+                self.liquid.hover(false);
             }
-            _ => Response::default(),
+            _ => {}
         }
+        Response {
+            redraw: before != (self.liquid, self.page),
+            pointer: self.hovered.is_some() || self.liquid.is_held(),
+        }
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32)
+            .min(0.05);
+        let moving = self.liquid.tick(seconds);
+        self.last_frame = Some(now_ms);
+        moving
     }
 }
 
@@ -128,5 +144,7 @@ pub fn start() -> Result<(), JsValue> {
         theme,
         page: 1,
         hovered: None,
+        liquid: Liquid::default(),
+        last_frame: None,
     })
 }

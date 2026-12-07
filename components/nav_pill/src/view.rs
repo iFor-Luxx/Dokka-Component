@@ -1,10 +1,29 @@
 use std::sync::Arc;
 
-use dokka_scene::{Divider, Icon, Panel, Rect};
+use dokka_scene::{Color, Divider, Icon, Panel, Rect};
 use dokka_theme::{Theme, nav_pill as measures};
 
 use super::icons::NavPillIcons;
 use super::props::{NavHalf, NavPillProps};
+
+/// Parte del crecimiento del cuerpo que toman los chevrones.
+const ICON_GROWTH: f32 = 0.35;
+
+/// Zona que ocupa ahora la cápsula.
+fn body(props: &NavPillProps) -> Rect {
+    props.liquid.bounds(props.bounds)
+}
+
+/// `from` aclarado hacia blanco según la luz.
+fn lit(from: Color, light: f32) -> Color {
+    let channel = |value: u8| (f32::from(value) + (255.0 - f32::from(value)) * light) as u8;
+    Color {
+        red: channel(from.red),
+        green: channel(from.green),
+        blue: channel(from.blue),
+        alpha: channel(from.alpha),
+    }
+}
 
 /// Mitades izquierda y derecha de la cápsula.
 fn halves(bounds: Rect) -> (Rect, Rect) {
@@ -24,11 +43,12 @@ fn halves(bounds: Rect) -> (Rect, Rect) {
 
 /// Cápsula gris muy clara con borde fino y luminoso.
 pub fn nav_pill_panel(theme: &Theme, props: &NavPillProps) -> Panel {
+    let bounds = body(props);
     Panel {
-        bounds: props.bounds,
-        corner_radius: measures::radius(props.bounds.height),
+        bounds,
+        corner_radius: measures::radius(bounds.height),
         border_width: measures::BORDER_WIDTH,
-        tint: theme.nav_pill.background,
+        tint: lit(theme.nav_pill.background, props.liquid.glow()),
         border: theme.nav_pill.border,
     }
 }
@@ -52,6 +72,10 @@ pub fn nav_pill_highlight(theme: &Theme, props: &NavPillProps) -> Panel {
         tint: theme.nav_pill.hover,
         border: theme.nav_pill.hover,
     };
+    // Si el cuerpo entero ya reacciona, no se resalta una mitad.
+    if props.liquid.glow() > 0.0 {
+        return hidden;
+    }
     let (previous, next) = halves(props.bounds);
     let area = match props.hovered {
         Some(NavHalf::Previous) if props.can_previous => previous,
@@ -75,11 +99,12 @@ pub fn nav_pill_highlight(theme: &Theme, props: &NavPillProps) -> Panel {
 
 /// Línea vertical fina y corta que separa ambas mitades.
 pub fn nav_pill_divider(theme: &Theme, props: &NavPillProps) -> Divider {
-    let height = measures::divider_height(props.bounds.height);
+    let bounds = body(props);
+    let height = measures::divider_height(bounds.height);
     Divider {
         bounds: Rect {
-            x: props.bounds.x + props.bounds.width / 2.0 - measures::DIVIDER_WIDTH / 2.0,
-            y: props.bounds.y + (props.bounds.height - height) / 2.0,
+            x: bounds.x + bounds.width / 2.0 - measures::DIVIDER_WIDTH / 2.0,
+            y: bounds.y + (bounds.height - height) / 2.0,
             width: measures::DIVIDER_WIDTH,
             height,
         },
@@ -89,16 +114,19 @@ pub fn nav_pill_divider(theme: &Theme, props: &NavPillProps) -> Divider {
 
 /// Chevrones oscuros centrados en cada mitad; el lado no disponible, atenuado.
 pub fn nav_pill_icons(theme: &Theme, drawings: &NavPillIcons, props: &NavPillProps) -> Vec<Icon> {
-    let (previous_area, next_area) = halves(props.bounds);
+    let bounds = body(props);
+    let (previous_area, next_area) = halves(bounds);
+    let side =
+        measures::ICON_SIDE * (1.0 + (bounds.height / props.bounds.height - 1.0) * ICON_GROWTH);
     [
         (previous_area, drawings.previous(props.can_previous)),
         (next_area, drawings.next(props.can_next)),
     ]
     .iter()
     .map(|(area, drawing)| Icon {
-        x: area.x + (area.width - measures::ICON_SIDE) / 2.0,
-        y: area.y + (area.height - measures::ICON_SIDE) / 2.0,
-        side: measures::ICON_SIDE,
+        x: area.x + (area.width - side) / 2.0,
+        y: area.y + (area.height - side) / 2.0,
+        side,
         image: Some(dokka_scene::IconImage::Drawing(Arc::clone(drawing))),
         placeholder: theme.nav_pill.icon,
         placeholder_radius: 0.0,

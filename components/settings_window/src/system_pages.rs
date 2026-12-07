@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use dokka_action_button::{action_button, action_button_size};
 use dokka_computer_art::{computer_art, computer_art_side};
-use dokka_date_stepper::{date_stepper, date_stepper_buttons};
+use dokka_date_stepper::{DateStepperProps, date_stepper, date_stepper_arrows, date_stepper_field};
 use dokka_dropdown_list::{
     DropdownProps, dropdown_list, dropdown_list_height, dropdown_list_visible,
 };
@@ -523,17 +523,32 @@ pub(crate) fn date_time(builder: &mut Builder<'_>, props: &SettingsWindowProps<'
     builder.switch(&second, 1, values.hour_24, SettingsControl::Hour24);
     if let Some(date) = values.manual {
         builder.gap();
-        let card = builder.group(&[""], &[measures::CONTENT_SLIDER_ROW_HEIGHT], &[false]);
+        let card = builder.group(
+            &["Ajustar"],
+            &[measures::CONTENT_SLIDER_ROW_HEIGHT],
+            &[false],
+        );
         let row = builder.row(&card, 0);
-        let (icons, texts) = date_stepper(builder.theme, row, date);
-        builder.icons.extend(icons);
-        builder.texts.extend(texts);
+        let parts = date_stepper(
+            builder.theme,
+            row,
+            &DateStepperProps {
+                values: date,
+                selected: Some(values.date_editor.field),
+                held: values.date_editor.held(),
+                liquid: props.date_press,
+            },
+        );
+        builder.panels.extend(parts.panels);
+        builder.dividers.push(parts.divider);
+        builder.icons.extend(parts.icons);
+        builder.texts.extend(parts.texts);
+        for (area, step) in date_stepper_arrows(row).into_iter().zip([1, -1]) {
+            builder.hits.push((area, SettingsControl::DateStep(step)));
+        }
         for field in 0..date.len() {
-            for (area, step) in date_stepper_buttons(row, field).into_iter().zip([-1, 1]) {
-                builder
-                    .hits
-                    .push((area, SettingsControl::DateStep(field, step)));
-            }
+            let area = date_stepper_field(row, field);
+            builder.hits.push((area, SettingsControl::DateField(field)));
         }
     }
     builder.gap();

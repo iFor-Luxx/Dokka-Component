@@ -152,14 +152,17 @@ pub const STORAGE_BAR_ROW_HEIGHT: f32 = 48.0;
 /// Aire sobre la barra dentro de su fila.
 pub const STORAGE_BAR_TOP_GAP: f32 = 18.0;
 
-/// Ancho de cada campo del editor de fecha (Día, Mes, Año, Hora, Minuto).
-pub const DATETIME_STEP_SLOT: f32 = 64.0;
-/// Lado de cada flecha de menos y más del editor de fecha.
-pub const DATETIME_STEP_SIDE: f32 = 22.0;
-/// Aire entre cada flecha y el centro de su fila.
-pub const DATETIME_STEP_GAP: f32 = 2.0;
-/// Distancia del valor al centro de su campo en el editor de fecha.
-pub const DATETIME_FIELD_OFFSET: f32 = 14.0;
+/// Caja de la fecha y la hora: tamaño, radio y margen interior.
+pub const DATETIME_BOX_WIDTH: f32 = 170.0;
+pub const DATETIME_BOX_HEIGHT: f32 = 28.0;
+pub const DATETIME_BOX_RADIUS: f32 = 8.0;
+pub const DATETIME_BOX_PADDING: f32 = 10.0;
+/// Cápsula con las flechas de subir y bajar, y su separación de la caja.
+pub const DATETIME_STEPPER_WIDTH: f32 = 20.0;
+pub const DATETIME_STEPPER_HEIGHT: f32 = 32.0;
+pub const DATETIME_STEPPER_GAP: f32 = 6.0;
+/// Lado de cada flecha.
+pub const DATETIME_CHEVRON_SIDE: f32 = 12.0;
 
 /// Botón "Desinstalar Dokka…": fila propia separada bajo el aviso.
 pub const UNINSTALL_ROW_HEIGHT: f32 = CONTENT_ROW_HEIGHT;

@@ -1,3 +1,4 @@
+use dokka_liquid::Liquid;
 use dokka_scene::Rect;
 
 /// Mitad de la píldora: anterior a la izquierda, siguiente a la derecha.
@@ -18,4 +19,6 @@ pub struct NavPillProps {
     pub can_next: bool,
     /// Mitad bajo el cursor, si hay alguna.
     pub hovered: Option<NavHalf>,
+    /// Movimiento del cuerpo; `Liquid::default()` la deja quieta.
+    pub liquid: Liquid,
 }

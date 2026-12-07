@@ -6,6 +6,7 @@ mod navigation;
 mod props;
 mod view;
 
+pub use dokka_nav_pill::Liquid;
 pub use month::calendar_month;
 pub use navigation::{calendar_hovered, calendar_pill_props, calendar_step};
 pub use props::CalendarMonth;

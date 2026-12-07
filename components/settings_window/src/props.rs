@@ -1,4 +1,6 @@
+use dokka_date_stepper::DateEditor;
 use dokka_model::DockPreferences;
+use dokka_nav_pill::Liquid;
 use dokka_slider::Swell;
 use dokka_window_controls::TrafficButton;
 
@@ -84,6 +86,8 @@ pub struct SettingsValues {
     pub now: String,
     /// Fecha que se edita a mano: día, mes, año, hora y minuto.
     pub manual: Option<[u16; 5]>,
+    /// Edición de esa fecha: campo elegido y flecha que se mantiene.
+    pub date_editor: DateEditor,
     /// Zonas horarias.
     pub zones: Vec<String>,
     /// Zona elegida.
@@ -165,6 +169,10 @@ pub struct SettingsWindowProps<'a> {
     pub can_forward: bool,
     /// Lentes de los tiradores: tamaño de los iconos y ampliación.
     pub swells: [Swell; 2],
+    /// Movimiento de la píldora de atrás y adelante.
+    pub nav: Liquid,
+    /// Movimiento de las flechas de la fecha.
+    pub date_press: Liquid,
 }
 
 /// Control que se puede pulsar.
@@ -214,8 +222,10 @@ pub enum SettingsControl {
     CancelServer,
     /// Cambiar la fecha a mano.
     EditDate,
-    /// Sumar o restar en un campo de la fecha.
-    DateStep(usize, i8),
+    /// Elegir un número de la fecha.
+    DateField(usize),
+    /// Flecha de la fecha: 1 sube, -1 baja.
+    DateStep(i8),
     /// Formato de 24 horas.
     Hour24,
     /// Zona horaria automática.

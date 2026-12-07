@@ -132,6 +132,7 @@ dependencies = [
 name = "dokka-date-stepper"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -878,6 +879,7 @@ name = "dokka-nav-pill"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
 ]
