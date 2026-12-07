@@ -1,102 +1,70 @@
 ---
+import { ArrowRightIcon } from "lucide-react"
+
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { carpetas, glosario, nucleo, recorrido } from "@/data/sitio"
+import { ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
+
+const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
 ---
 
 <section id="como-funcionan" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Cómo funcionan los componentes</h2>
   <p class="text-muted-foreground">
-    La idea central: un componente no dibuja. Describe. Recibe unos datos y devuelve una lista de formas, textos e iconos con su posición y color. Otra parte del programa, el renderizador, convierte esa lista en píxeles.
-  </p>
-  <p class="text-muted-foreground">
-    Gracias a esa separación, el mismo componente sirve en una ventana de Windows y en el navegador: solo cambia el renderizador.
+    En tu proyecto, un componente es una pieza que describe cómo se ve algo: recibe unos datos y devuelve formas, textos e iconos con su posición y color. No abre ventanas, no guarda el estado ni impone cómo organizar tu aplicación.
   </p>
 
-  <h3 class="mt-4 text-base font-semibold">Conceptos</h3>
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead className="w-44">Término</TableHead>
-        <TableHead>Qué significa</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {glosario.map((i) => (
-        <TableRow>
-          <TableCell className="font-medium">{i.nombre}</TableCell>
-          <TableCell className="whitespace-normal text-muted-foreground">{i.descripcion}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
+  <div class="flex flex-wrap items-center gap-2 rounded-xl border p-4 text-sm">
+    {flujo.map((paso, i) => (
+      <Fragment>
+        {i > 0 && <ArrowRightIcon className="size-4 text-muted-foreground" />}
+        <span class="rounded-lg bg-muted px-3 py-1.5 font-medium">{paso}</span>
+      </Fragment>
+    ))}
+  </div>
 
-  <h3 class="mt-4 text-base font-semibold">El recorrido de un clic</h3>
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead className="w-44">Paso</TableHead>
-        <TableHead>Qué ocurre</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {recorrido.map((i) => (
-        <TableRow>
-          <TableCell className="font-medium">{i.nombre}</TableCell>
-          <TableCell className="whitespace-normal text-muted-foreground">{i.descripcion}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
-
-  <h3 class="mt-4 text-base font-semibold">Las cuatro bases</h3>
+  <h3 class="mt-4 text-base font-semibold">En tu proyecto</h3>
   <p class="text-muted-foreground">
-    Todos los componentes se apoyan en un núcleo pequeño. El núcleo no conoce ningún componente concreto.
+    Tu aplicación guarda el dato, le pide el dibujo al componente y, cuando alguien pulsa dentro de su zona, cambia el dato y vuelve a dibujar. Así queda con el interruptor:
+  </p>
+  <InstallCommand client:load comandos={codigo} language="rust" />
+
+  <h3 class="mt-4 text-base font-semibold">Cada pieza conoce solo lo necesario</h3>
+  <p class="text-muted-foreground">
+    Las dependencias van en un solo sentido, hacia el núcleo. Por eso puedes cambiar, añadir o quitar una pieza sin arrastrar las demás.
   </p>
   <Table>
     <TableHeader>
       <TableRow>
-        <TableHead className="w-44">Crate</TableHead>
-        <TableHead>Qué contiene</TableHead>
+        <TableHead className="w-40">Pieza</TableHead>
+        <TableHead>Conoce</TableHead>
+        <TableHead>No sabe nada de</TableHead>
       </TableRow>
     </TableHeader>
     <TableBody>
-      {nucleo.map((i) => (
+      {piezas.map((p) => (
         <TableRow>
-          <TableCell className="font-mono font-medium">{i.nombre}</TableCell>
-          <TableCell className="whitespace-normal text-muted-foreground">{i.descripcion}</TableCell>
+          <TableCell className="whitespace-normal align-top font-medium">{p.nombre}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{p.conoce}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{p.ignora}</TableCell>
         </TableRow>
       ))}
     </TableBody>
   </Table>
-
-  <h3 class="mt-4 text-base font-semibold">Componentes que usan otros</h3>
   <p class="text-muted-foreground">
-    Algunos reutilizan piezas: el panel de volumen usa el deslizador, el calendario usa la píldora de navegación y el fondo flotante, y el buscador usa la casilla de búsqueda. No tienes que instalarlas aparte; Cargo las descarga solo.
+    Algunos componentes reutilizan otros, como el panel de volumen, que usa el deslizador. Cargo los descarga solos.
   </p>
 
-  <h3 class="mt-4 text-base font-semibold">Cómo se hacen las vistas previas</h3>
-  <p class="text-muted-foreground">
-    Cada demo es el componente real compilado a WebAssembly, un formato que el navegador puede ejecutar. El renderizador web lo dibuja en un canvas y le pasa el ratón y el teclado. No son imágenes ni vídeos.
-  </p>
-  <p class="text-muted-foreground">
-    El código, las medidas y los colores son los mismos que verías en Windows. Dos cosas son aproximadas: el efecto de cristal, que aquí desenfoca el fondo de la demo, y el suavizado de la letra.
-  </p>
-
-  <h3 class="mt-4 text-base font-semibold">Qué hay en el repositorio</h3>
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead className="w-44">Carpeta</TableHead>
-        <TableHead>Para qué sirve</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {carpetas.map((i) => (
-        <TableRow>
-          <TableCell className="font-mono font-medium">{i.nombre}</TableCell>
-          <TableCell className="whitespace-normal text-muted-foreground">{i.descripcion}</TableCell>
-        </TableRow>
-      ))}
-    </TableBody>
-  </Table>
+  <h3 class="mt-4 text-base font-semibold">El núcleo</h3>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {nucleo.map((n) => (
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-mono">{n.nombre}</CardTitle>
+          <CardDescription>{n.descripcion}</CardDescription>
+        </CardHeader>
+      </Card>
+    ))}
+  </div>
 </section>

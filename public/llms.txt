@@ -8,10 +8,11 @@
 ## Instalación
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-scene dokka-theme
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch
 ```
 
-Los crates se instalan directamente desde el repositorio.
+Primero las dos bases, una sola vez; después los componentes que quieras.
 
 ## Componentes
 

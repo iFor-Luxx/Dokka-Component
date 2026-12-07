@@ -5,20 +5,22 @@
 ## Instalación
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-scene dokka-theme
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch
 ```
 
-Los crates se instalan directamente desde el repositorio.
+Primero las dos bases, una sola vez; después los componentes que quieras.
 
 ## Cómo funcionan
 
-Un componente no dibuja: describe. Devuelve formas, textos e iconos, y un renderizador los convierte en píxeles. La librería incluye un renderizador para navegador.
+Un componente describe cómo se ve algo: recibe datos y devuelve formas, textos e iconos. Tu aplicación guarda el estado y un renderizador lo pinta; la librería incluye uno para navegador.
 
-- **1. Reúnes datos**: Tu aplicación averigua lo que hay que mostrar, por ejemplo si el interruptor está encendido.
-- **2. Eliges el sitio**: Le das al componente el rectángulo donde debe aparecer.
-- **3. Pides el dibujo**: El componente devuelve paneles, textos e iconos. Aún no se dibuja nada.
-- **4. Lo pintas**: Tu renderizador recorre esa lista y la dibuja.
-- **5. Llega un clic**: Preguntas qué hay en ese punto, cambias tus datos y vuelves al paso 3.
+Tu aplicación → Componente → Escena → Renderizador → Pantalla
+
+- **Núcleo**: conoce: La escena, el tema, los iconos y los modelos de datos. No sabe nada de: El código de los componentes y tu aplicación.
+- **Componente**: conoce: El núcleo y los datos que le pasas. No sabe nada de: Tu aplicación y quién lo dibuja.
+- **Renderizador**: conoce: La escena y el tema. No sabe nada de: Qué componente está pintando.
+- **Tu aplicación**: conoce: Los componentes que usa: guarda el estado y los conecta. No sabe nada de: Cómo calculan sus formas y medidas.
 
 ## Núcleo
 
@@ -42,24 +44,26 @@ Un componente no dibuja: describe. Devuelve formas, textos e iconos, y un render
 use dokka_scene::{Panel, Rect};
 use dokka_switch::{SwitchProps, switch_panels, switch_touch};
 
-/// Dibuja el interruptor dentro de una fila de ajustes.
-pub fn dibujar(encendido: bool) -> [Panel; 2] {
-    // Colores y medidas del tema.
-    let tema = dokka_theme::light();
-    // La fila donde va; el interruptor se alinea a su derecha.
-    let fila = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
-    let zona = switch_touch(fila);
-    // Devuelve dos paneles: la pista y el tirador. Tu renderizador los dibuja.
-    switch_panels(&tema, zona, &SwitchProps { on: encendido })
+const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
+
+/// El estado vive en tu aplicación, no en el componente.
+pub struct Ajustes {
+    pub wifi: bool,
 }
 
-/// Al hacer clic, cambia el estado si el punto cae sobre el interruptor.
-pub fn al_pulsar(encendido: &mut bool, x: f32, y: f32) {
-    let zona = switch_touch(Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 });
-    let dentro = x >= zona.x && x < zona.x + zona.width
-        && y >= zona.y && y < zona.y + zona.height;
-    if dentro {
-        *encendido = !*encendido;
+impl Ajustes {
+    pub fn dibujar(&self) -> [Panel; 2] {
+        let tema = dokka_theme::light();
+        switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
+    }
+
+    pub fn clic(&mut self, x: f32, y: f32) {
+        let zona = switch_touch(FILA);
+        let dentro_x = x >= zona.x && x < zona.x + zona.width;
+        let dentro_y = y >= zona.y && y < zona.y + zona.height;
+        if dentro_x && dentro_y {
+            self.wifi = !self.wifi;
+        }
     }
 }
 ~~~
@@ -340,15 +344,7 @@ Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setti
 
 Abierta y gratuita, con licencia MIT (conservando el aviso de copyright). Publicada en GitHub, sin cuenta ni registro.
 
-Proyecto nuevo:
-
-~~~bash
-cargo new mi-app
-cd mi-app
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
-~~~
-
-Proyecto existente: ejecuta el mismo cargo add en la carpeta de tu Cargo.toml (en un espacio de trabajo, con -p nombre-del-paquete).
+Se añade igual a un proyecto nuevo que a uno en marcha (en un espacio de trabajo, con -p nombre-del-paquete).
 
 Copiando el código: copia los archivos a src/<componente>/, renombra lib.rs a mod.rs, declara el módulo y añade las bases que importa.
 

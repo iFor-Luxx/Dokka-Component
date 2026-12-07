@@ -3,11 +3,6 @@ import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { repositorio } from "@/data/instalacion"
 
 const crates = "dokka-switch dokka-scene dokka-theme"
-const nuevo = [{ id: "nuevo", label: "Proyecto nuevo", cmd: `cargo new mi-app
-cd mi-app
-cargo add --git ${repositorio} ${crates}` }]
-const existente = [{ id: "existente", label: "Proyecto existente", cmd: `cargo add --git ${repositorio} ${crates}
-cargo check` }]
 const version = [
   { id: "fijar", label: "Fijar una versión", cmd: `cargo add --git ${repositorio} --rev 7c08085 ${crates}` },
   { id: "actualizar", label: "Actualizar", cmd: "cargo update -p dokka-switch" },
@@ -20,17 +15,10 @@ const version = [
     La librería es abierta y gratuita. Está publicada en GitHub: no necesitas cuenta, permiso ni registro para usarla, ya empieces un proyecto o tengas uno en marcha.
   </p>
 
-  <h3 class="mt-4 text-base font-semibold">En un proyecto nuevo</h3>
+  <h3 class="mt-4 text-base font-semibold">En cualquier proyecto</h3>
   <p class="text-muted-foreground">
-    Crea el proyecto y añade el componente que quieras. El ejemplo usa el interruptor.
+    Se añade igual a un proyecto nuevo que a uno en marcha: solo suma líneas de dependencias y no modifica tu código. En un espacio de trabajo con varios paquetes, usa <code>-p nombre-del-paquete</code>. Los comandos están en <a href="#instalacion" class="underline underline-offset-4">Instalación</a>.
   </p>
-  <InstallCommand client:load comandos={nuevo} />
-
-  <h3 class="mt-4 text-base font-semibold">En un proyecto que ya tienes</h3>
-  <p class="text-muted-foreground">
-    Ejecuta el comando en la carpeta donde está tu Cargo.toml. Solo se añaden líneas de dependencias; tu código no se modifica. En un espacio de trabajo con varios paquetes, añade <code>-p nombre-del-paquete</code>.
-  </p>
-  <InstallCommand client:load comandos={existente} />
 
   <h3 class="mt-4 text-base font-semibold">Copiando el código</h3>
   <p class="text-muted-foreground">
