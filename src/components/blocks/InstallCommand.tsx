@@ -21,7 +21,7 @@ export function InstallCommand({ comandos, language = "bash" }: { comandos: Coma
   return (
     <CodeBlock
       className="[&_[data-slot=code-block-viewport]]:[scrollbar-width:none]"
-      code={actual.cmd} language={language} wrap={language !== "bash"}
+      code={actual.cmd} language={language} wrap
       maxLines={language !== "bash" ? 20 : undefined}
       expanded={expandido}
       onExpandedChange={setExpandido}

@@ -10,7 +10,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
 const TRACKS: [(&str, &str); 3] = [
-    ("Amanecer en la ciudad", "Los Dokka"),
+    ("Amanecer en la ciudad", "Los Faroles"),
     ("Cristal líquido", "Luz y Sombra"),
     ("Escritorio", "Ventana Abierta"),
 ];

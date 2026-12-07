@@ -1,9 +1,62 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { repositorio } from "@/data/instalacion"
+
+const crates = "dokka-switch dokka-scene dokka-theme"
+const nuevo = [{ id: "nuevo", label: "Proyecto nuevo", cmd: `cargo new mi-app
+cd mi-app
+cargo add --git ${repositorio} ${crates}` }]
+const existente = [{ id: "existente", label: "Proyecto existente", cmd: `cargo add --git ${repositorio} ${crates}
+cargo check` }]
+const version = [
+  { id: "fijar", label: "Fijar una versión", cmd: `cargo add --git ${repositorio} --rev 7c08085 ${crates}` },
+  { id: "actualizar", label: "Actualizar", cmd: "cargo update -p dokka-switch" },
+]
+---
+
 <section id="accesibilidad" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Accesibilidad</h2>
-  <p class="max-w-[520px] text-muted-foreground">
-    Cada componente se puede usar solo con el teclado, muestra un foco visible y usa los roles y atributos ARIA que necesita.
+  <p class="text-muted-foreground">
+    La librería es abierta y gratuita. Está publicada en GitHub: no necesitas cuenta, permiso ni registro para usarla, ya empieces un proyecto o tengas uno en marcha.
   </p>
-  <p class="max-w-[520px] text-muted-foreground">
-    Los botones y controles tienen un área táctil de al menos 44 px, y el texto de cada componente mantiene un contraste legible.
+
+  <h3 class="mt-4 text-base font-semibold">En un proyecto nuevo</h3>
+  <p class="text-muted-foreground">
+    Crea el proyecto y añade el componente que quieras. El ejemplo usa el interruptor.
+  </p>
+  <InstallCommand client:load comandos={nuevo} />
+
+  <h3 class="mt-4 text-base font-semibold">En un proyecto que ya tienes</h3>
+  <p class="text-muted-foreground">
+    Ejecuta el comando en la carpeta donde está tu Cargo.toml. Solo se añaden líneas de dependencias; tu código no se modifica. En un espacio de trabajo con varios paquetes, añade <code>-p nombre-del-paquete</code>.
+  </p>
+  <InstallCommand client:load comandos={existente} />
+
+  <h3 class="mt-4 text-base font-semibold">Copiando el código</h3>
+  <p class="text-muted-foreground">
+    Si prefieres tener el código dentro de tu proyecto para cambiarlo:
+  </p>
+  <ol class="flex list-decimal flex-col gap-2 pl-5 text-muted-foreground">
+    <li>Abre la página del componente y copia sus archivos en una carpeta, por ejemplo <code>src/switch/</code>.</li>
+    <li>Cambia el nombre de <code>lib.rs</code> a <code>mod.rs</code>.</li>
+    <li>Declara el módulo en tu programa con <code>mod switch;</code>.</li>
+    <li>Añade con <code>cargo add</code> las bases que importa el código.</li>
+  </ol>
+  <p class="text-muted-foreground">
+    En App Tile, además, hay que cambiar las rutas <code>crate::</code> por <code>super::</code>.
+  </p>
+
+  <h3 class="mt-4 text-base font-semibold">Versiones</h3>
+  <p class="text-muted-foreground">
+    Fija una revisión del repositorio si quieres que nada cambie sin que lo decidas.
+  </p>
+  <InstallCommand client:load comandos={version} />
+
+  <h3 class="mt-4 text-base font-semibold">Compartir y licencia</h3>
+  <p class="text-muted-foreground">
+    Para compartirla basta con pasar el enlace del <a href={repositorio} class="underline underline-offset-4">repositorio</a>. Tiene licencia MIT: puedes usarla, modificarla y redistribuirla, también en proyectos comerciales, conservando el aviso de copyright y de licencia.
+  </p>
+  <p class="text-muted-foreground">
+    El teclado y los lectores de pantalla los gestiona la aplicación que dibuja los componentes.
   </p>
 </section>

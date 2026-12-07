@@ -1,39 +1,355 @@
-# Dokka
+# Dokka Components UI
 
-> Componentes de interfaz hechos en Rust con Leptos. Elige uno, míralo funcionar y copia su código para usarlo en tu proyecto.
-
-- Nota: el nombre del proyecto y los comandos de instalación son provisionales.
+> Componentes de interfaz en Rust, con un aspecto inspirado en macOS. Incluye controles, paneles, menús, buscador y cuadrícula de apps. No son web ni Leptos: describen qué dibujar (una Scene) y qué zona se pulsa.
 
 ## Instalación
 
 ```bash
-cargo install dokka
-dokka init
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
 ```
 
-Los componentes usan Tailwind. El proyecto Leptos debe tenerlo instalado.
+Los crates se instalan directamente desde el repositorio.
 
-## Qué incluye cada componente
+## Cómo funcionan
 
-- **Código**: un archivo .rs que se copia al proyecto. Es del usuario y puede editarlo.
-- **Estilos**: clases de Tailwind dentro del propio código del componente.
-- **Vista previa**: una demo interactiva del componente real para probarlo antes de copiarlo.
-- **Dependencias**: si un componente necesita a otro, el comando de instalación añade ambos.
+Un componente no dibuja: describe. Devuelve formas, textos e iconos, y un renderizador los convierte en píxeles. La librería incluye un renderizador para navegador.
+
+- **1. Reúnes datos**: Tu aplicación averigua lo que hay que mostrar, por ejemplo si el interruptor está encendido.
+- **2. Eliges el sitio**: Le das al componente el rectángulo donde debe aparecer.
+- **3. Pides el dibujo**: El componente devuelve paneles, textos e iconos. Aún no se dibuja nada.
+- **4. Lo pintas**: Tu renderizador recorre esa lista y la dibuja.
+- **5. Llega un clic**: Preguntas qué hay en ese punto, cambias tus datos y vuelves al paso 3.
+
+## Núcleo
+
+- **dokka-scene**: Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena.
+- **dokka-theme**: Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí.
+- **dokka-model**: Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción.
+- **dokka-icons**: Los iconos, dibujados con formas. Los de interfaz salen de Lucide.
+
+## Características
+
+- **Construida sobre un núcleo**: Escena, tema, iconos y modelos de datos viven en cuatro crates comunes que comparten todos los componentes.
+- **Escalable**: Los componentes dependen del núcleo y nunca al revés. Cada uno es un crate aparte: se suman nuevos sin tocar los que ya usas.
+- **El diseño ya está hecho**: Cristal, controles en cápsula y esquinas suaves al estilo macOS, sin dibujar nada desde cero.
+- **De un botón a un panel entero**: Interruptores y deslizadores, pero también centro de control, buscador y cuadrícula de apps.
+- **Ligera**: La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas.
+- **Estable**: El código prohíbe unwrap y panic, dos causas habituales de cierres inesperados en Rust.
+
+## Ejemplo
+
+~~~rust
+use dokka_scene::{Panel, Rect};
+use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+
+/// Dibuja el interruptor dentro de una fila de ajustes.
+pub fn dibujar(encendido: bool) -> [Panel; 2] {
+    // Colores y medidas del tema.
+    let tema = dokka_theme::light();
+    // La fila donde va; el interruptor se alinea a su derecha.
+    let fila = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
+    let zona = switch_touch(fila);
+    // Devuelve dos paneles: la pista y el tirador. Tu renderizador los dibuja.
+    switch_panels(&tema, zona, &SwitchProps { on: encendido })
+}
+
+/// Al hacer clic, cambia el estado si el punto cae sobre el interruptor.
+pub fn al_pulsar(encendido: &mut bool, x: f32, y: f32) {
+    let zona = switch_touch(Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 });
+    let dentro = x >= zona.x && x < zona.x + zona.width
+        && y >= zona.y && y < zona.y + zona.height;
+    if dentro {
+        *encendido = !*encendido;
+    }
+}
+~~~
 
 ## Componentes
 
-### Button
+### Switch
 
-Variantes, tamaños y estados.
+Interruptor de encendido y apagado.
 
-| Prop | Tipo | Por defecto | Descripción |
-| --- | --- | --- | --- |
-| variant | ButtonVariant | Primary | Estilo visual: primario, secundario, contorno, fantasma o destructivo. |
-| size | ButtonSize | Md | Altura y relleno del botón. |
-| disabled | Signal<bool> | false | Desactiva la interacción y lo anuncia a los lectores de pantalla. |
-| class | String | "" | Clases de Tailwind adicionales que se suman a las del componente. |
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
+
+### Slider
+
+Deslizador con marca opcional del valor de fábrica.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-slider dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
+
+### Segmented Control
+
+Selector de una opción entre varias.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-segmented-control dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
+
+### Page Dots
+
+Puntos para indicar y cambiar de página.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-page-dots dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
+
+### Nav Pill
+
+Botones de anterior y siguiente en una cápsula.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-nav-pill dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
+
+### Window Controls
+
+Botones de cerrar, minimizar y ampliar la ventana.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-window-controls dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
+
+### Tooltip
+
+Etiqueta flotante con una punta hacia lo que describe.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-tooltip dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
+
+### Battery Panel
+
+Batería de tus dispositivos, en lista o en anillos.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-battery-panel dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
+
+### Network Panel
+
+Estado de la conexión, VPN y acceso a los ajustes.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-network-panel dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
+
+### Language Panel
+
+Lista para cambiar de idioma.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-language-panel dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
+
+### Music Panel
+
+Carátula, título y controles de la canción.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-music-panel dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
+
+### Volume Panel
+
+Volumen, silencio y salida de audio.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-volume-panel dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
+
+### Update Card
+
+Aviso de una nueva versión, para instalar o dejar para luego.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-update-card dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
+
+### Background Panel
+
+Apps abiertas en segundo plano.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-background-panel dokka-scene dokka-theme dokka-model
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
+
+### App Tile
+
+Convierte cualquier icono en una baldosa cuadrada.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-tile dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
+
+### App Grid
+
+Cuadrícula de apps a pantalla completa.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-grid dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
+
+### Calendar Panel
+
+Calendario del mes con navegación.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/calendar_panel/src
+
+### Control Center Panel
+
+Centro de control con red, música, brillo y sonido.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-center-panel dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
+
+### Control Gallery
+
+Ventana para elegir los controles del centro de control.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-gallery dokka-scene dokka-theme dokka-model
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
+
+### Gradual Blur
+
+Desenfoque progresivo en el borde de una lista o cabecera.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-gradual-blur dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
+
+### Menu Panel
+
+Menú contextual con submenús.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-menu-panel dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
+
+### Popup Panel
+
+Fondo de los paneles flotantes y su colocación.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-popup-panel dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popup_panel/src
+
+### Preview Card
+
+Miniaturas de las ventanas abiertas de una app.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-preview-card dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
+
+### Search Field
+
+Casilla de búsqueda.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-field dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
+
+### Search Panel
+
+Buscador con resultados, tipo Spotlight.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-panel dokka-scene dokka-theme dokka-icons
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_panel/src
+
+### Settings Group
+
+Tarjeta de filas para una pantalla de ajustes.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-group dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_group/src
+
+### Settings List
+
+Barra lateral de una ventana de ajustes.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-list dokka-scene dokka-theme
+```
+
+Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_list/src
 
 ## Accesibilidad
 
-- Cada componente se puede usar solo con el teclado, muestra un foco visible y usa los roles y atributos ARIA que necesita.
-- Los botones y controles tienen un área táctil de al menos 44 px, y el texto mantiene un contraste legible.
+Abierta y gratuita, con licencia MIT (conservando el aviso de copyright). Publicada en GitHub, sin cuenta ni registro.
+
+Proyecto nuevo:
+
+~~~bash
+cargo new mi-app
+cd mi-app
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
+~~~
+
+Proyecto existente: ejecuta el mismo cargo add en la carpeta de tu Cargo.toml (en un espacio de trabajo, con -p nombre-del-paquete).
+
+Copiando el código: copia los archivos a src/<componente>/, renombra lib.rs a mod.rs, declara el módulo y añade las bases que importa.
+
+El teclado y los lectores de pantalla los gestiona la aplicación que dibuja los componentes.

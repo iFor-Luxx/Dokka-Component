@@ -8,7 +8,7 @@ interface Props {
   description?: string
 }
 
-const { title, description = "Componentes en Rust con Leptos, listos para copiar a tu proyecto." } = Astro.props
+const { title, description = "Colección de componentes de interfaz en Rust para probar y usar en tu proyecto." } = Astro.props
 ---
 
 <!doctype html>
@@ -33,7 +33,7 @@ const { title, description = "Componentes en Rust con Leptos, listos para copiar
       document.documentElement.classList.toggle("dark", oscuro)
     </script>
   </head>
-  <body class="min-h-screen bg-background text-foreground antialiased">
+  <body class="min-h-screen bg-background text-foreground antialiased selection:bg-violet-200/60 selection:text-violet-950 dark:selection:bg-violet-300/25 dark:selection:text-violet-50">
     <slot />
   </body>
 </html>

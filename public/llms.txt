@@ -1,17 +1,44 @@
-# Dokka
+# Dokka Components UI
 
-> Componentes de interfaz hechos en Rust con Leptos. Elige uno, míralo funcionar y copia su código para usarlo en tu proyecto.
+> Componentes de interfaz en Rust, con un aspecto inspirado en macOS. Incluye controles, paneles, menús, buscador y cuadrícula de apps. No son web ni Leptos: describen qué dibujar (una Scene) y qué zona se pulsa.
 
 - Documentación completa en Markdown: /llms-full.txt
-- Nota: el nombre del proyecto y los comandos de instalación son provisionales.
+- Repositorio: https://github.com/iFor-Luxx/Dokka-Component
 
 ## Instalación
 
 ```bash
-cargo install dokka
-dokka init
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
 ```
+
+Los crates se instalan directamente desde el repositorio.
 
 ## Componentes
 
-- **Button**: Variantes, tamaños y estados.
+- **Switch** (/catalogo/switch): Interruptor de encendido y apagado.
+- **Slider** (/catalogo/slider): Deslizador con marca opcional del valor de fábrica.
+- **Segmented Control** (/catalogo/segmented_control): Selector de una opción entre varias.
+- **Page Dots** (/catalogo/page_dots): Puntos para indicar y cambiar de página.
+- **Nav Pill** (/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula.
+- **Window Controls** (/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana.
+- **Tooltip** (/catalogo/tooltip): Etiqueta flotante con una punta hacia lo que describe.
+- **Battery Panel** (/catalogo/battery_panel): Batería de tus dispositivos, en lista o en anillos.
+- **Network Panel** (/catalogo/network_panel): Estado de la conexión, VPN y acceso a los ajustes.
+- **Language Panel** (/catalogo/language_panel): Lista para cambiar de idioma.
+- **Music Panel** (/catalogo/music_panel): Carátula, título y controles de la canción.
+- **Volume Panel** (/catalogo/volume_panel): Volumen, silencio y salida de audio.
+- **Update Card** (/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego.
+- **Background Panel** (/catalogo/background_panel): Apps abiertas en segundo plano.
+- **App Tile** (/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada.
+- **App Grid** (/catalogo/app_grid): Cuadrícula de apps a pantalla completa.
+- **Calendar Panel** (/catalogo/calendar_panel): Calendario del mes con navegación.
+- **Control Center Panel** (/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido.
+- **Control Gallery** (/catalogo/control_gallery): Ventana para elegir los controles del centro de control.
+- **Gradual Blur** (/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera.
+- **Menu Panel** (/catalogo/menu_panel): Menú contextual con submenús.
+- **Popup Panel** (/catalogo/popup_panel): Fondo de los paneles flotantes y su colocación.
+- **Preview Card** (/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app.
+- **Search Field** (/catalogo/search_field): Casilla de búsqueda.
+- **Search Panel** (/catalogo/search_panel): Buscador con resultados, tipo Spotlight.
+- **Settings Group** (/catalogo/settings_group): Tarjeta de filas para una pantalla de ajustes.
+- **Settings List** (/catalogo/settings_list): Barra lateral de una ventana de ajustes.

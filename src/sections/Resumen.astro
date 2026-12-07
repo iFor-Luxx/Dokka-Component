@@ -1,36 +1,68 @@
 ---
-import { BoxIcon } from "lucide-react"
+import { AppWindowIcon, BlocksIcon, BoxIcon, FeatherIcon, LayersIcon, ShieldCheckIcon } from "lucide-react"
 
+import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { componentes } from "@/data/componentes"
+import { caracteristicas, vitrina } from "@/data/sitio"
 import { cn } from "@/lib/utils"
+
+// Icono y color de cada tarjeta, en el mismo orden que `caracteristicas`.
+const marcas = [
+  { Icono: BoxIcon, color: "bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-200" },
+  { Icono: BlocksIcon, color: "bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-200" },
+  { Icono: AppWindowIcon, color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-200" },
+  { Icono: LayersIcon, color: "bg-orange-100 text-orange-700 dark:bg-orange-400/15 dark:text-orange-200" },
+  { Icono: FeatherIcon, color: "bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-200" },
+  { Icono: ShieldCheckIcon, color: "bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-200" },
+]
 ---
 
-<section id="resumen" class="scroll-mt-24">
-  <h1 class="font-serif text-6xl leading-none tracking-tight">Dokka</h1>
-  <p class="mt-5 max-w-[480px] text-base text-muted-foreground">
-    Componentes de interfaz hechos en Rust con Leptos. Elige uno, míralo funcionar y copia su código para usarlo en tu proyecto.
+<section id="resumen" class="flex scroll-mt-24 flex-col gap-4">
+  <h1 class="font-serif text-4xl leading-none tracking-tight sm:text-6xl">Dokka Components UI</h1>
+  <div class="flex flex-wrap gap-2">
+    <Badge className="bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">{componentes.length} componentes</Badge>
+    <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-200">Rust 2024</Badge>
+    <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">Código abierto</Badge>
+    <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200">Licencia MIT</Badge>
+  </div>
+  <p class="leading-7 text-muted-foreground">
+    Dokka Components UI es una librería de componentes escritos en Rust para construir interfaces de escritorio con el acabado de macOS: superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente de principio a fin. Reúne desde las piezas básicas, como interruptores, deslizadores y selectores, hasta paneles completos de batería, red, sonido y música, un centro de control, un calendario, un buscador, una cuadrícula de aplicaciones y menús contextuales.
   </p>
-  <a href="#catalogo" class={cn(buttonVariants({ size: "lg" }), "mt-6 h-10 rounded-full px-5")}>
-    Explorar componentes
-  </a>
-  <div class="mt-10 flex h-72 items-center justify-center rounded-xl border">
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <BoxIcon />
-        </EmptyMedia>
-        <EmptyTitle>Vista previa en camino</EmptyTitle>
-        <EmptyDescription>
-          Aquí se mostrará el componente real en Rust, compilado a WASM, cuando exista su demo.
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+  <p class="leading-7 text-muted-foreground">
+    Cada componente es un crate independiente que describe con precisión qué dibujar y deja el pintado a tu renderizador, así que se integra en tu aplicación sin imponer ventanas ni marcos de trabajo. Añade solo los que necesites con Cargo, o copia su código, cámbialo y hazlo tuyo. Todos tienen una demo interactiva, su comando de instalación y el código fuente a la vista.
+  </p>
+  <div class="flex flex-wrap gap-3 pt-1">
+    <a href="#instalacion" class={cn(buttonVariants({ size: "lg" }), "h-10 rounded-full px-5")}>Empezar</a>
+    <a href="#catalogo" class={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-full px-5")}>Ver componentes</a>
+  </div>
+
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    {vitrina.map((v) => (
+      <iframe
+        src={`/demos/${v.slug}/index.html`}
+        title={`Demo interactiva de ${v.nombre}`}
+        loading="lazy"
+        class={cn("w-full overflow-hidden rounded-xl border", v.clase)}
+      ></iframe>
+    ))}
+  </div>
+
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    {caracteristicas.map((c, i) => {
+      const { Icono, color } = marcas[i % marcas.length]
+      return (
+        <Card>
+          <CardHeader>
+            <span class={cn("mb-2 flex size-9 items-center justify-center rounded-lg", color)}>
+              <Icono className="size-5" />
+            </span>
+            <CardTitle>{c.nombre}</CardTitle>
+            <CardDescription>{c.descripcion}</CardDescription>
+          </CardHeader>
+        </Card>
+      )
+    })}
   </div>
 </section>

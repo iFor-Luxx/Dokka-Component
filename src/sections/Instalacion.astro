@@ -1,15 +1,48 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { comandos } from "@/data/instalacion"
+import { ejemplo } from "@/data/sitio"
+
+const codigo = [{ id: "ejemplo", label: "lib.rs", cmd: ejemplo }]
+const crear = [{ id: "crear", label: "Terminal", cmd: "cargo new --lib mi-interfaz\ncd mi-interfaz" }]
+const comprobar = [{ id: "comprobar", label: "Terminal", cmd: "cargo check" }]
 ---
 
 <section id="instalacion" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
-  <p class="max-w-[470px] text-muted-foreground">
-    Instala el CLI, prepara tu proyecto una sola vez y añade los componentes que necesites. Cada uno se copia como un archivo dentro de tu código.
+  <p class="text-muted-foreground">
+    Añade un interruptor a tu proyecto en cuatro pasos. El resto de componentes se instala igual.
   </p>
-  <InstallCommand client:load comandos={comandos} />
-  <p class="max-w-[520px] text-sm text-muted-foreground">
-    Los componentes usan Tailwind. Tu proyecto Leptos debe tenerlo instalado para que se vean bien.
+
+  <ol class="mt-2 flex flex-col [&>li:not(:last-child)]:before:absolute [&>li:not(:last-child)]:before:top-9 [&>li:not(:last-child)]:before:bottom-2 [&>li:not(:last-child)]:before:left-3.5 [&>li:not(:last-child)]:before:w-px [&>li:not(:last-child)]:before:bg-border">
+    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
+      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">1</span>
+      <h3 class="text-base font-semibold leading-7">Crea un proyecto</h3>
+      <p class="text-muted-foreground">Si ya tienes uno, pasa al paso 2.</p>
+      <InstallCommand client:load comandos={crear} />
+    </li>
+    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
+      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">2</span>
+      <h3 class="text-base font-semibold leading-7">Añade el componente</h3>
+      <p class="text-muted-foreground">Ejecútalo dentro de la carpeta del proyecto.</p>
+      <InstallCommand client:load comandos={comandos} />
+    </li>
+    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
+      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">3</span>
+      <h3 class="text-base font-semibold leading-7">Úsalo</h3>
+      <p class="text-muted-foreground">Pega este código en <code>src/lib.rs</code>.</p>
+      <InstallCommand client:load comandos={codigo} language="rust" />
+    </li>
+    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
+      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">4</span>
+      <h3 class="text-base font-semibold leading-7">Compila</h3>
+      <InstallCommand client:load comandos={comprobar} />
+      <p class="text-muted-foreground">Para verlo en pantalla, entrega los paneles a tu renderizador.</p>
+    </li>
+  </ol>
+
+  <h3 class="mt-4 text-base font-semibold">Si prefieres copiar el código</h3>
+  <p class="text-muted-foreground">
+    Copia los archivos desde la página del componente a tu proyecto y añade solo las bases que importan.
   </p>
 </section>
