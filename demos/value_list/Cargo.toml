@@ -1,0 +1,20 @@
+[package]
+name = "dokka-demo-value-list"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-web-canvas.workspace = true
+dokka-value-list = { path = "../../components/value_list" }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

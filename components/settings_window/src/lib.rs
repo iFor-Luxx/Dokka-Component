@@ -1,0 +1,15 @@
+//! Ventana de ajustes completa: lista lateral con buscador y las páginas
+//! General, Acerca de, Actualización, Almacenamiento, Fecha y hora, Idioma,
+//! Dock y Barra superior.
+//!
+//! No guarda estado ni cambia nada en el equipo: recibe los valores, devuelve
+//! la escena y dice qué control hay en cada punto.
+
+mod builder;
+mod pages;
+mod props;
+mod system_pages;
+mod view;
+
+pub use props::{SettingsControl, SettingsPage, SettingsValues, SettingsWindowProps, StorageItem};
+pub use view::{SettingsWindow, settings_window, settings_window_size};

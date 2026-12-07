@@ -1,0 +1,20 @@
+[package]
+name = "dokka-update-window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-app-mark = { path = "../app_mark" }
+dokka-button = { path = "../button" }
+dokka-progress-bar = { path = "../progress_bar" }
+dokka-release-notes = { path = "../release_notes" }
+dokka-tag = { path = "../tag" }
+dokka-window-footer = { path = "../window_footer" }
+
+[lints]
+workspace = true

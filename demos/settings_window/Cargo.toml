@@ -1,0 +1,21 @@
+[package]
+name = "dokka-demo-settings-window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-web-canvas.workspace = true
+dokka-settings-window = { path = "../../components/settings_window" }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

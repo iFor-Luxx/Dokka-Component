@@ -1,0 +1,18 @@
+[package]
+name = "dokka-dock"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-dock-icon = { path = "../dock_icon" }
+dokka-running-dot = { path = "../running_dot" }
+dokka-dock-separator = { path = "../dock_separator" }
+dokka-window-thumbnail = { path = "../window_thumbnail" }
+dokka-tooltip = { path = "../tooltip" }
+
+[lints]
+workspace = true

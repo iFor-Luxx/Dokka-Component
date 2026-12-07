@@ -1,0 +1,11 @@
+//! Asistente de instalación: bienvenida, opciones, progreso, final, error y
+//! desinstalación.
+//!
+//! Recibe la pantalla y el nombre de tu aplicación; no instala nada. El fondo
+//! de la ventana es transparente: pon detrás tu imagen o tu color.
+
+mod props;
+mod view;
+
+pub use props::{SetupControl, SetupScreen, SetupWizardProps};
+pub use view::{setup_wizard, setup_wizard_hit, setup_wizard_size};

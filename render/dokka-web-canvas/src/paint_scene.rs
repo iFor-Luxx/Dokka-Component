@@ -45,6 +45,10 @@ pub fn paint_scene(ctx: &CanvasRenderingContext2d, scene: &Scene) -> Result<(), 
     for dot in &scene.dots {
         paint_dot(ctx, dot)?;
     }
+    // Antes que los iconos: la insignia de la app va encima de su miniatura.
+    for thumbnail in &scene.thumbnails {
+        paint_thumbnail(ctx, thumbnail)?;
+    }
     for icon in &scene.icons {
         paint_icon(ctx, icon)?;
     }
@@ -71,9 +75,6 @@ pub fn paint_scene(ctx: &CanvasRenderingContext2d, scene: &Scene) -> Result<(), 
         for text in &veil.texts {
             paint_text(ctx, text)?;
         }
-    }
-    for thumbnail in &scene.thumbnails {
-        paint_thumbnail(ctx, thumbnail)?;
     }
     for label in &scene.labels {
         paint_label(ctx, label)?;

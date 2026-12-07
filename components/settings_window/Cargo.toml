@@ -1,0 +1,33 @@
+[package]
+name = "dokka-settings-window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-page-header = { path = "../page_header" }
+dokka-navigation-list = { path = "../navigation_list" }
+dokka-value-list = { path = "../value_list" }
+dokka-dropdown-list = { path = "../dropdown_list" }
+dokka-inline-editor = { path = "../inline_editor" }
+dokka-date-stepper = { path = "../date_stepper" }
+dokka-reorder-list = { path = "../reorder_list" }
+dokka-action-button = { path = "../action_button" }
+dokka-computer-art = { path = "../computer_art" }
+dokka-storage-bar = { path = "../storage_bar" }
+dokka-settings-group = { path = "../settings_group" }
+dokka-settings-list = { path = "../settings_list" }
+dokka-search-field = { path = "../search_field" }
+dokka-window-controls = { path = "../window_controls" }
+dokka-nav-pill = { path = "../nav_pill" }
+dokka-gradual-blur = { path = "../gradual_blur" }
+dokka-switch = { path = "../switch" }
+dokka-slider = { path = "../slider" }
+dokka-segmented-control = { path = "../segmented_control" }
+
+[lints]
+workspace = true

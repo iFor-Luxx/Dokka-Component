@@ -1,0 +1,14 @@
+[package]
+name = "dokka-navigation-list"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-settings-group = { path = "../settings_group" }
+
+[lints]
+workspace = true

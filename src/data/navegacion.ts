@@ -15,7 +15,7 @@ export const navegacion = [
   {
     grupo: "Componentes",
     enlaces: [
-      ...componentes.map((c) => ({ href: `/catalogo/${c.slug}`, texto: c.nombre })),
+      ...componentes.map((c) => ({ href: `/catalogo/${c.slug}`, texto: c.nombre, nuevo: c.nuevo })),
     ],
   },
 ]

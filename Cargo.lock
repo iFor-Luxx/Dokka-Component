@@ -19,9 +19,26 @@ name = "dokka"
 version = "0.0.2"
 
 [[package]]
+name = "dokka-action-button"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-app-grid"
 version = "0.0.2"
 dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-app-mark"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -54,11 +71,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-button"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-calendar-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-nav-pill",
  "dokka-popup-panel",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-checkbox"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-computer-art"
+version = "0.0.2"
+dependencies = [
  "dokka-scene",
  "dokka-theme",
 ]
@@ -86,6 +127,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-date-stepper"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-demo-action-button"
+version = "0.0.2"
+dependencies = [
+ "dokka-action-button",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-app-grid"
 version = "0.0.2"
 dependencies = [
@@ -95,6 +156,19 @@ dependencies = [
  "dokka-page-dots",
  "dokka-scene",
  "dokka-search-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-app-mark"
+version = "0.0.2"
+dependencies = [
+ "dokka-app-mark",
+ "dokka-icons",
+ "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -140,6 +214,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-button"
+version = "0.0.2"
+dependencies = [
+ "dokka-button",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-calendar-panel"
 version = "0.0.2"
 dependencies = [
@@ -149,6 +235,30 @@ dependencies = [
  "dokka-theme",
  "dokka-web-canvas",
  "js-sys",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-checkbox"
+version = "0.0.2"
+dependencies = [
+ "dokka-checkbox",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-computer-art"
+version = "0.0.2"
+dependencies = [
+ "dokka-computer-art",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -182,10 +292,98 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-date-stepper"
+version = "0.0.2"
+dependencies = [
+ "dokka-date-stepper",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-dock"
+version = "0.0.2"
+dependencies = [
+ "dokka-dock",
+ "dokka-icons",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-dock-icon"
+version = "0.0.2"
+dependencies = [
+ "dokka-dock-icon",
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-dock-separator"
+version = "0.0.2"
+dependencies = [
+ "dokka-dock-separator",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-dropdown-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-dropdown-list",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-gradual-blur"
 version = "0.0.2"
 dependencies = [
  "dokka-gradual-blur",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-home-line"
+version = "0.0.2"
+dependencies = [
+ "dokka-home-line",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-inline-editor"
+version = "0.0.2"
+dependencies = [
+ "dokka-inline-editor",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -206,10 +404,124 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-link"
+version = "0.0.2"
+dependencies = [
+ "dokka-link",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-logo-slot"
+version = "0.0.2"
+dependencies = [
+ "dokka-logo-slot",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-menu-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-menu-panel",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar"
+version = "0.0.2"
+dependencies = [
+ "dokka-battery-panel",
+ "dokka-icons",
+ "dokka-menubar",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar-battery"
+version = "0.0.2"
+dependencies = [
+ "dokka-battery-panel",
+ "dokka-menubar-battery",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar-clock"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-clock",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar-item"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-menubar-item",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar-language"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-language",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar-menu"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-menubar-menu",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menubar-update"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-menubar-update",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -242,6 +554,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-navigation-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-navigation-list",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-network-panel"
 version = "0.0.2"
 dependencies = [
@@ -254,10 +579,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-option-card"
+version = "0.0.2"
+dependencies = [
+ "dokka-option-card",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-page-dots"
 version = "0.0.2"
 dependencies = [
  "dokka-page-dots",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-page-header"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-page-header",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -282,6 +632,69 @@ name = "dokka-demo-preview-card"
 version = "0.0.2"
 dependencies = [
  "dokka-preview-card",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-progress-bar"
+version = "0.0.2"
+dependencies = [
+ "dokka-progress-bar",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-release-notes"
+version = "0.0.2"
+dependencies = [
+ "dokka-model",
+ "dokka-release-notes",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-reorder-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-reorder-list",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-round-button"
+version = "0.0.2"
+dependencies = [
+ "dokka-round-button",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-running-dot"
+version = "0.0.2"
+dependencies = [
+ "dokka-model",
+ "dokka-running-dot",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -353,11 +766,62 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-settings-window"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-settings-window",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-setup-wizard"
+version = "0.0.2"
+dependencies = [
+ "dokka-option-card",
+ "dokka-scene",
+ "dokka-setup-wizard",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-slider"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
  "dokka-slider",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-status-badge"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-status-badge",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-storage-bar"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-storage-bar",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -372,6 +836,30 @@ dependencies = [
  "dokka-settings-group",
  "dokka-switch",
  "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-tag"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-tag",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-title-block"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-title-block",
  "dokka-web-canvas",
  "wasm-bindgen",
  "web-sys",
@@ -403,6 +891,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-update-window"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-update-window",
+ "dokka-web-canvas",
+ "dokka-window-footer",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-value-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-value-list",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-volume-panel"
 version = "0.0.2"
 dependencies = [
@@ -428,9 +944,82 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-window-footer"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window-footer",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-window-thumbnail"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window-thumbnail",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-dock"
+version = "0.0.2"
+dependencies = [
+ "dokka-dock-icon",
+ "dokka-dock-separator",
+ "dokka-model",
+ "dokka-running-dot",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-tooltip",
+ "dokka-window-thumbnail",
+]
+
+[[package]]
+name = "dokka-dock-icon"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-dock-separator"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-dropdown-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-settings-group",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-gradual-blur"
 version = "0.0.2"
 dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-home-line"
+version = "0.0.2"
+dependencies = [
+ "dokka-model",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -445,6 +1034,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-inline-editor"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-settings-group",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-language-panel"
 version = "0.0.2"
 dependencies = [
@@ -454,10 +1052,92 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-link"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-logo-slot"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-menu-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-battery",
+ "dokka-menubar-clock",
+ "dokka-menubar-item",
+ "dokka-menubar-language",
+ "dokka-menubar-menu",
+ "dokka-menubar-update",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar-battery"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-item",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar-clock"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-item",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar-item"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar-language"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-item",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar-menu"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-menubar-update"
+version = "0.0.2"
+dependencies = [
+ "dokka-menubar-item",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -485,6 +1165,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-navigation-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-settings-group",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-network-panel"
 version = "0.0.2"
 dependencies = [
@@ -494,7 +1184,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-option-card"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-switch",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-page-dots"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-page-header"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
@@ -515,6 +1222,51 @@ version = "0.0.2"
 dependencies = [
  "dokka-icons",
  "dokka-popup-panel",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-progress-bar"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-release-notes"
+version = "0.0.2"
+dependencies = [
+ "dokka-model",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-reorder-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-settings-group",
+ "dokka-switch",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-round-button"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-running-dot"
+version = "0.0.2"
+dependencies = [
+ "dokka-model",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -566,7 +1318,69 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-settings-window"
+version = "0.0.2"
+dependencies = [
+ "dokka-action-button",
+ "dokka-computer-art",
+ "dokka-date-stepper",
+ "dokka-dropdown-list",
+ "dokka-gradual-blur",
+ "dokka-icons",
+ "dokka-inline-editor",
+ "dokka-model",
+ "dokka-nav-pill",
+ "dokka-navigation-list",
+ "dokka-page-header",
+ "dokka-reorder-list",
+ "dokka-scene",
+ "dokka-search-field",
+ "dokka-segmented-control",
+ "dokka-settings-group",
+ "dokka-settings-list",
+ "dokka-slider",
+ "dokka-storage-bar",
+ "dokka-switch",
+ "dokka-theme",
+ "dokka-value-list",
+ "dokka-window-controls",
+]
+
+[[package]]
+name = "dokka-setup-wizard"
+version = "0.0.2"
+dependencies = [
+ "dokka-button",
+ "dokka-checkbox",
+ "dokka-link",
+ "dokka-logo-slot",
+ "dokka-option-card",
+ "dokka-progress-bar",
+ "dokka-round-button",
+ "dokka-scene",
+ "dokka-status-badge",
+ "dokka-theme",
+ "dokka-title-block",
+]
+
+[[package]]
 name = "dokka-slider"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-status-badge"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-storage-bar"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
@@ -582,10 +1396,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-tag"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-theme"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
+]
+
+[[package]]
+name = "dokka-title-block"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
 ]
 
 [[package]]
@@ -603,6 +1433,31 @@ dependencies = [
  "dokka-icons",
  "dokka-model",
  "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-update-window"
+version = "0.0.2"
+dependencies = [
+ "dokka-app-mark",
+ "dokka-button",
+ "dokka-icons",
+ "dokka-model",
+ "dokka-progress-bar",
+ "dokka-release-notes",
+ "dokka-scene",
+ "dokka-tag",
+ "dokka-theme",
+ "dokka-window-footer",
+]
+
+[[package]]
+name = "dokka-value-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-settings-group",
  "dokka-theme",
 ]
 
@@ -633,6 +1488,23 @@ name = "dokka-window-controls"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-window-footer"
+version = "0.0.2"
+dependencies = [
+ "dokka-button",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-window-thumbnail"
+version = "0.0.2"
+dependencies = [
  "dokka-scene",
  "dokka-theme",
 ]

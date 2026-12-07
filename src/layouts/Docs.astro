@@ -2,6 +2,7 @@
 import { MoonIcon, SunIcon } from "lucide-react"
 
 import GradualBlur from "@/components/GradualBlur"
+import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
@@ -33,7 +34,7 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
     </div>
   </nav>
 
-  <div class="mx-auto grid max-w-[1120px] gap-10 px-6 pt-28 lg:grid-cols-[170px_minmax(0,1fr)_160px]">
+  <div class="mx-auto grid max-w-[1170px] gap-10 px-6 pt-28 lg:grid-cols-[220px_minmax(0,1fr)_160px]">
     <aside transition:persist="menu" class="sticky top-28 hidden h-[calc(100vh-7rem)] self-start lg:block">
       <ScrollArea client:load className="h-full">
       <nav aria-label="Documentación" data-nav class="flex flex-col gap-6 pb-28 pr-3 text-sm">
@@ -44,9 +45,10 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
               <a
                 href={e.href}
                 aria-current={ruta === e.href ? "true" : undefined}
-                class="relative whitespace-nowrap px-3 py-1.5 text-muted-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:before:bg-foreground"
+                class="relative flex items-center gap-2 whitespace-nowrap px-3 py-1.5 text-muted-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:before:bg-foreground"
               >
                 {e.texto}
+                {"nuevo" in e && e.nuevo && <Badge variant="secondary">Nuevo</Badge>}
               </a>
             ))}
           </div>

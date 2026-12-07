@@ -1,4 +1,5 @@
 ---
+import { Badge } from "@/components/ui/badge"
 import { BoxIcon } from "lucide-react"
 
 import {
@@ -19,10 +20,13 @@ const { componente: c } = Astro.props
 ---
 
 <section class="flex flex-col gap-5">
-  <h1 class="font-serif text-5xl leading-none tracking-tight">{c.nombre}</h1>
+  <div class="flex flex-wrap items-center gap-3">
+    <h1 class="font-serif text-5xl leading-none tracking-tight">{c.nombre}</h1>
+    {c.nuevo && <Badge variant="secondary">Nuevo</Badge>}
+  </div>
   <p class="max-w-[480px] text-base text-muted-foreground">{c.descripcion}</p>
   {c.estilos && (
-    <div class="-mb-2 flex w-fit items-center gap-0.5 self-end rounded-full border bg-background/70 p-0.5 shadow-sm" role="group" aria-label="Estilo del componente">
+    <div class="-mb-2 flex w-fit max-w-full flex-wrap items-center justify-center gap-0.5 self-end rounded-[1.125rem] border bg-background/70 p-0.5 shadow-sm" role="group" aria-label="Estilo del componente">
       {c.estilos.map((e, i) => (
         <Button
           variant="ghost"

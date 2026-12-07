@@ -35,7 +35,17 @@ export const familias = [
   {
     nombre: "Controles básicos",
     descripcion: "Las piezas pequeñas con las que se construye lo demás.",
-    slugs: ["switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field"],
+    slugs: ["button", "round_button", "link", "progress_bar", "status_badge", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "storage_bar", "checkbox", "tag", "title_block", "logo_slot", "app_mark"],
+  },
+  {
+    nombre: "Dock",
+    descripcion: "La barra de apps y las piezas que la forman.",
+    slugs: ["dock", "dock_icon", "running_dot", "dock_separator", "window_thumbnail", "home_line"],
+  },
+  {
+    nombre: "Barra superior",
+    descripcion: "La franja de arriba y las piezas que la forman.",
+    slugs: ["menubar", "menubar_menu", "menubar_item", "menubar_clock", "menubar_language", "menubar_battery", "menubar_update"],
   },
   {
     nombre: "Paneles de la barra superior",
@@ -55,7 +65,7 @@ export const familias = [
   {
     nombre: "Ventanas y ajustes",
     descripcion: "Para construir una pantalla de preferencias.",
-    slugs: ["settings_list", "settings_group", "gradual_blur"],
+    slugs: ["settings_window", "page_header", "navigation_list", "value_list", "dropdown_list", "inline_editor", "date_stepper", "reorder_list", "action_button", "computer_art", "update_window", "setup_wizard", "window_footer", "release_notes", "option_card", "settings_list", "settings_group", "gradual_blur"],
   },
 ]
 

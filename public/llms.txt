@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 27 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 66 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -27,6 +27,11 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Controles básicos
 
+- [Button](/catalogo/button): Botón en forma de píldora: principal, secundario o destructivo. `dokka add button`
+- [Round Button](/catalogo/round_button): Botón redondo para cerrar o volver. `dokka add round_button`
+- [Link](/catalogo/link): Enlace discreto para la acción menos importante. `dokka add link`
+- [Progress Bar](/catalogo/progress_bar): Barra de progreso fina. `dokka add progress_bar`
+- [Status Badge](/catalogo/status_badge): Insignia de correcto o de aviso. `dokka add status_badge`
 - [Switch](/catalogo/switch): Interruptor de encendido y apagado. `dokka add switch`
 - [Slider](/catalogo/slider): Deslizador con marca opcional del valor de fábrica. `dokka add slider`
 - [Segmented Control](/catalogo/segmented_control): Selector de una opción entre varias. `dokka add segmented_control`
@@ -34,6 +39,31 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
 - [Search Field](/catalogo/search_field): Casilla de búsqueda. `dokka add search_field`
+- [Storage Bar](/catalogo/storage_bar): Barra de almacenamiento por categorías. `dokka add storage_bar`
+- [Checkbox](/catalogo/checkbox): Casilla de verificación con texto. `dokka add checkbox`
+- [Tag](/catalogo/tag): Etiqueta pequeña de aviso. `dokka add tag`
+- [Title Block](/catalogo/title_block): Título grande con subtítulo. `dokka add title_block`
+- [Logo Slot](/catalogo/logo_slot): Hueco para tu logo. `dokka add logo_slot`
+- [App Mark](/catalogo/app_mark): Azulejo grande de la aplicación. `dokka add app_mark`
+
+## Dock
+
+- [Dock](/catalogo/dock): Barra de apps con lupa, puntos, separador y etiquetas. `dokka add dock`
+- [Dock Icon](/catalogo/dock_icon): Icono de una app en el dock. `dokka add dock_icon`
+- [Running Dot](/catalogo/running_dot): Punto de app abierta. `dokka add running_dot`
+- [Dock Separator](/catalogo/dock_separator): Línea que separa grupos en el dock. `dokka add dock_separator`
+- [Window Thumbnail](/catalogo/window_thumbnail): Miniatura de una ventana minimizada. `dokka add window_thumbnail`
+- [Home Line](/catalogo/home_line): Línea que queda al ocultarse el dock. `dokka add home_line`
+
+## Barra superior
+
+- [Menubar](/catalogo/menubar): Barra superior con menú, iconos de estado y hora. `dokka add menubar`
+- [Menubar Menu](/catalogo/menubar_menu): Logo del menú y nombre de la app. `dokka add menubar_menu`
+- [Menubar Item](/catalogo/menubar_item): Icono de estado de la barra superior. `dokka add menubar_item`
+- [Menubar Clock](/catalogo/menubar_clock): Hora de la barra superior. `dokka add menubar_clock`
+- [Menubar Language](/catalogo/menubar_language): Código del idioma en la barra superior. `dokka add menubar_language`
+- [Menubar Battery](/catalogo/menubar_battery): Batería de la barra, con porcentaje. `dokka add menubar_battery`
+- [Menubar Update](/catalogo/menubar_update): Aviso de actualización en la barra. `dokka add menubar_update`
 
 ## Paneles de la barra superior
 
@@ -63,6 +93,21 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Ventanas y ajustes
 
+- [Settings Window](/catalogo/settings_window): Ventana de ajustes completa: lista lateral, buscador y ocho páginas. `dokka add settings_window`
+- [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda. `dokka add page_header`
+- [Navigation List](/catalogo/navigation_list): Filas con icono y flecha que abren otra página. `dokka add navigation_list`
+- [Value List](/catalogo/value_list): Filas con nombre y valor, con icono opcional. `dokka add value_list`
+- [Dropdown List](/catalogo/dropdown_list): Casilla que despliega una lista de opciones. `dokka add dropdown_list`
+- [Inline Editor](/catalogo/inline_editor): Casilla editable con Aplicar y Cancelar. `dokka add inline_editor`
+- [Date Stepper](/catalogo/date_stepper): Fecha y hora editables con botones de más y menos. `dokka add date_stepper`
+- [Reorder List](/catalogo/reorder_list): Lista que se ordena arrastrando, con interruptores. `dokka add reorder_list`
+- [Action Button](/catalogo/action_button): Botón discreto de una página de ajustes. `dokka add action_button`
+- [Computer Art](/catalogo/computer_art): Dibujo de un equipo de sobremesa o portátil. `dokka add computer_art`
+- [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. `dokka add update_window`
+- [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. `dokka add setup_wizard`
+- [Window Footer](/catalogo/window_footer): Pie de ventana con aviso y botones. `dokka add window_footer`
+- [Release Notes](/catalogo/release_notes): Tarjeta de novedades con desplazamiento. `dokka add release_notes`
+- [Option Card](/catalogo/option_card): Tarjeta de opciones con interruptores. `dokka add option_card`
 - [Settings List](/catalogo/settings_list): Barra lateral de una ventana de ajustes. `dokka add settings_list`
 - [Settings Group](/catalogo/settings_group): Tarjeta de filas para una pantalla de ajustes. `dokka add settings_group`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

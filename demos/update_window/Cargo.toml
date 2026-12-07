@@ -1,0 +1,22 @@
+[package]
+name = "dokka-demo-update-window"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-window-footer = { path = "../../components/window_footer" }
+dokka-web-canvas.workspace = true
+dokka-update-window = { path = "../../components/update_window" }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

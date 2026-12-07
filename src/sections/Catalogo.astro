@@ -1,4 +1,5 @@
 ---
+import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { componentes } from "@/data/componentes"
 import { familias } from "@/data/sitio"
@@ -31,6 +32,7 @@ if (sueltos.length) grupos.push({ nombre: "Otros", descripcion: "", slugs: [], l
             <TableRow>
               <TableCell className="font-mono font-medium">
                 <a href={`/catalogo/${c.slug}`} class="underline-offset-4 hover:underline">{c.nombre}</a>
+                {c.nuevo && <Badge variant="secondary" className="ml-2">Nuevo</Badge>}
               </TableCell>
               <TableCell className="whitespace-normal text-muted-foreground">{c.descripcion}</TableCell>
             </TableRow>

@@ -1,0 +1,20 @@
+[package]
+name = "dokka-demo-setup-wizard"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-option-card = { path = "../../components/option_card" }
+dokka-web-canvas.workspace = true
+dokka-setup-wizard = { path = "../../components/setup_wizard" }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true
