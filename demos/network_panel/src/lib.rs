@@ -1,4 +1,4 @@
-//! Demo del panel de red: el botón de ajustes cambia el tipo de conexión.
+//! Demo del panel de red: el sitio elige el tipo de conexión.
 
 use dokka_network_panel::{
     NetworkHit, NetworkIcons, NetworkPanelData, NetworkType, network_hit, network_panel,
@@ -33,6 +33,16 @@ impl NetworkDemo {
 }
 
 impl Demo for NetworkDemo {
+    fn set_variant(&mut self, id: &str) -> bool {
+        self.kind = match id {
+            "wifi" => NetworkType::Wifi,
+            "ethernet" => NetworkType::Ethernet,
+            "sin_conexion" => NetworkType::Offline,
+            _ => return false,
+        };
+        true
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let data = NetworkPanelData {
@@ -56,17 +66,6 @@ impl Demo for NetworkDemo {
                 Response {
                     redraw: changed,
                     pointer: hit.is_some(),
-                }
-            }
-            Input::Down { x, y } if network_hit(bounds, x, y, true).is_some() => {
-                self.kind = match self.kind {
-                    NetworkType::Wifi => NetworkType::Ethernet,
-                    NetworkType::Ethernet => NetworkType::Offline,
-                    _ => NetworkType::Wifi,
-                };
-                Response {
-                    redraw: true,
-                    pointer: true,
                 }
             }
             Input::Leave => Response {

@@ -1,9 +1,10 @@
-use dokka_scene::{DRAWING_SIDE, Drawing, Icon, IconImage, Rect, Shape};
-use wasm_bindgen::JsValue;
-use web_sys::CanvasRenderingContext2d;
+use dokka_scene::{Bitmap, DRAWING_SIDE, Drawing, Icon, IconImage, Rect, Shape};
+use wasm_bindgen::{Clamped, JsValue};
+use web_sys::{CanvasRenderingContext2d, ImageData};
 
 use crate::css_color::css_color;
 use crate::fonts::ICON_FAMILY;
+use crate::load_image::scratch_canvas;
 use crate::paint_text::set_font;
 use crate::rounded_rect::trace_rounded_rect;
 
@@ -115,11 +116,15 @@ fn paint_shape(ctx: &CanvasRenderingContext2d, shape: &Shape) -> Result<(), JsVa
     Ok(())
 }
 
-/// Pinta un icono: su dibujo vectorial, o el color de relleno si todavía no
-/// tiene imagen (los mapas de píxeles del dock no se usan en las demos).
+/// Pinta un icono: su dibujo vectorial, su mapa de píxeles, o el color de relleno si
+/// todavía no tiene imagen.
 pub fn paint_icon(ctx: &CanvasRenderingContext2d, icon: &Icon) -> Result<(), JsValue> {
-    if let Some(IconImage::Drawing(drawing)) = &icon.image {
-        return paint_drawing(ctx, drawing, icon.x, icon.y, icon.side);
+    match &icon.image {
+        Some(IconImage::Drawing(drawing)) => {
+            return paint_drawing(ctx, drawing, icon.x, icon.y, icon.side);
+        }
+        Some(IconImage::Pixels(bitmap)) => return paint_pixels(ctx, bitmap, icon),
+        None => {}
     }
     let rect = Rect {
         x: icon.x,
@@ -131,4 +136,40 @@ pub fn paint_icon(ctx: &CanvasRenderingContext2d, icon: &Icon) -> Result<(), JsV
     ctx.set_fill_style_str(&css_color(icon.placeholder));
     ctx.fill();
     Ok(())
+}
+
+/// Pinta un mapa de píxeles BGRA (alfa premultiplicado) escalado al cuadrado del icono.
+fn paint_pixels(
+    ctx: &CanvasRenderingContext2d,
+    bitmap: &Bitmap,
+    icon: &Icon,
+) -> Result<(), JsValue> {
+    let (canvas, scratch) = scratch_canvas(bitmap.width, bitmap.height)?;
+    let mut rgba = Vec::with_capacity(bitmap.pixels.len());
+    for bgra in bitmap.pixels.as_chunks::<4>().0 {
+        let alpha = u16::from(bgra[3]);
+        let straight = |channel: u8| {
+            ((u16::from(channel) * 255 + alpha / 2).checked_div(alpha))
+                .map_or(0, |value| value.min(255) as u8)
+        };
+        rgba.extend_from_slice(&[
+            straight(bgra[2]),
+            straight(bgra[1]),
+            straight(bgra[0]),
+            bgra[3],
+        ]);
+    }
+    let data = ImageData::new_with_u8_clamped_array_and_sh(
+        Clamped(rgba.as_slice()),
+        bitmap.width,
+        bitmap.height,
+    )?;
+    scratch.put_image_data(&data, 0.0, 0.0)?;
+    ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
+        &canvas,
+        f64::from(icon.x),
+        f64::from(icon.y),
+        f64::from(icon.side),
+        f64::from(icon.side),
+    )
 }

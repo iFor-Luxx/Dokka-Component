@@ -3,44 +3,55 @@
 use dokka_app_grid::{
     AppGridItem, AppGridProps, app_at, app_highlight, app_icons, app_texts, empty_label,
 };
-use dokka_scene::Size;
+use dokka_scene::{Bitmap, IconImage, Size};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_icon, paint_panel, paint_text, run,
+    Demo, Input, Response, load_bitmap, paint_backdrop, paint_icon, paint_panel, paint_text, run,
 };
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
-const NAMES: [&str; 14] = [
-    "Notas",
-    "Música",
-    "Fotos",
-    "Correo",
-    "Calendario",
-    "Mapas",
-    "Reloj",
-    "Ajustes",
-    "Terminal",
-    "Cámara",
-    "Juegos",
-    "Archivos",
-    "Calculadora",
-    "Tienda",
+/// Nombre para mostrar y archivo del logo (SVG en `public/demos/iconos/`).
+const APPS: [(&str, &str); 14] = [
+    ("Discord", "discord"),
+    ("Steam", "steam"),
+    ("Spotify", "spotify"),
+    ("Figma", "figma"),
+    ("Chrome", "google-chrome"),
+    ("Firefox", "firefox"),
+    ("VS Code", "visual-studio-code"),
+    ("Telegram", "telegram"),
+    ("Twitch", "twitch"),
+    ("OBS Studio", "obs-studio"),
+    ("Blender", "blender"),
+    ("VLC", "vlc"),
+    ("Dropbox", "dropbox"),
+    ("Zoom", "zoom"),
 ];
+
+/// Iconos que van llegando (el SVG se descarga y rasteriza de forma asíncrona).
+type Loaded = Rc<RefCell<Vec<Option<Arc<Bitmap>>>>>;
 
 struct GridDemo {
     theme: Theme,
+    loaded: Loaded,
     highlighted: Option<usize>,
 }
 
 impl GridDemo {
     fn props(&self, size: (f32, f32)) -> AppGridProps {
         AppGridProps {
-            apps: NAMES
+            apps: APPS
                 .iter()
-                .map(|name| AppGridItem {
+                .zip(self.loaded.borrow().iter())
+                .map(|((name, _), icon)| AppGridItem {
                     name: (*name).to_string(),
-                    image: None,
+                    image: icon
+                        .as_ref()
+                        .map(|bitmap| IconImage::Pixels(Arc::clone(bitmap))),
                 })
                 .collect(),
             highlighted: self.highlighted,
@@ -71,6 +82,10 @@ impl Demo for GridDemo {
         Ok(())
     }
 
+    fn tick(&mut self, _now_ms: f64) -> bool {
+        self.loaded.borrow().iter().any(Option::is_none)
+    }
+
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
         match input {
             Input::Move { x, y } => {
@@ -93,8 +108,18 @@ impl Demo for GridDemo {
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
+    let loaded: Loaded = Rc::new(RefCell::new(vec![None; APPS.len()]));
+    for (index, (_, file)) in APPS.iter().enumerate() {
+        let loaded = Rc::clone(&loaded);
+        load_bitmap(&format!("../iconos/{file}.svg"), 128, move |bitmap| {
+            if let Some(slot) = loaded.borrow_mut().get_mut(index) {
+                *slot = Some(bitmap);
+            }
+        })?;
+    }
     run(GridDemo {
         theme: dokka_theme::light(),
+        loaded,
         highlighted: None,
     })
 }

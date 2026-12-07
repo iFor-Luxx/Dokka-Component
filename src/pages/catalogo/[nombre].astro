@@ -15,5 +15,5 @@ const { c } = Astro.props
 <Docs title={`${c.nombre} — Dokka`} description={c.descripcion}>
   <ComponenteVista componente={c} />
   <ComponenteInstalar slug={c.slug} />
-  {c.disponible && <Codigo />}
+  {c.disponible && <Codigo slug={c.slug} />}
 </Docs>

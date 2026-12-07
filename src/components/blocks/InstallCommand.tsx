@@ -3,7 +3,9 @@ import * as React from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
+  CodeBlockExpandButton,
   CodeBlockHeader,
+  CodeBlockLanguage,
 } from "@/components/reui/code-block/code-block"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
@@ -11,12 +13,19 @@ type Comando = { id: string; label: string; cmd: string }
 
 // Solo agrupa dos componentes sin modificarlos: el CodeBlock de ReUI muestra el
 // comando y las Tabs de shadcn eligen cuál. No define estilos propios.
-export function InstallCommand({ comandos }: { comandos: Comando[] }) {
+export function InstallCommand({ comandos, language = "bash" }: { comandos: Comando[]; language?: string }) {
   const [activo, setActivo] = React.useState(comandos[0].id)
+  const [expandido, setExpandido] = React.useState(false)
   const actual = comandos.find((c) => c.id === activo) ?? comandos[0]
 
   return (
-    <CodeBlock code={actual.cmd} language="bash">
+    <CodeBlock
+      className="[&_[data-slot=code-block-viewport]]:[scrollbar-width:none]"
+      code={actual.cmd} language={language} wrap={language !== "bash"}
+      maxLines={language !== "bash" ? 20 : undefined}
+      expanded={expandido}
+      onExpandedChange={setExpandido}
+    >
       <CodeBlockHeader>
         <Tabs value={activo} onValueChange={(v) => setActivo(String(v))}>
           <TabsList variant="line">
@@ -27,8 +36,12 @@ export function InstallCommand({ comandos }: { comandos: Comando[] }) {
             ))}
           </TabsList>
         </Tabs>
+        {language !== "bash" && <CodeBlockLanguage />}
         <CodeBlockCopyButton className="ml-auto" />
       </CodeBlockHeader>
+      <CodeBlockExpandButton>
+        {expandido ? "Mostrar menos" : "Mostrar más"}
+      </CodeBlockExpandButton>
     </CodeBlock>
   )
 }

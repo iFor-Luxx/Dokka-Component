@@ -24,6 +24,8 @@ web-sys = { workspace = true, features = [
     "FontFaceSet",
     "HtmlCanvasElement",
     "HtmlElement",
+    "HtmlImageElement",
+    "ImageData",
     "KeyboardEvent",
     "Location",
     "MediaQueryList",

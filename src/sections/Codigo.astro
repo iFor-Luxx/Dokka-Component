@@ -1,5 +1,24 @@
 ---
-import { Pattern as CodeBlockEjemplo } from "@/components/examples/c-code-block-1"
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+
+interface Props {
+  slug: string
+}
+
+const { slug } = Astro.props
+
+// El mismo .rs del crate es lo que se muestra: nada escrito a mano.
+const fuentes = import.meta.glob("/components/*/src/*.rs", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>
+
+const prefijo = `/components/${slug}/src/`
+const archivos = Object.entries(fuentes)
+  .filter(([ruta]) => ruta.startsWith(prefijo))
+  .map(([ruta, cmd]) => ({ id: ruta.slice(prefijo.length), label: ruta.slice(prefijo.length), cmd }))
+  .sort((a, b) => (a.id === "lib.rs" ? -1 : b.id === "lib.rs" ? 1 : a.id.localeCompare(b.id)))
 ---
 
 <section id="codigo" class="flex scroll-mt-24 flex-col gap-5">
@@ -7,5 +26,5 @@ import { Pattern as CodeBlockEjemplo } from "@/components/examples/c-code-block-
   <p class="max-w-[470px] text-muted-foreground">
     Este es el código del componente. Cópialo y úsalo en tu proyecto.
   </p>
-  <CodeBlockEjemplo client:load />
+  {archivos.length > 0 && <InstallCommand client:load comandos={archivos} language="rust" />}
 </section>

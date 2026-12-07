@@ -14,6 +14,7 @@ struct UpdateDemo {
     theme: Theme,
     icons: UpdateCardIcons,
     hovered: Option<UpdateCardHit>,
+    is_test: bool,
 }
 
 impl UpdateDemo {
@@ -23,6 +24,15 @@ impl UpdateDemo {
 }
 
 impl Demo for UpdateDemo {
+    fn set_variant(&mut self, id: &str) -> bool {
+        self.is_test = match id {
+            "estable" => false,
+            "prueba" => true,
+            _ => return false,
+        };
+        true
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let props = UpdateCardProps {
@@ -31,7 +41,7 @@ impl Demo for UpdateDemo {
                 minor: 0,
                 patch: 3,
             },
-            is_test: false,
+            is_test: self.is_test,
         };
         let overlay = update_card_panel(
             &self.theme,
@@ -70,5 +80,6 @@ pub fn start() -> Result<(), JsValue> {
         icons: UpdateCardIcons::new(&theme),
         theme,
         hovered: None,
+        is_test: false,
     })
 }
