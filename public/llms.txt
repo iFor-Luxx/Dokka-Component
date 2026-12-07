@@ -1,0 +1,17 @@
+# Dokka
+
+> Componentes de interfaz hechos en Rust con Leptos. Elige uno, míralo funcionar y copia su código para usarlo en tu proyecto.
+
+- Documentación completa en Markdown: /llms-full.txt
+- Nota: el nombre del proyecto y los comandos de instalación son provisionales.
+
+## Instalación
+
+```bash
+cargo install dokka
+dokka init
+```
+
+## Componentes
+
+- **Button**: Variantes, tamaños y estados.

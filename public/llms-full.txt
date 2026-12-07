@@ -1,0 +1,39 @@
+# Dokka
+
+> Componentes de interfaz hechos en Rust con Leptos. Elige uno, míralo funcionar y copia su código para usarlo en tu proyecto.
+
+- Nota: el nombre del proyecto y los comandos de instalación son provisionales.
+
+## Instalación
+
+```bash
+cargo install dokka
+dokka init
+```
+
+Los componentes usan Tailwind. El proyecto Leptos debe tenerlo instalado.
+
+## Qué incluye cada componente
+
+- **Código**: un archivo .rs que se copia al proyecto. Es del usuario y puede editarlo.
+- **Estilos**: clases de Tailwind dentro del propio código del componente.
+- **Vista previa**: una demo interactiva del componente real para probarlo antes de copiarlo.
+- **Dependencias**: si un componente necesita a otro, el comando de instalación añade ambos.
+
+## Componentes
+
+### Button
+
+Variantes, tamaños y estados.
+
+| Prop | Tipo | Por defecto | Descripción |
+| --- | --- | --- | --- |
+| variant | ButtonVariant | Primary | Estilo visual: primario, secundario, contorno, fantasma o destructivo. |
+| size | ButtonSize | Md | Altura y relleno del botón. |
+| disabled | Signal<bool> | false | Desactiva la interacción y lo anuncia a los lectores de pantalla. |
+| class | String | "" | Clases de Tailwind adicionales que se suman a las del componente. |
+
+## Accesibilidad
+
+- Cada componente se puede usar solo con el teclado, muestra un foco visible y usa los roles y atributos ARIA que necesita.
+- Los botones y controles tienen un área táctil de al menos 44 px, y el texto mantiene un contraste legible.
