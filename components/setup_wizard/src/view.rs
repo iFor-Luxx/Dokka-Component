@@ -1,15 +1,15 @@
 use dokka_button::{ButtonProps, ButtonSize, ButtonStyle, button, button_hit};
 use dokka_button::{RoundButtonProps, RoundGlyph, round_button, round_button_hit};
 use dokka_checkbox::checkbox;
-use dokka_link::link;
 use dokka_logo_slot::logo_slot;
 use dokka_option_card::{option_card, option_card_hit};
 use dokka_progress_bar::progress_bar;
 use dokka_scene::{Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
-use dokka_status_badge::{StatusKind, status_badge, status_badge_side};
 use dokka_theme::{Theme, installer as measures};
 use dokka_title_block::title_block;
 
+use crate::link::link;
+use crate::status_badge::{StatusKind, status_badge, status_badge_side};
 use crate::{SetupControl, SetupScreen, SetupWizardProps};
 
 const TITLE_TOP: f32 = 200.0;

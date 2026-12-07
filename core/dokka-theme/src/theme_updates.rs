@@ -22,6 +22,8 @@ pub struct UpdateColors {
     pub card_border: Color,
     /// Pista de la barra de descarga.
     pub bar_track: Color,
+    /// Aro vacío del progreso circular; opaco, porque se pinta punto a punto.
+    pub ring_track: Color,
     /// Azulejo azul de la app y su dibujo blanco.
     pub app: Color,
     pub app_ink: Color,

@@ -4,7 +4,9 @@
 //! Recibe la pantalla y el nombre de tu aplicación; no instala nada. El fondo
 //! de la ventana es transparente: pon detrás tu imagen o tu color.
 
+mod link;
 mod props;
+mod status_badge;
 mod view;
 
 pub use props::{SetupControl, SetupScreen, SetupWizardProps};

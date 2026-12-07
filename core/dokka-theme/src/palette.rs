@@ -233,6 +233,8 @@ pub(crate) const UPDATE_MUTED_HOVER: Color = Color::rgba(199, 199, 204, 255);
 pub(crate) const UPDATE_MUTED_PRESSED: Color = Color::rgba(184, 184, 190, 255);
 /// Pista de la barra de descarga.
 pub(crate) const UPDATE_TRACK: Color = Color::rgba(0, 0, 0, 26);
+/// Aro vacío del progreso circular.
+pub(crate) const PROGRESS_RING_TRACK: Color = Color::rgba(222, 222, 225, 255);
 /// Azulejo azul de la app: punto medio del degradado de la maqueta.
 pub(crate) const UPDATE_APP: Color = Color::rgba(42, 123, 223, 255);
 /// Fondo de la etiqueta "Versión de prueba".

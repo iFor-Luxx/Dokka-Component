@@ -26,9 +26,7 @@ const demo = (slug: string) => `/demos/${slug}/index.html`
 
 export const componentes: Componente[] = [
   { slug: "button", nombre: "Button", descripcion: "Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver.", disponible: true, nuevo: true, demo: demo("button"), estilos: [{ id: "button", nombre: "Button" }, { id: "round", nombre: "Round Button" }, { id: "alerta", nombre: "Alert Button" }], props: [] },
-  { slug: "link", nombre: "Link", descripcion: "Enlace discreto para la acción menos importante.", disponible: true, nuevo: true, demo: demo("link"), props: [] },
-  { slug: "progress_bar", nombre: "Progress Bar", descripcion: "Barra de progreso fina.", disponible: true, nuevo: true, demo: demo("progress_bar"), props: [] },
-  { slug: "status_badge", nombre: "Status Badge", descripcion: "Insignia de correcto o de aviso.", disponible: true, nuevo: true, demo: demo("status_badge"), props: [] },
+  { slug: "progress_bar", nombre: "Progress Bar", descripcion: "Progreso en barra, en aro y el indicador giratorio de macOS.", disponible: true, nuevo: true, demo: demo("progress_bar"), estilos: [{ id: "barra", nombre: "Progress Bar" }, { id: "circular", nombre: "Circle Progress" }, { id: "macos", nombre: "macOS" }], props: [] },
   { slug: "dock", nombre: "Dock", descripcion: "Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse.", disponible: true, nuevo: true, demo: demo("dock"), estilos: [{ id: "dock", nombre: "Dock" }, { id: "linea", nombre: "Home Line" }], props: [] },
   { slug: "window_thumbnail", nombre: "Window Thumbnail", descripcion: "Miniatura de una ventana minimizada.", disponible: true, nuevo: true, demo: demo("window_thumbnail"), props: [] },
   { slug: "storage_bar", nombre: "Storage Bar", descripcion: "Barra de almacenamiento por categorías.", disponible: true, nuevo: true, demo: demo("storage_bar"), props: [] },

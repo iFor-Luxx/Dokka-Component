@@ -129,6 +129,7 @@ pub fn light() -> Theme {
             card: palette::UPDATE_WINDOW,
             card_border: palette::UPDATE_CARD_BORDER,
             bar_track: palette::UPDATE_TRACK,
+            ring_track: palette::PROGRESS_RING_TRACK,
             app: palette::UPDATE_APP,
             app_ink: palette::white(255),
             test_bg: palette::UPDATE_TEST_BG,

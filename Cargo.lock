@@ -367,18 +367,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-link"
-version = "0.0.2"
-dependencies = [
- "dokka-link",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-logo-slot"
 version = "0.0.2"
 dependencies = [
@@ -669,18 +657,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-status-badge"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-status-badge",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-storage-bar"
 version = "0.0.2"
 dependencies = [
@@ -883,14 +859,6 @@ name = "dokka-language-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-link"
-version = "0.0.2"
-dependencies = [
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1120,26 +1088,16 @@ version = "0.0.2"
 dependencies = [
  "dokka-button",
  "dokka-checkbox",
- "dokka-link",
  "dokka-logo-slot",
  "dokka-option-card",
  "dokka-progress-bar",
  "dokka-scene",
- "dokka-status-badge",
  "dokka-theme",
  "dokka-title-block",
 ]
 
 [[package]]
 name = "dokka-slider"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-status-badge"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",

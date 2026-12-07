@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 55 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -1188,6 +1188,8 @@ pub struct UpdateColors {
     pub card_border: Color,
     /// Pista de la barra de descarga.
     pub bar_track: Color,
+    /// Aro vacío del progreso circular; opaco, porque se pinta punto a punto.
+    pub ring_track: Color,
     /// Azulejo azul de la app y su dibujo blanco.
     pub app: Color,
     pub app_ink: Color,
@@ -1876,39 +1878,15 @@ pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, T
 pub fn button_hit(bounds: Rect, x: f32, y: f32) -> bool
 ```
 
-### Link
-
-Enlace discreto para la acción menos importante.
-
-Enlace discreto: texto pequeño y secundario, centrado en un punto.
-
-Va bajo un botón principal para la acción menos importante.
-
-- Módulo: `crate::components::link`
-- Página con demo: /catalogo/link
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/link/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/link/src/lib.rs
-
-```bash
-dokka add link
-```
-
-```rust
-/// El texto del enlace, centrado en (`center_x`, `center_y`).
-pub fn link(theme: &Theme, center_x: f32, center_y: f32, label: &str) -> Text
-
-/// `true` si el punto cae sobre el enlace. `text_width` es el ancho del texto
-/// ya medido por tu renderizador; se deja un margen alrededor.
-pub fn link_hit(center_x: f32, center_y: f32, text_width: f32, x: f32, y: f32) -> bool
-```
-
 ### Progress Bar
 
-Barra de progreso fina.
+Progreso en barra, en aro y el indicador giratorio de macOS.
 
-Barra de progreso fina: pista gris y relleno azul según la fracción.
+Indicadores de progreso: barra fina, aro y el giratorio de macOS.
 
-No anima ni sabe qué avanza: recibe cuánto va, de 0 a 1.
+La barra y el aro reciben cuánto va, de 0 a 1. Cuando no se sabe, sus
+versiones `_busy` y el giratorio se mueven sin parar: reciben los segundos que
+llevan y la app les pide cada fotograma.
 
 - Módulo: `crate::components::progress_bar`
 - Página con demo: /catalogo/progress_bar
@@ -1920,45 +1898,26 @@ dokka add progress_bar
 ```
 
 ```rust
+/// El aro dentro de `bounds` (se usa su lado menor). `fraction` va de 0 a 1.
+pub fn progress_circle(theme: &Theme, bounds: Rect, fraction: f32) -> Icon
+
+/// El aro sin porcentaje: un trozo que da vueltas. `seconds` es lo que lleva;
+/// pide otro fotograma mientras se vea.
+pub fn progress_circle_busy(theme: &Theme, bounds: Rect, seconds: f32) -> Icon
+
+/// El indicador tras `seconds` girando; pide otro fotograma mientras se vea.
+pub fn progress_spinner(theme: &Theme, bounds: Rect, seconds: f32) -> Icon
+
 /// Medida habitual; puedes pasar cualquier otra zona.
 pub fn progress_bar_size() -> Size
 
 /// Pista y relleno. `fraction` va de 0 (vacía) a 1 (completa); se recorta.
 /// El relleno existe siempre: con 0 mide cero.
 pub fn progress_bar(theme: &Theme, bounds: Rect, fraction: f32) -> [Panel; 2]
-```
 
-### Status Badge
-
-Insignia de correcto o de aviso.
-
-Insignia de estado: círculo verde con un check o naranja con un aviso.
-
-Es un solo icono dibujado con formas, para pantallas de "listo" o de error.
-
-- Módulo: `crate::components::status_badge`
-- Página con demo: /catalogo/status_badge
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/status_badge/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/status_badge/src/lib.rs
-
-```bash
-dokka add status_badge
-```
-
-```rust
-/// Qué comunica la insignia.
-pub enum StatusKind {
-    /// Verde con un check: todo salió bien.
-    Success,
-    /// Naranja con "!": algo necesita atención.
-    Warning,
-}
-
-/// Lado habitual de la insignia.
-pub fn status_badge_side() -> f32
-
-/// La insignia con su esquina superior izquierda en (`x`, `y`).
-pub fn status_badge(theme: &Theme, x: f32, y: f32, side: f32, kind: StatusKind) -> Icon
+/// La barra sin porcentaje: un trozo que va y viene. `seconds` es lo que lleva;
+/// pide otro fotograma mientras se vea.
+pub fn progress_bar_busy(theme: &Theme, bounds: Rect, seconds: f32) -> [Panel; 2]
 ```
 
 ### Switch

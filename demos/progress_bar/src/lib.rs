@@ -1,30 +1,43 @@
-//! Demo de la barra de progreso: pulsa o arrastra para cambiar el valor.
+//! Demo de los indicadores de progreso: la barra, el aro y el giratorio se
+//! mueven sin parar, como cuando no se sabe cuánto falta.
 
-use dokka_progress_bar::{progress_bar, progress_bar_size};
-use dokka_scene::Rect;
+use dokka_progress_bar::{
+    progress_bar_busy, progress_bar_size, progress_circle_busy, progress_spinner,
+};
+use dokka_scene::{Rect, Size};
 use dokka_theme::Theme;
-use dokka_web_canvas::{Demo, Input, Response, centered, paint_backdrop, paint_panel, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, centered, paint_backdrop, paint_icon, paint_panel, run,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
-/// Margen para poder pulsar una barra tan fina.
-const REACH: f32 = 16.0;
+const CIRCLE_SIDE: f32 = 72.0;
+const SPINNER_SIDE: f32 = 40.0;
+
+/// Qué indicador se muestra.
+#[derive(Clone, Copy)]
+enum View {
+    Bar,
+    Circle,
+    Spinner,
+}
 
 struct ProgressDemo {
     theme: Theme,
-    fraction: f32,
-    dragging: bool,
+    view: View,
+    /// Segundos que lleva moviéndose.
+    seconds: f32,
 }
 
-impl ProgressDemo {
-    fn bounds(size: (f32, f32)) -> Rect {
-        centered(progress_bar_size(), size)
-    }
-
-    fn over(size: (f32, f32), x: f32, y: f32) -> bool {
-        let bar = Self::bounds(size);
-        x >= bar.x - REACH && x <= bar.x + bar.width + REACH && (y - bar.y).abs() <= REACH
-    }
+fn square(side: f32, size: (f32, f32)) -> Rect {
+    centered(
+        Size {
+            width: side,
+            height: side,
+        },
+        size,
+    )
 }
 
 impl Demo for ProgressDemo {
@@ -34,34 +47,42 @@ impl Demo for ProgressDemo {
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
-        for panel in progress_bar(&self.theme, Self::bounds(size), self.fraction) {
-            paint_panel(ctx, &panel)?;
+        match self.view {
+            View::Bar => {
+                let bar = centered(progress_bar_size(), size);
+                for panel in progress_bar_busy(&self.theme, bar, self.seconds) {
+                    paint_panel(ctx, &panel)?;
+                }
+            }
+            View::Circle => {
+                let ring = square(CIRCLE_SIDE, size);
+                paint_icon(ctx, &progress_circle_busy(&self.theme, ring, self.seconds))?;
+            }
+            View::Spinner => {
+                let area = square(SPINNER_SIDE, size);
+                paint_icon(ctx, &progress_spinner(&self.theme, area, self.seconds))?;
+            }
         }
         Ok(())
     }
 
-    fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
-        let bar = Self::bounds(size);
-        let value = |x: f32| ((x - bar.x) / bar.width).clamp(0.0, 1.0);
-        let (redraw, pointer) = match input {
-            Input::Down { x, y } if Self::over(size, x, y) => {
-                self.dragging = true;
-                self.fraction = value(x);
-                (true, true)
-            }
-            Input::Move { x, y } => {
-                if self.dragging {
-                    self.fraction = value(x);
-                }
-                (self.dragging, self.dragging || Self::over(size, x, y))
-            }
-            Input::Up { .. } | Input::Leave => {
-                self.dragging = false;
-                (false, false)
-            }
-            _ => (false, false),
+    fn input(&mut self, _input: Input, _size: (f32, f32)) -> Response {
+        Response::default()
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        self.seconds = (now_ms / 1000.0) as f32;
+        true
+    }
+
+    fn set_variant(&mut self, id: &str) -> bool {
+        self.view = match id {
+            "barra" => View::Bar,
+            "circular" => View::Circle,
+            "macos" => View::Spinner,
+            _ => return false,
         };
-        Response { redraw, pointer }
+        true
     }
 }
 
@@ -69,7 +90,7 @@ impl Demo for ProgressDemo {
 pub fn start() -> Result<(), JsValue> {
     run(ProgressDemo {
         theme: dokka_theme::light(),
-        fraction: 0.6,
-        dragging: false,
+        view: View::Bar,
+        seconds: 0.0,
     })
 }

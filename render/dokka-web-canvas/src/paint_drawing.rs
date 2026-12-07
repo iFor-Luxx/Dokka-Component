@@ -1,6 +1,9 @@
+use std::cell::RefCell;
+use std::sync::Arc;
+
 use dokka_scene::{Bitmap, DRAWING_SIDE, Drawing, Icon, IconImage, Rect, Shape};
 use wasm_bindgen::{Clamped, JsValue};
-use web_sys::{CanvasRenderingContext2d, ImageData};
+use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
 use crate::css_color::css_color;
 use crate::fonts::ICON_FAMILY;
@@ -123,7 +126,15 @@ pub fn paint_icon(ctx: &CanvasRenderingContext2d, icon: &Icon) -> Result<(), JsV
         Some(IconImage::Drawing(drawing)) => {
             return paint_drawing(ctx, drawing, icon.x, icon.y, icon.side);
         }
-        Some(IconImage::Pixels(bitmap)) => return paint_pixels(ctx, bitmap, icon),
+        Some(IconImage::Pixels(bitmap)) => {
+            return ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
+                &converted(bitmap)?,
+                f64::from(icon.x),
+                f64::from(icon.y),
+                f64::from(icon.side),
+                f64::from(icon.side),
+            );
+        }
         None => {}
     }
     let rect = Rect {
@@ -138,12 +149,38 @@ pub fn paint_icon(ctx: &CanvasRenderingContext2d, icon: &Icon) -> Result<(), JsV
     Ok(())
 }
 
-/// Pinta un mapa de píxeles BGRA (alfa premultiplicado) escalado al cuadrado del icono.
-fn paint_pixels(
-    ctx: &CanvasRenderingContext2d,
-    bitmap: &Bitmap,
-    icon: &Icon,
-) -> Result<(), JsValue> {
+/// Mapas que se guardan ya convertidos; al pasarse, se empieza de nuevo.
+const CACHE_LIMIT: usize = 64;
+
+thread_local! {
+    /// Guarda el `Arc`: mientras esté aquí, su dirección no la ocupa otro mapa.
+    static CONVERTED: RefCell<Vec<(Arc<Bitmap>, HtmlCanvasElement)>> =
+        const { RefCell::new(Vec::new()) };
+}
+
+/// El lienzo de un mapa de píxeles. Convertirlo cuesta: se hace una sola vez.
+fn converted(bitmap: &Arc<Bitmap>) -> Result<HtmlCanvasElement, JsValue> {
+    let known = CONVERTED.with_borrow(|cache| {
+        cache
+            .iter()
+            .find(|(other, _)| Arc::ptr_eq(other, bitmap))
+            .map(|(_, canvas)| canvas.clone())
+    });
+    if let Some(canvas) = known {
+        return Ok(canvas);
+    }
+    let canvas = convert(bitmap)?;
+    CONVERTED.with_borrow_mut(|cache| {
+        if cache.len() >= CACHE_LIMIT {
+            cache.clear();
+        }
+        cache.push((Arc::clone(bitmap), canvas.clone()));
+    });
+    Ok(canvas)
+}
+
+/// Pasa un mapa BGRA (alfa premultiplicado) a un lienzo.
+fn convert(bitmap: &Bitmap) -> Result<HtmlCanvasElement, JsValue> {
     let (canvas, scratch) = scratch_canvas(bitmap.width, bitmap.height)?;
     let mut rgba = Vec::with_capacity(bitmap.pixels.len());
     for bgra in bitmap.pixels.as_chunks::<4>().0 {
@@ -165,11 +202,5 @@ fn paint_pixels(
         bitmap.height,
     )?;
     scratch.put_image_data(&data, 0.0, 0.0)?;
-    ctx.draw_image_with_html_canvas_element_and_dw_and_dh(
-        &canvas,
-        f64::from(icon.x),
-        f64::from(icon.y),
-        f64::from(icon.side),
-        f64::from(icon.side),
-    )
+    Ok(canvas)
 }
