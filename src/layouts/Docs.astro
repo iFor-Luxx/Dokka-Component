@@ -34,17 +34,17 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
   </nav>
 
   <div class="mx-auto grid max-w-[1120px] gap-10 px-6 pt-28 lg:grid-cols-[170px_minmax(0,1fr)_160px]">
-    <aside class="sticky top-28 hidden h-[calc(100vh-7rem)] self-start lg:block">
+    <aside transition:persist="menu" class="sticky top-28 hidden h-[calc(100vh-7rem)] self-start lg:block">
       <ScrollArea client:load className="h-full">
       <nav aria-label="Documentación" data-nav class="flex flex-col gap-6 pb-28 pr-3 text-sm">
         {navegacion.map((g) => (
           <div class="flex flex-col gap-1">
-            <p class="px-3 text-muted-foreground">{g.grupo}</p>
+            <p class="px-3 pb-1 text-[10px] font-normal uppercase tracking-widest text-foreground/25">{g.grupo}</p>
             {g.enlaces.map((e) => (
               <a
                 href={e.href}
                 aria-current={ruta === e.href ? "true" : undefined}
-                class="border-l-2 border-transparent px-3 py-1.5 text-muted-foreground hover:text-foreground aria-[current=true]:border-foreground aria-[current=true]:font-medium aria-[current=true]:text-foreground"
+                class="relative px-3 py-1.5 text-muted-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full hover:text-foreground aria-[current=true]:font-medium aria-[current=true]:text-foreground aria-[current=true]:before:bg-foreground"
               >
                 {e.texto}
               </a>
@@ -80,15 +80,18 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
 </Layout>
 
 <script>
-  // Marca en la barra lateral la sección que se está viendo.
-  // Solo en la página principal (las páginas de componente se marcan por ruta).
-  const enlaces = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav] a[href^='/#']"))
+  // La barra lateral se conserva entre páginas (transition:persist), así que su marca de
+  // "dónde estoy" se actualiza aquí en cada página.
+  const enlaces = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav] a"))
   const idDe = (a: HTMLAnchorElement) => a.getAttribute("href")?.slice(2) ?? ""
-  const secciones = document.getElementById("resumen")
-    ? enlaces.map((a) => document.getElementById(idDe(a))).filter((s): s is HTMLElement => s !== null)
-    : []
-  // El orden del menú no tiene por qué ser el de la página: se ordenan por posición.
-  secciones.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+  const marcar = (activo: (a: HTMLAnchorElement) => boolean) => {
+    for (const a of enlaces()) a.setAttribute("aria-current", activo(a) ? "true" : "false")
+  }
+
+  let secciones: HTMLElement[] = []
+  // Sección elegida con un clic: se mantiene mientras siga a la vista y no se desplace a mano
+  // (la última sección es corta y, al llegar al final de la página, siempre ganaría).
+  let elegida: HTMLElement | null = null
 
   function actualizar() {
     if (secciones.length === 0) return
@@ -98,12 +101,54 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
       if (s.getBoundingClientRect().top <= 140) actual = s
     }
     if (alFinal) actual = secciones[secciones.length - 1]
-    for (const a of enlaces) {
-      a.setAttribute("aria-current", idDe(a) === actual.id ? "true" : "false")
+    if (elegida) {
+      const caja = elegida.getBoundingClientRect()
+      if (caja.top < window.innerHeight && caja.bottom > 0) actual = elegida
+      else elegida = null
     }
+    marcar((a) => idDe(a) === actual.id)
   }
 
+  // Los oyentes de la ventana se registran una sola vez.
+  for (const evento of ["wheel", "touchmove", "keydown"]) {
+    window.addEventListener(evento, () => { elegida = null }, { passive: true })
+  }
   window.addEventListener("scroll", actualizar, { passive: true })
   window.addEventListener("resize", actualizar)
-  actualizar()
+
+  document.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("[data-nav] a[href^='/#']")
+    if (!a || secciones.length === 0) return
+    elegida = document.getElementById(idDe(a))
+    setTimeout(actualizar, 50)
+  })
+
+  // Al mover la barra lateral entre páginas el navegador reinicia su desplazamiento: se guarda y se repone.
+  let desplazamientoMenu = 0
+  const visorMenu = () => document.querySelector<HTMLElement>("[data-nav]")?.closest<HTMLElement>("[data-slot=scroll-area-viewport]")
+  document.addEventListener("astro:before-swap", () => {
+    desplazamientoMenu = visorMenu()?.scrollTop ?? 0
+  })
+  document.addEventListener("astro:after-swap", () => {
+    const visor = visorMenu()
+    if (visor) visor.scrollTop = desplazamientoMenu
+  })
+
+  document.addEventListener("astro:page-load", () => {
+    const enInicio = document.getElementById("resumen") !== null
+    if (enInicio) {
+      secciones = enlaces()
+        .filter((a) => a.getAttribute("href")?.startsWith("/#"))
+        .map((a) => document.getElementById(idDe(a)))
+        .filter((s): s is HTMLElement => s !== null)
+      // El orden del menú no tiene por qué ser el de la página: se ordenan por posición.
+      secciones.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+      elegida = null
+      actualizar()
+    } else {
+      secciones = []
+      const ruta = location.pathname.replace(/\/$/, "")
+      marcar((a) => a.getAttribute("href") === ruta)
+    }
+  })
 </script>

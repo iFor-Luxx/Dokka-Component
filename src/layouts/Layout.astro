@@ -1,4 +1,6 @@
 ---
+import { ClientRouter } from "astro:transitions"
+
 import "@/styles/global.css"
 
 interface Props {
@@ -18,7 +20,12 @@ const { title, description = "Componentes en Rust con Leptos, listos para copiar
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
+    <ClientRouter />
     <script is:inline>
+      // Al navegar sin recargar, el documento nuevo conserva el tema que ya está puesto.
+      document.addEventListener("astro:before-swap", (e) => {
+        e.newDocument.documentElement.classList.toggle("dark", document.documentElement.classList.contains("dark"))
+      })
       const guardado = localStorage.getItem("tema")
       const oscuro = guardado
         ? guardado === "dark"
@@ -32,8 +39,11 @@ const { title, description = "Componentes en Rust con Leptos, listos para copiar
 </html>
 
 <script>
-  document.getElementById("tema")?.addEventListener("click", () => {
-    const oscuro = document.documentElement.classList.toggle("dark")
-    localStorage.setItem("tema", oscuro ? "dark" : "light")
+  // La página se navega sin recargar (ClientRouter): el botón se vuelve a enlazar en cada página.
+  document.addEventListener("astro:page-load", () => {
+    document.getElementById("tema")?.addEventListener("click", () => {
+      const oscuro = document.documentElement.classList.toggle("dark")
+      localStorage.setItem("tema", oscuro ? "dark" : "light")
+    })
   })
 </script>

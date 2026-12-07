@@ -69,11 +69,12 @@ fn schedule(stage: &Rc<Stage>) {
     }
 }
 
-fn send(stage: &Rc<Stage>, input: Input) {
+/// Entrega la entrada a la demo; devuelve `true` si la demo la usó (pidió repintar).
+fn send(stage: &Rc<Stage>, input: Input) -> bool {
     let size = stage.size.get();
     let response = match stage.demo.try_borrow_mut() {
         Ok(mut demo) => demo.input(input, size),
-        Err(_) => return,
+        Err(_) => return false,
     };
     let cursor = if response.pointer {
         "pointer"
@@ -84,6 +85,7 @@ fn send(stage: &Rc<Stage>, input: Input) {
     if response.redraw {
         schedule(stage);
     }
+    response.redraw
 }
 
 fn listen<E: FromWasmAbi + 'static>(
@@ -172,8 +174,9 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
     {
         let stage = Rc::clone(&stage);
         listen(target, "wheel", move |e: WheelEvent| {
-            e.prevent_default();
-            send(
+            // Solo se frena el desplazamiento de la página si la demo usó la rueda;
+            // si no, la página sigue bajando aunque el cursor esté sobre la demo.
+            let used = send(
                 &stage,
                 Input::Wheel {
                     x: e.offset_x() as f32,
@@ -181,6 +184,9 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
                     delta: e.delta_y() as f32,
                 },
             );
+            if used {
+                e.prevent_default();
+            }
         })?;
     }
     {
