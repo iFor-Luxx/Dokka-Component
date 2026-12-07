@@ -344,8 +344,23 @@ Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setti
 
 Abierta y gratuita, con licencia MIT (conservando el aviso de copyright). Publicada en GitHub, sin cuenta ni registro.
 
-Se añade igual a un proyecto nuevo que a uno en marcha (en un espacio de trabajo, con -p nombre-del-paquete).
+- **Proyectos nuevos o en marcha**: Se suma como una dependencia más, sin reorganizar ni modificar tu código.
+- **Escritorio o navegador**: Los componentes no dependen de un sistema operativo y también compilan a WebAssembly.
+- **Tu propio dibujo**: Píntalos con el renderizador que ya uses; tú decides también cómo responden al teclado y a los lectores de pantalla.
+- **Tus colores**: Cambia el tema sin tocar el código de ningún componente.
+- **Solo lo que necesitas**: Un interruptor suelto o los paneles completos: cada componente se añade por separado.
+- **Cambios a fondo**: Copia el código a tu proyecto para ajustar medidas, forma o comportamiento.
 
-Copiando el código: copia los archivos a src/<componente>/, renombra lib.rs a mod.rs, declara el módulo y añade las bases que importa.
+Cambiar colores:
 
-El teclado y los lectores de pantalla los gestiona la aplicación que dibuja los componentes.
+~~~rust
+use dokka_scene::{Color, Panel, Rect};
+use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+
+pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
+    let mut tema = dokka_theme::light();
+    tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
+    switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
+}
+~~~
+

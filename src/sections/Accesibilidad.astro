@@ -1,50 +1,43 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { repositorio } from "@/data/instalacion"
+import { adaptaciones, ejemploTema } from "@/data/sitio"
 
-const crates = "dokka-switch dokka-scene dokka-theme"
-const version = [
-  { id: "fijar", label: "Fijar una versión", cmd: `cargo add --git ${repositorio} --rev 7c08085 ${crates}` },
-  { id: "actualizar", label: "Actualizar", cmd: "cargo update -p dokka-switch" },
+// Color de la barra de cada punto, en el mismo orden que `adaptaciones`.
+const barras = [
+  "border-violet-300 dark:border-violet-400/50",
+  "border-sky-300 dark:border-sky-400/50",
+  "border-emerald-300 dark:border-emerald-400/50",
+  "border-orange-300 dark:border-orange-400/50",
+  "border-rose-300 dark:border-rose-400/50",
+  "border-amber-300 dark:border-amber-400/50",
 ]
+const tema = [{ id: "tema", label: "tema.rs", cmd: ejemploTema }]
 ---
 
 <section id="accesibilidad" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Accesibilidad</h2>
   <p class="text-muted-foreground">
-    La librería es abierta y gratuita. Está publicada en GitHub: no necesitas cuenta, permiso ni registro para usarla, ya empieces un proyecto o tengas uno en marcha.
+    Dokka Components UI está hecha para entrar en cualquier proyecto de Rust. No te pide una plataforma, una ventana ni una forma de organizar tu código: toma lo que necesites y adáptalo.
   </p>
 
-  <h3 class="mt-4 text-base font-semibold">En cualquier proyecto</h3>
-  <p class="text-muted-foreground">
-    Se añade igual a un proyecto nuevo que a uno en marcha: solo suma líneas de dependencias y no modifica tu código. En un espacio de trabajo con varios paquetes, usa <code>-p nombre-del-paquete</code>. Los comandos están en <a href="#instalacion" class="underline underline-offset-4">Instalación</a>.
-  </p>
+  <dl class="mt-2 grid gap-x-8 gap-y-7 sm:grid-cols-2">
+    {adaptaciones.map((item, i) => (
+      <div class={`border-l-2 pl-4 ${barras[i % barras.length]}`}>
+        <dt class="font-semibold">{item.nombre}</dt>
+        <dd class="mt-1 text-sm leading-6 text-muted-foreground">{item.descripcion}</dd>
+      </div>
+    ))}
+  </dl>
 
-  <h3 class="mt-4 text-base font-semibold">Copiando el código</h3>
+  <h3 class="mt-4 text-base font-semibold">Con tus colores</h3>
   <p class="text-muted-foreground">
-    Si prefieres tener el código dentro de tu proyecto para cambiarlo:
+    El tema es un valor que puedes modificar antes de pasárselo al componente. Así el interruptor se enciende en violeta:
   </p>
-  <ol class="flex list-decimal flex-col gap-2 pl-5 text-muted-foreground">
-    <li>Abre la página del componente y copia sus archivos en una carpeta, por ejemplo <code>src/switch/</code>.</li>
-    <li>Cambia el nombre de <code>lib.rs</code> a <code>mod.rs</code>.</li>
-    <li>Declara el módulo en tu programa con <code>mod switch;</code>.</li>
-    <li>Añade con <code>cargo add</code> las bases que importa el código.</li>
-  </ol>
-  <p class="text-muted-foreground">
-    En App Tile, además, hay que cambiar las rutas <code>crate::</code> por <code>super::</code>.
-  </p>
+  <InstallCommand client:load comandos={tema} language="rust" />
 
-  <h3 class="mt-4 text-base font-semibold">Versiones</h3>
+  <h3 class="mt-4 text-base font-semibold">Licencia</h3>
   <p class="text-muted-foreground">
-    Fija una revisión del repositorio si quieres que nada cambie sin que lo decidas.
-  </p>
-  <InstallCommand client:load comandos={version} />
-
-  <h3 class="mt-4 text-base font-semibold">Compartir y licencia</h3>
-  <p class="text-muted-foreground">
-    Para compartirla basta con pasar el enlace del <a href={repositorio} class="underline underline-offset-4">repositorio</a>. Tiene licencia MIT: puedes usarla, modificarla y redistribuirla, también en proyectos comerciales, conservando el aviso de copyright y de licencia.
-  </p>
-  <p class="text-muted-foreground">
-    El teclado y los lectores de pantalla los gestiona la aplicación que dibuja los componentes.
+    MIT: úsala, modifícala y redistribúyela, también en proyectos comerciales, conservando el aviso de licencia. El código está en el <a href={repositorio} class="underline underline-offset-4">repositorio</a>.
   </p>
 </section>

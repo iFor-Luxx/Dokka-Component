@@ -2,7 +2,7 @@
 
 export const creditos = [
   { texto: "Hecho por", nombre: "iFor-Luxx", href: "https://github.com/iFor-Luxx" },
-  { texto: "Código fuente en", nombre: "GitHub", href: "https://github.com/iFor-Luxx/Dokka-Component" },
+  { texto: "Código fuente en", nombre: "GitHub", href: "https://github.com/iFor-Luxx/Dokka-Component", github: true },
 ]
 
 // Demos que se muestran en la portada.
@@ -102,4 +102,23 @@ impl Ajustes {
             self.wifi = !self.wifi;
         }
     }
+}`
+
+// Lo que permite adaptar la librería a un proyecto.
+export const adaptaciones = [
+  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se suma como una dependencia más, sin reorganizar ni modificar tu código." },
+  { nombre: "Escritorio o navegador", descripcion: "Los componentes no dependen de un sistema operativo y también compilan a WebAssembly." },
+  { nombre: "Tu propio dibujo", descripcion: "Píntalos con el renderizador que ya uses; tú decides también cómo responden al teclado y a los lectores de pantalla." },
+  { nombre: "Tus colores", descripcion: "Cambia el tema sin tocar el código de ningún componente." },
+  { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: cada componente se añade por separado." },
+  { nombre: "Cambios a fondo", descripcion: "Copia el código a tu proyecto para ajustar medidas, forma o comportamiento." },
+]
+
+export const ejemploTema = `use dokka_scene::{Color, Panel, Rect};
+use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+
+pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
+    let mut tema = dokka_theme::light();
+    tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
+    switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
 }`

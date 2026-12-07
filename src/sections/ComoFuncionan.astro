@@ -2,7 +2,6 @@
 import { ArrowRightIcon } from "lucide-react"
 
 import { InstallCommand } from "@/components/blocks/InstallCommand"
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
 
@@ -57,14 +56,12 @@ const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
   </p>
 
   <h3 class="mt-4 text-base font-semibold">El núcleo</h3>
-  <div class="grid gap-4 sm:grid-cols-2">
+  <dl class="divide-y rounded-xl border">
     {nucleo.map((n) => (
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-mono">{n.nombre}</CardTitle>
-          <CardDescription>{n.descripcion}</CardDescription>
-        </CardHeader>
-      </Card>
+      <div class="grid gap-1 px-4 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
+        <dt class="font-mono text-sm font-medium leading-6">{n.nombre}</dt>
+        <dd class="text-sm leading-6 text-muted-foreground">{n.descripcion}</dd>
+      </div>
     ))}
-  </div>
+  </dl>
 </section>

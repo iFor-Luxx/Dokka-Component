@@ -11,7 +11,7 @@ use dokka_app_tile::app_tile;
 use dokka_scene::{Bitmap, Icon, IconImage, Text, TextAlign};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Demo, Input, Response, load_bitmap, paint_backdrop_dark, paint_icon, paint_text, run,
+    Demo, Input, Response, backdrop_color, load_bitmap, paint_backdrop, paint_icon, paint_text, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -55,7 +55,12 @@ impl TileDemo {
             content: content.to_owned(),
             size: 13.0,
             is_bold: false,
-            color: self.theme.launchpad.text,
+            // El texto claro del Launchpad solo se lee sobre el fondo oscuro.
+            color: if backdrop_color().red < 128 {
+                self.theme.launchpad.text
+            } else {
+                self.theme.tray.text
+            },
             align: TextAlign::Center,
         }
     }
@@ -63,7 +68,7 @@ impl TileDemo {
 
 impl Demo for TileDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        paint_backdrop_dark(ctx, size.0, size.1);
+        paint_backdrop(ctx, size.0, size.1);
         let pairs = self.pairs.borrow();
         let Some(Some((source, tile))) = pairs.get(self.current) else {
             return Ok(());

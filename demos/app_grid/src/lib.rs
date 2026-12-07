@@ -19,14 +19,14 @@ use dokka_app_grid::{
 use dokka_app_tile::app_tile;
 use dokka_icons::search_field_icon;
 use dokka_page_dots::{PageDotsProps, dot_at, dot_halo, page_dots};
-use dokka_scene::{Bitmap, Drawing, IconImage, Size};
+use dokka_scene::{Bitmap, Color, Drawing, IconImage, Size};
 use dokka_search_field::{
     SearchFieldProps, search_contains, search_cursor, search_label, search_magnifier, search_panel,
 };
 use dokka_theme::{Theme, launchpad as measures};
 use dokka_web_canvas::{
-    Demo, Input, Response, load_bitmap, paint_backdrop_dark, paint_cursor, paint_dot, paint_icon,
-    paint_panel, paint_text, paint_veil, run,
+    Demo, Input, Response, backdrop_color, load_bitmap, paint_backdrop, paint_cursor, paint_dot,
+    paint_icon, paint_panel, paint_text, paint_veil, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -69,6 +69,27 @@ const APPS: [(&str, &str); 31] = [
 /// Ancho de la pantalla virtual (una pantalla Full HD); el alto sale de la proporción del marco.
 /// Las medidas fijas (texto de 13 y 15, lupa de 20) solo caben bien en una pantalla de este tamaño.
 const SCREEN_WIDTH: f32 = 1920.0;
+/// Colores de la demo según el tema del sitio. En oscuro son los del Launchpad; en claro
+/// se sustituyen por tonos oscuros, porque su texto blanco no se leería sobre el fondo claro.
+fn demo_theme(dark: bool) -> Theme {
+    let mut theme = dokka_theme::light();
+    if dark {
+        return theme;
+    }
+    let ink = Color::rgba(30, 30, 32, 255);
+    let colors = &mut theme.launchpad;
+    colors.background = Color::rgba(0, 0, 0, 0);
+    colors.text = ink;
+    colors.highlight = Color::rgba(0, 0, 0, 20);
+    colors.search_background = Color::rgba(255, 255, 255, 200);
+    colors.search_border = Color::rgba(0, 0, 0, 40);
+    colors.search_text = Color::rgba(0, 0, 0, 170);
+    colors.search_placeholder = Color::rgba(0, 0, 0, 110);
+    colors.dot_active = ink;
+    colors.dot_inactive = Color::rgba(0, 0, 0, 70);
+    theme
+}
+
 /// Cada cuánto parpadea el cursor, en milisegundos.
 const BLINK_MS: f64 = 530.0;
 const SLIDE_MS: f64 = measures::PAGE_SLIDE_SECONDS as f64 * 1000.0;
@@ -91,6 +112,8 @@ enum Motion {
 }
 
 struct LaunchpadDemo {
+    /// Tema del sitio con el que se armaron `theme` y `magnifier`.
+    dark: bool,
     theme: Theme,
     magnifier: Arc<Drawing>,
     loaded: Loaded,
@@ -264,7 +287,13 @@ impl Demo for LaunchpadDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        paint_backdrop_dark(ctx, size.0, size.1);
+        let dark = backdrop_color().red < 128;
+        if dark != self.dark {
+            self.dark = dark;
+            self.theme = demo_theme(dark);
+            self.magnifier = Arc::new(search_field_icon(self.theme.launchpad.search_text));
+        }
+        paint_backdrop(ctx, size.0, size.1);
         let (scale, screen) = Self::view(size);
         ctx.scale(f64::from(scale), f64::from(scale))?;
 
@@ -444,8 +473,10 @@ pub fn start() -> Result<(), JsValue> {
             }
         })?;
     }
-    let theme = dokka_theme::light();
+    let dark = backdrop_color().red < 128;
+    let theme = demo_theme(dark);
     run(LaunchpadDemo {
+        dark,
         magnifier: Arc::new(search_field_icon(theme.launchpad.search_text)),
         theme,
         loaded,
