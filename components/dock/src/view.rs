@@ -1,8 +1,8 @@
+use crate::thumbnail::window_thumbnail;
 use dokka_model::DockPosition;
 use dokka_scene::{Panel, Rect, Scene};
 use dokka_theme::{Theme, dock as measures};
 use dokka_tooltip::{tooltip, tooltip_side};
-use dokka_window_thumbnail::window_thumbnail;
 
 use crate::dot::running_dot;
 use crate::icon::dock_icon;

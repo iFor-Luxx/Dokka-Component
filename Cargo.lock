@@ -720,6 +720,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-volume-hud"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-volume-hud",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-volume-panel"
 version = "0.0.2"
 dependencies = [
@@ -772,19 +785,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-window-thumbnail"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "dokka-window-thumbnail",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-dock"
 version = "0.0.2"
 dependencies = [
@@ -792,7 +792,6 @@ dependencies = [
  "dokka-scene",
  "dokka-theme",
  "dokka-tooltip",
- "dokka-window-thumbnail",
 ]
 
 [[package]]
@@ -1147,6 +1146,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-volume-hud"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-volume-panel"
 version = "0.0.2"
 dependencies = [
@@ -1223,14 +1230,6 @@ name = "dokka-window-controls"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-window-thumbnail"
-version = "0.0.2"
-dependencies = [
  "dokka-scene",
  "dokka-theme",
 ]

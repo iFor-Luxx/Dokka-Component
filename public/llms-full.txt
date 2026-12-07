@@ -3108,27 +3108,6 @@ pub fn dock_hit(layout: &DockLayout, x: f32, y: f32) -> Option<usize>
 pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
 ```
 
-### Window Thumbnail
-
-Miniatura de una ventana minimizada.
-
-Ventana minimizada: su miniatura y el sitio del icono pequeño de la app.
-
-- Módulo: `crate::components::window_thumbnail`
-- Página con demo: /catalogo/window_thumbnail
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_thumbnail/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window_thumbnail/src/lib.rs
-
-```bash
-dokka add window_thumbnail
-```
-
-```rust
-/// Miniatura de la ventana `window` en `slot`, y la zona de la insignia donde va
-/// el icono de su app. La insignia es proporcional al hueco y asoma un poco.
-pub fn window_thumbnail(window: u64, slot: Rect) -> (Thumbnail, Rect)
-```
-
 ## Barra superior
 
 La franja de arriba y lo que se despliega al pulsar sus iconos.
@@ -3546,7 +3525,7 @@ pub fn volume_slider_value(bounds: Rect, x: f32) -> f32
 /// Tamaño del panel para estas salidas (sin ninguna, el compacto de antes).
 pub fn volume_panel_size(output_count: usize) -> Size
 
-/// Un solo cristal oscuro Tahoe: título con porcentaje, barra fina con
+/// Un solo cristal Tahoe: título con porcentaje, barra fina con
 /// tirador entre dos altavoces, sección de salidas si hay, línea,
 /// silenciar con su interruptor, línea y ajustes.
 pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Overlay
@@ -3554,6 +3533,64 @@ pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props
 /// Los tiradores abiertos en lente (deslizador e interruptor), para pintarlos
 /// encima como cristal, cada uno con cuánto está abierto.
 pub fn volume_panel_lenses(theme: &Theme, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Vec<(Panel, f32)>
+```
+
+### Volume HUD
+
+Indicador que aparece al cambiar el volumen con el teclado, en estilo Golden Gate o clásico.
+
+Indicador de volumen: el cristal que sale al pulsar las teclas de volumen, en
+dos estilos (Golden Gate y el cuadrado clásico).
+
+No guarda estado, no lee el teclado ni se esconde solo: tu aplicación le da
+el nivel, decide cuándo mostrarlo y lo coloca con `volume_hud_bounds`.
+
+- Módulo: `crate::components::volume_hud`
+- Página con demo: /catalogo/volume_hud
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_hud/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/volume_hud/src/lib.rs
+
+```bash
+dokka add volume_hud
+```
+
+```rust
+/// Aspecto del indicador.
+pub enum HudStyle {
+    /// Nombre del altavoz y barra continua, bajo su icono de la barra de menús.
+    GoldenGate,
+    /// Cuadrado con el altavoz grande y 16 cuadritos, abajo en el centro.
+    Classic,
+}
+
+/// Datos del indicador.
+pub struct VolumeHudProps<'a> {
+    /// Aspecto.
+    pub style: HudStyle,
+    /// Volumen de 0 a 1.
+    pub level: f32,
+    /// Silenciado: la barra se vacía y el altavoz sale tachado.
+    pub muted: bool,
+    /// Nombre del altavoz; solo lo muestra el estilo Golden Gate.
+    pub device: &'a str,
+}
+
+/// Pasos entre silencio y el máximo: cada pulsación mueve uno.
+pub const VOLUME_HUD_STEPS: u8;
+
+/// Tamaño del indicador.
+pub fn volume_hud_size(style: HudStyle) -> Size
+
+/// Dónde va: centrado bajo `icon` (su icono en la barra de menús) si lo hay; si
+/// no, arriba a la derecha. El clásico va siempre abajo en el centro. `screen`
+/// es la zona libre bajo la barra.
+pub fn volume_hud_bounds(style: HudStyle, screen: Rect, icon: Option<Rect>) -> Rect
+
+/// El nivel tras una pulsación: un paso arriba o abajo.
+pub fn volume_hud_step(level: f32, up: bool) -> f32
+
+/// El indicador listo para pintar en `bounds`.
+pub fn volume_hud(theme: &Theme, bounds: Rect, props: &VolumeHudProps) -> Overlay
 ```
 
 ### Update Card

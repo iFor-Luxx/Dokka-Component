@@ -1,5 +1,5 @@
 [package]
-name = "dokka-demo-window-thumbnail"
+name = "dokka-demo-volume-hud"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -8,11 +8,11 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-dokka-icons.workspace = true
+dokka-liquid.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
-dokka-window-thumbnail = { path = "../../components/window_thumbnail" }
+dokka-volume-hud = { path = "../../components/volume_hud" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 

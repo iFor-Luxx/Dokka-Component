@@ -1,17 +1,23 @@
 //! Demo del panel de volumen: arrastra la barra, silencia o elige la salida.
 
+mod glass;
+
 use dokka_model::AudioOutput;
 use dokka_theme::Theme;
 use dokka_volume_panel::{
     Lens, Swell, VolumePanelHit, VolumePanelIcons, VolumePanelProps, volume_panel,
     volume_panel_hit, volume_panel_lenses, volume_panel_size, volume_slider_value,
 };
-use dokka_web_canvas::{Demo, Input, Response, centered, paint_lifted, paint_overlay, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, centered, paint_lifted, paint_wallpaper, run, site_is_dark,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
 struct VolumeDemo {
     theme: Theme,
+    /// Tema de la página con el que se armaron `theme` e `icons`.
+    dark: bool,
     icons: VolumePanelIcons,
     outputs: Vec<AudioOutput>,
     level: f32,
@@ -31,7 +37,12 @@ impl VolumeDemo {
 
 impl Demo for VolumeDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
+        if site_is_dark() != self.dark {
+            self.dark = site_is_dark();
+            self.theme = glass::theme(self.dark);
+            self.icons = VolumePanelIcons::new(&self.theme);
+        }
+        paint_wallpaper(ctx, size.0, size.1, self.dark)?;
         let props = VolumePanelProps {
             level: self.level,
             is_muted: self.muted,
@@ -46,7 +57,7 @@ impl Demo for VolumeDemo {
             &props,
             &self.outputs,
         );
-        paint_overlay(ctx, &overlay)?;
+        glass::paint(ctx, overlay)?;
         for (lens, lift) in
             volume_panel_lenses(&self.theme, self.bounds(size), &props, &self.outputs)
         {
@@ -130,7 +141,8 @@ impl Demo for VolumeDemo {
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    let theme = dokka_theme::light();
+    let dark = site_is_dark();
+    let theme = glass::theme(dark);
     let output = |name: &str, is_default: bool| AudioOutput {
         id: name.to_string(),
         name: name.to_string(),
@@ -139,6 +151,7 @@ pub fn start() -> Result<(), JsValue> {
     run(VolumeDemo {
         icons: VolumePanelIcons::new(&theme),
         theme,
+        dark,
         outputs: vec![
             output("Altavoces", true),
             output("Auriculares", false),

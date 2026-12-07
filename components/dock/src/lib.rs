@@ -12,6 +12,7 @@ mod icon;
 mod magnifier;
 mod props;
 mod separator;
+mod thumbnail;
 mod view;
 
 pub use home_line::{home_line, home_line_bounds, home_line_touch};

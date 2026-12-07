@@ -8,7 +8,6 @@ publish.workspace = true
 dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-window-thumbnail = { path = "../window_thumbnail" }
 dokka-tooltip = { path = "../tooltip" }
 
 [lints]

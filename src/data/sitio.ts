@@ -54,12 +54,12 @@ export const familias = [
   {
     nombre: "Dock",
     descripcion: "La barra de apps y las piezas que la forman.",
-    slugs: ["dock", "window_thumbnail"],
+    slugs: ["dock"],
   },
   {
     nombre: "Barra superior",
     descripcion: "La franja de arriba y lo que se despliega al pulsar sus iconos.",
-    slugs: ["menubar", "battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "update_card", "background_panel", "control_center_panel", "calendar_panel"],
+    slugs: ["menubar", "battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "volume_hud", "update_card", "background_panel", "control_center_panel", "calendar_panel"],
   },
   {
     nombre: "Apps y búsqueda",

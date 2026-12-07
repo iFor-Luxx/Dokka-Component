@@ -1,5 +1,5 @@
 use dokka_model::AudioOutput;
-use dokka_scene::{Divider, Overlay, Panel, PieceOwners, Rect, Size};
+use dokka_scene::{Color, Divider, Overlay, Panel, PieceOwners, Rect, Size};
 use dokka_theme::{Theme, volume as measures};
 
 use super::layout::{
@@ -19,7 +19,7 @@ pub fn volume_panel_size(output_count: usize) -> Size {
     }
 }
 
-/// Un solo cristal oscuro Tahoe: título con porcentaje, barra fina con
+/// Un solo cristal Tahoe: título con porcentaje, barra fina con
 /// tirador entre dos altavoces, sección de salidas si hay, línea,
 /// silenciar con su interruptor, línea y ajustes.
 pub fn volume_panel(
@@ -133,7 +133,11 @@ fn glass(theme: &Theme, bounds: Rect) -> Panel {
         bounds,
         corner_radius: capped(bounds, measures::PANEL_RADIUS),
         border_width: measures::PANEL_BORDER_WIDTH,
-        tint: theme.tray.panel,
+        // Liquid Glass: la mitad del tinte, para que se vea lo de detrás.
+        tint: Color {
+            alpha: theme.tray.panel.alpha / 2,
+            ..theme.tray.panel
+        },
         border: theme.tray.panel_border,
     }
 }

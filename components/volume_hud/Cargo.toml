@@ -1,5 +1,5 @@
 [package]
-name = "dokka-window-thumbnail"
+name = "dokka-volume-hud"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
