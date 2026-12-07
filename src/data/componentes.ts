@@ -38,6 +38,7 @@ export const componentes: Componente[] = [
   { slug: "volume_panel", nombre: "Volume Panel", descripcion: "Volumen, silencio y salida de audio.", disponible: true, demo: demo("volume_panel"), props: [] },
   { slug: "update_card", nombre: "Update Card", descripcion: "Tarjeta de actualización disponible.", disponible: true, demo: demo("update_card"), estilos: [{ id: "estable", nombre: "Estable" }, { id: "prueba", nombre: "Prueba" }], props: [] },
   { slug: "background_panel", nombre: "Background Panel", descripcion: "Apps en segundo plano.", disponible: true, demo: demo("background_panel"), props: [] },
+  { slug: "app_tile", nombre: "App Tile", descripcion: "Baldosa uniforme de app: el icono sobre un cuadrado con sus colores.", disponible: true, demo: demo("app_tile"), estilos: [{ id: "silueta", nombre: "Silueta" }, { id: "cuadrado", nombre: "Cuadrado" }], props: [] },
   { slug: "app_grid", nombre: "App Grid", descripcion: "Cuadrícula de apps del Launchpad.", disponible: true, demo: demo("app_grid"), props: [] },
   { slug: "calendar_panel", nombre: "Calendar Panel", descripcion: "Calendario mensual.", disponible: true, demo: demo("calendar_panel"), props: [] },
   { slug: "control_center_panel", nombre: "Control Center Panel", descripcion: "Centro de control.", disponible: true, demo: demo("control_center_panel"), props: [] },

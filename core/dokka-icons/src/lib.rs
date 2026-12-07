@@ -1,6 +1,5 @@
 //! Iconos de Dokka: los de color son propios; los de interfaz salen de Lucide.
 
-mod app_tile;
 mod battery;
 mod battery_devices;
 mod battery_strokes;
@@ -14,17 +13,10 @@ mod menubar_tray;
 mod network_language;
 mod search;
 mod shapes;
-mod tile_color;
-mod tile_frame;
-mod tile_paint;
-mod tile_pixels;
-mod tile_square;
 mod trash;
 pub mod update_tray;
 pub mod update_window;
 mod volume;
-
-pub use app_tile::app_tile;
 
 pub use battery::{BatteryBarColors, BatteryRingColors, battery_bar_icon, battery_ring};
 pub use battery_devices::{

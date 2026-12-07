@@ -18,6 +18,21 @@ pub fn paint_glass(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), 
 
 /// Solo el desenfoque del fondo, sin tinte (lo usan las tejas, que pintan el suyo).
 pub(crate) fn blur_backdrop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
+    blur_behind(ctx, panel, true)
+}
+
+/// Velo sobre un fondo oscuro: el fondo se desenfoca y lleva el tinte del panel, sin la
+/// base blanca del acrílico (el texto claro del Launchpad se leería mal sobre ella).
+pub fn paint_veil(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
+    blur_behind(ctx, panel, false)?;
+    paint_panel(ctx, panel)
+}
+
+fn blur_behind(
+    ctx: &CanvasRenderingContext2d,
+    panel: &Panel,
+    luminosity_base: bool,
+) -> Result<(), JsValue> {
     let Some(canvas) = ctx.canvas() else {
         return Ok(());
     };
@@ -45,8 +60,10 @@ pub(crate) fn blur_backdrop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Re
     // los paneles (los tintes del tema están pensados para un escritorio claro).
     ctx.reset_transform()?;
     ctx.set_filter("none");
-    ctx.set_fill_style_str("rgba(255, 255, 255, 0.6)");
-    ctx.fill_rect(sx, sy, sw, sh);
+    if luminosity_base {
+        ctx.set_fill_style_str("rgba(255, 255, 255, 0.6)");
+        ctx.fill_rect(sx, sy, sw, sh);
+    }
     ctx.restore();
     Ok(())
 }

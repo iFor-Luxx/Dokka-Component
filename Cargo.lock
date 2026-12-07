@@ -23,6 +23,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-app-tile"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-background-panel"
 version = "0.0.2"
 dependencies = [
@@ -78,6 +86,22 @@ name = "dokka-demo-app-grid"
 version = "0.0.2"
 dependencies = [
  "dokka-app-grid",
+ "dokka-app-tile",
+ "dokka-icons",
+ "dokka-page-dots",
+ "dokka-scene",
+ "dokka-search-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-app-tile"
+version = "0.0.2"
+dependencies = [
+ "dokka-app-tile",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",

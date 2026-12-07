@@ -12,6 +12,10 @@ dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-app-grid = { path = "../../components/app_grid" }
+dokka-icons.workspace = true
+dokka-app-tile = { path = "../../components/app_tile" }
+dokka-page-dots = { path = "../../components/page_dots" }
+dokka-search-field = { path = "../../components/search_field" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 
