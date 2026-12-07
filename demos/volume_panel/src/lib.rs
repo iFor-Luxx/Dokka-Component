@@ -3,10 +3,10 @@
 use dokka_model::AudioOutput;
 use dokka_theme::Theme;
 use dokka_volume_panel::{
-    VolumePanelHit, VolumePanelIcons, VolumePanelProps, volume_panel, volume_panel_hit,
-    volume_panel_size, volume_slider_value,
+    Lens, Swell, VolumePanelHit, VolumePanelIcons, VolumePanelProps, volume_panel,
+    volume_panel_hit, volume_panel_lenses, volume_panel_size, volume_slider_value,
 };
-use dokka_web_canvas::{Demo, Input, Response, centered, paint_overlay, run};
+use dokka_web_canvas::{Demo, Input, Response, centered, paint_lifted, paint_overlay, run};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -18,6 +18,9 @@ struct VolumeDemo {
     muted: bool,
     hovered: Option<VolumePanelHit>,
     dragging: bool,
+    swell: Swell,
+    mute_switch: Lens,
+    last_frame: Option<f64>,
 }
 
 impl VolumeDemo {
@@ -33,6 +36,8 @@ impl Demo for VolumeDemo {
             level: self.level,
             is_muted: self.muted,
             hovered: self.hovered,
+            swell: self.swell,
+            mute_switch: self.mute_switch,
         };
         let overlay = volume_panel(
             &self.theme,
@@ -41,7 +46,22 @@ impl Demo for VolumeDemo {
             &props,
             &self.outputs,
         );
-        paint_overlay(ctx, &overlay)
+        paint_overlay(ctx, &overlay)?;
+        for (lens, lift) in
+            volume_panel_lenses(&self.theme, self.bounds(size), &props, &self.outputs)
+        {
+            paint_lifted(ctx, &lens, lift)?;
+        }
+        Ok(())
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32);
+        self.last_frame = Some(now_ms);
+        let moved = self.mute_switch.tick(seconds);
+        self.swell.tick(seconds) || moved
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
@@ -52,9 +72,11 @@ impl Demo for VolumeDemo {
                     Some(VolumePanelHit::Slider(value)) => {
                         self.level = value;
                         self.muted = false;
+                        self.mute_switch.set(false);
                         self.dragging = true;
+                        self.swell.press();
                     }
-                    Some(VolumePanelHit::Mute) => self.muted = !self.muted,
+                    Some(VolumePanelHit::Mute) => self.mute_switch.press(),
                     Some(VolumePanelHit::Output(index)) => {
                         for (i, output) in self.outputs.iter_mut().enumerate() {
                             output.is_default = i == index;
@@ -85,10 +107,17 @@ impl Demo for VolumeDemo {
             }
             Input::Up { .. } => {
                 self.dragging = false;
-                Response::default()
+                self.swell.release();
+                self.muted = self.mute_switch.release();
+                Response {
+                    redraw: true,
+                    pointer: false,
+                }
             }
             Input::Leave => {
                 self.dragging = false;
+                self.swell.release();
+                self.muted = self.mute_switch.release();
                 Response {
                     redraw: self.hovered.take().is_some(),
                     pointer: false,
@@ -119,5 +148,8 @@ pub fn start() -> Result<(), JsValue> {
         muted: false,
         hovered: None,
         dragging: false,
+        swell: Swell::default(),
+        mute_switch: Lens::at(false),
+        last_frame: None,
     })
 }

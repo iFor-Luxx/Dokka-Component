@@ -1,12 +1,15 @@
-//! Demo del deslizador: dos barras sobre el cristal ahumado de la barra superior.
-//! La de abajo lleva la marca del valor de fábrica (`neutral`).
+//! Demo del deslizador: dos barras en una tarjeta. La de abajo lleva la marca
+//! del valor de fábrica (`neutral`). Mantén pulsado o arrastra el tirador.
 
 use dokka_scene::{Panel, Rect};
 use dokka_slider::{
-    SliderColors, SliderProps, slider_hit, slider_panels, slider_track_bounds, slider_value_at,
+    SliderColors, SliderProps, Swell, slider_hit, slider_liquid, slider_track_bounds,
+    slider_value_at,
 };
 use dokka_theme::Theme;
-use dokka_web_canvas::{Demo, Input, Response, paint_glass, paint_panel, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, glass_card, paint_glass, paint_lifted, paint_panel, run,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -20,6 +23,8 @@ struct SliderDemo {
     values: [f32; 2],
     neutral: [Option<f32>; 2],
     dragging: Option<usize>,
+    swells: [Swell; 2],
+    last_frame: Option<f64>,
 }
 
 impl SliderDemo {
@@ -50,17 +55,15 @@ impl SliderDemo {
 impl Demo for SliderDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
-        let colors = SliderColors::glass(&self.theme);
-        paint_glass(
-            ctx,
-            &Panel {
-                bounds: Self::panel(size),
-                corner_radius: 20.0,
-                border_width: 1.0,
-                tint: self.theme.tray.panel,
-                border: self.theme.tray.panel_border,
-            },
-        )?;
+        let colors = SliderColors::card(&self.theme);
+        let card = Panel {
+            bounds: Self::panel(size),
+            corner_radius: 20.0,
+            border_width: 1.0,
+            tint: self.theme.tray.panel,
+            border: self.theme.tray.panel_border,
+        };
+        paint_glass(ctx, &glass_card(&self.theme, card))?;
         for index in 0..2 {
             let track = slider_track_bounds(Self::area(size, index));
             let props = SliderProps {
@@ -68,8 +71,15 @@ impl Demo for SliderDemo {
                 neutral: self.neutral[index],
                 active: true,
             };
-            for panel in slider_panels(track, &props, &colors) {
+            let swell = self.swells[index];
+            let [bar, fill, tick, knob] = slider_liquid(track, &props, &colors, &swell);
+            for panel in [bar, fill, tick] {
                 paint_panel(ctx, &panel)?;
+            }
+            if swell.lift() > 0.0 {
+                paint_lifted(ctx, &knob, swell.lift())?;
+            } else {
+                paint_panel(ctx, &knob)?;
             }
         }
         Ok(())
@@ -80,6 +90,7 @@ impl Demo for SliderDemo {
             Input::Down { x, y } => {
                 if let Some((index, value)) = self.hit(size, x, y) {
                     self.dragging = Some(index);
+                    self.swells[index].press();
                     self.values[index] = value;
                     return Response {
                         redraw: true,
@@ -103,11 +114,27 @@ impl Demo for SliderDemo {
                 }
             }
             Input::Up { .. } | Input::Leave => {
-                self.dragging = None;
-                Response::default()
+                let was_dragging = self.dragging.take().is_some();
+                for swell in &mut self.swells {
+                    swell.release();
+                }
+                Response {
+                    redraw: was_dragging,
+                    pointer: false,
+                }
             }
             _ => Response::default(),
         }
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32);
+        self.last_frame = Some(now_ms);
+        let [first, second] = &mut self.swells;
+        let moved = first.tick(seconds);
+        second.tick(seconds) || moved
     }
 }
 
@@ -118,5 +145,7 @@ pub fn start() -> Result<(), JsValue> {
         values: [0.6, 0.5],
         neutral: [None, Some(0.5)],
         dragging: None,
+        swells: [Swell::default(); 2],
+        last_frame: None,
     })
 }

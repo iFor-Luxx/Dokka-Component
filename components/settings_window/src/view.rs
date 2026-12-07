@@ -131,6 +131,7 @@ fn content<'a>(theme: &'a Theme, window: Rect, props: &SettingsWindowProps<'_>) 
         icons: Vec::new(),
         texts: Vec::new(),
         hits: Vec::new(),
+        swells: props.swells,
     };
     match props.page {
         SettingsPage::General => pages::general(&mut builder, props),
@@ -437,6 +438,7 @@ mod tests {
             hovered: None,
             can_back: false,
             can_forward: false,
+            swells: Default::default(),
         };
         let window = settings_window(&theme, 0.0, 0.0, &props);
         let about = SettingsControl::Open(SettingsPage::About);

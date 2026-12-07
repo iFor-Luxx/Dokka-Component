@@ -1,7 +1,7 @@
 //! Textos de cada estado.
 
+use crate::footer::FooterProps;
 use dokka_button::ButtonStyle;
-use dokka_window_footer::FooterProps;
 
 use crate::{UpdateState, UpdateWindowProps};
 

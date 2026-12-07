@@ -1,39 +1,77 @@
 use std::sync::Arc;
 
+use dokka_liquid::Bud;
 use dokka_scene::Bitmap;
 
-/// Un resultado: nombre e icono de app ya resuelto, si lo hay.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SearchPanelItem {
-    pub name: String,
-    pub image: Option<Arc<Bitmap>>,
+/// Qué clase de cosa es un resultado.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SearchCategory {
+    #[default]
+    Apps,
+    Files,
+    People,
+    Actions,
 }
 
-impl SearchPanelItem {
-    /// Resultado con nombre e icono opcional.
-    pub fn new(name: impl Into<String>, image: Option<Arc<Bitmap>>) -> Self {
-        Self {
-            name: name.into(),
-            image,
+impl SearchCategory {
+    /// Todas, en el orden en que se muestran.
+    pub const ALL: [Self; 4] = [Self::Apps, Self::Files, Self::People, Self::Actions];
+
+    /// Nombre que se ve en las etiquetas.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Apps => "Apps",
+            Self::Files => "Archivos",
+            Self::People => "Personas",
+            Self::Actions => "Acciones",
         }
     }
 }
 
-/// Lo que necesita el panel, sin saber qué es cada app.
-#[derive(Debug, Clone, PartialEq)]
-pub struct SearchPanelProps {
-    /// Lo escrito en la casilla grande.
-    pub query: String,
-    /// Resultados ya filtrados en su orden; se muestran los 7 primeros.
-    pub results: Vec<SearchPanelItem>,
-    /// Fila resaltada con flechas u hover, si es visible.
-    pub highlighted: Option<usize>,
-    /// Fase del parpadeo del cursor; solo se pinta si es `true`.
-    pub cursor_visible: bool,
+/// Un resultado.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SearchPanelItem {
+    pub name: String,
+    /// Línea pequeña bajo el nombre; vacía si no hay.
+    pub detail: String,
+    pub category: SearchCategory,
+    /// Icono ya resuelto; sin él se dibuja el de su categoría.
+    pub image: Option<Arc<Bitmap>>,
 }
 
-/// Fila bajo el punto, sin significado.
+/// Lo que necesita el buscador.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SearchPanelProps {
+    /// Lo escrito.
+    pub query: String,
+    /// Resultados ya filtrados en su orden; se muestran los 6 primeros.
+    pub results: Vec<SearchPanelItem>,
+    /// Fila resaltada con flechas o cursor.
+    pub highlighted: Option<usize>,
+    /// Categoría elegida como filtro.
+    pub category: Option<SearchCategory>,
+    /// Acceso o etiqueta bajo el cursor (o con el foco del teclado).
+    pub hovered: Option<SearchCategory>,
+    /// Los accesos redondos: brotan de la barra cuando se queda vacía.
+    pub buttons: Bud,
+    /// Alto actual de la tarjeta mientras crece o se encoge; 0 usa el definitivo.
+    /// Para encoger, deja los resultados anteriores hasta que termine.
+    pub height: f32,
+    /// Fase del parpadeo del cursor; solo se pinta si es `true`.
+    pub cursor_visible: bool,
+    /// Ancho de `query` con el tamaño del campo, medido por tu renderizador.
+    pub query_width: f32,
+    /// Ancho de lo que devuelve `search_panel_completion`, medido igual.
+    pub completion_width: f32,
+}
+
+/// Lo que hay bajo un punto.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchHit {
+    /// La barra de escribir.
+    Field,
+    /// Un acceso redondo o una etiqueta.
+    Category(SearchCategory),
+    /// Una fila de resultados.
     Result(usize),
 }

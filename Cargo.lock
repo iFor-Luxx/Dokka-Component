@@ -110,6 +110,7 @@ name = "dokka-control-center-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-liquid",
  "dokka-model",
  "dokka-scene",
  "dokka-slider",
@@ -454,18 +455,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-option-card"
-version = "0.0.2"
-dependencies = [
- "dokka-option-card",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-page-dots"
 version = "0.0.2"
 dependencies = [
@@ -527,19 +516,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-release-notes"
-version = "0.0.2"
-dependencies = [
- "dokka-model",
- "dokka-release-notes",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-reorder-list"
 version = "0.0.2"
 dependencies = [
@@ -569,6 +545,7 @@ dependencies = [
 name = "dokka-demo-search-panel"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-search-panel",
  "dokka-theme",
@@ -622,9 +599,11 @@ name = "dokka-demo-settings-window"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-liquid",
  "dokka-model",
  "dokka-scene",
  "dokka-settings-window",
+ "dokka-slider",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -635,7 +614,6 @@ dependencies = [
 name = "dokka-demo-setup-wizard"
 version = "0.0.2"
 dependencies = [
- "dokka-option-card",
  "dokka-scene",
  "dokka-setup-wizard",
  "dokka-theme",
@@ -740,7 +718,6 @@ dependencies = [
  "dokka-theme",
  "dokka-update-window",
  "dokka-web-canvas",
- "dokka-window-footer",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -779,18 +756,6 @@ dependencies = [
  "dokka-theme",
  "dokka-web-canvas",
  "dokka-window-controls",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-window-footer"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "dokka-window-footer",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -937,15 +902,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-option-card"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-switch",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-page-dots"
 version = "0.0.2"
 dependencies = [
@@ -988,15 +944,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-release-notes"
-version = "0.0.2"
-dependencies = [
- "dokka-model",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-reorder-list"
 version = "0.0.2"
 dependencies = [
@@ -1024,6 +971,7 @@ name = "dokka-search-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-liquid",
  "dokka-scene",
  "dokka-search-field",
  "dokka-theme",
@@ -1089,9 +1037,9 @@ dependencies = [
  "dokka-button",
  "dokka-checkbox",
  "dokka-logo-slot",
- "dokka-option-card",
  "dokka-progress-bar",
  "dokka-scene",
+ "dokka-switch",
  "dokka-theme",
  "dokka-title-block",
 ]
@@ -1100,6 +1048,7 @@ dependencies = [
 name = "dokka-slider"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1116,6 +1065,7 @@ dependencies = [
 name = "dokka-switch"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1171,11 +1121,9 @@ dependencies = [
  "dokka-icons",
  "dokka-model",
  "dokka-progress-bar",
- "dokka-release-notes",
  "dokka-scene",
  "dokka-tag",
  "dokka-theme",
- "dokka-window-footer",
 ]
 
 [[package]]
@@ -1195,6 +1143,7 @@ dependencies = [
  "dokka-model",
  "dokka-scene",
  "dokka-slider",
+ "dokka-switch",
  "dokka-theme",
 ]
 
@@ -1202,6 +1151,7 @@ dependencies = [
 name = "dokka-web-canvas"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
  "js-sys",
@@ -1245,15 +1195,6 @@ name = "dokka-window-controls"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-window-footer"
-version = "0.0.2"
-dependencies = [
- "dokka-button",
  "dokka-scene",
  "dokka-theme",
 ]

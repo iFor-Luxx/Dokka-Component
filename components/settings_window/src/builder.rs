@@ -7,7 +7,7 @@ use dokka_segmented_control::{
 use dokka_settings_group::{
     SettingsGroupProps, group_dividers, group_labels, group_panel, row_bounds_for,
 };
-use dokka_slider::{SliderColors, SliderProps, slider_panels, slider_track_bounds};
+use dokka_slider::{SliderColors, SliderProps, Swell, slider_liquid, slider_track_bounds};
 use dokka_switch::{SwitchProps, switch_panels, switch_touch};
 use dokka_theme::{Theme, settings as measures};
 
@@ -30,6 +30,7 @@ pub(crate) struct Builder<'a> {
     pub(crate) icons: Vec<Icon>,
     pub(crate) texts: Vec<Text>,
     pub(crate) hits: Vec<(Rect, SettingsControl)>,
+    pub(crate) swells: [Swell; 2],
 }
 
 impl Builder<'_> {
@@ -173,15 +174,10 @@ impl Builder<'_> {
         };
         let track = slider_track_bounds(area);
         let settings = self.theme.settings;
-        let colors = SliderColors {
-            track: settings.slider_track,
-            fill: settings.slider_fill,
-            muted: settings.slider_muted,
-            tick: settings.slider_tick,
-            knob: settings.switch_knob,
-            knob_border: settings.card_border,
-        };
-        self.panels.extend(slider_panels(track, props, &colors));
+        let colors = SliderColors::card(self.theme);
+        let swell = self.swells[usize::from(control == SettingsControl::Strength)];
+        self.panels
+            .extend(slider_liquid(track, props, &colors, &swell));
         let middle = track.y
             + track.height
             + measures::SLIDER_CAPTION_GAP

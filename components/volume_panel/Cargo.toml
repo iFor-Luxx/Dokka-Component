@@ -10,6 +10,7 @@ dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-slider = { path = "../slider" }
+dokka-switch = { path = "../switch" }
 
 [lints]
 workspace = true

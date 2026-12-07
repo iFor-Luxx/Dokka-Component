@@ -1,4 +1,4 @@
-use dokka_option_card::OptionRow;
+use crate::OptionRow;
 
 /// Pantalla del asistente.
 #[derive(Debug, Clone, Copy, Default)]

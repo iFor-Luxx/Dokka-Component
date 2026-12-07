@@ -1,12 +1,33 @@
+//! Pie de la ventana: un aviso a la izquierda y hasta dos botones a la derecha.
+
 use dokka_button::{ButtonProps, ButtonSize, ButtonStyle, button, button_hit};
 use dokka_scene::{Panel, Rect, Text, TextAlign};
 use dokka_theme::{Theme, updates as measures};
 
-use crate::{FooterControl, FooterProps};
+/// Botón del pie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FooterControl {
+    /// El de la derecha.
+    Primary,
+    /// El que está a su izquierda.
+    Secondary,
+}
 
-/// Alto del pie, medido desde el borde inferior de la ventana.
-pub fn window_footer_height() -> f32 {
-    measures::FOOTER_HEIGHT
+/// Lo que necesita el pie.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct FooterProps<'a> {
+    /// Aviso pequeño; vacío si no hay.
+    pub hint: &'a str,
+    /// Texto del botón principal; `None` si no hay.
+    pub primary: Option<&'a str>,
+    /// Texto del botón secundario; `None` si no hay.
+    pub secondary: Option<&'a str>,
+    /// Tono del botón principal.
+    pub primary_style: ButtonStyle,
+    /// Botón con el cursor encima.
+    pub hovered: Option<FooterControl>,
+    /// Botón que se está pulsando.
+    pub pressed: Option<FooterControl>,
 }
 
 fn button_bounds(window: Rect, control: FooterControl) -> Rect {
@@ -43,7 +64,7 @@ pub fn window_footer_hit(
 }
 
 /// Fondos y textos del pie.
-pub fn window_footer(
+pub(crate) fn window_footer(
     theme: &Theme,
     window: Rect,
     props: &FooterProps<'_>,

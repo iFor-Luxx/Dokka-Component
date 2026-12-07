@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
+dokka-liquid.workspace = true
 dokka-search-panel = { path = "../../components/search_panel" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }

@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
+use crate::footer::{FooterProps, window_footer};
+use crate::notes::release_notes;
 use dokka_app_mark::app_mark;
 use dokka_progress_bar::progress_bar;
-use dokka_release_notes::release_notes;
 use dokka_scene::{Icon, IconImage, Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
 use dokka_tag::{tag, tag_size};
 use dokka_theme::{Theme, updates as measures};
-use dokka_window_footer::{FooterProps, window_footer};
 
 use crate::texts::{TEST_WARNING, footer};
 use crate::{UpdateState, UpdateWindowProps};

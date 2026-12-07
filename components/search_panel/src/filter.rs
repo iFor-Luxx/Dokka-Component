@@ -33,7 +33,7 @@ pub fn filter_search_order(names: &[String], query: &str) -> Vec<usize> {
 }
 
 /// Minúsculas sin tildes para comparar sin importar cómo se escribió.
-fn normalized(text: &str) -> String {
+pub(crate) fn normalized(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .map(|letter| match letter {

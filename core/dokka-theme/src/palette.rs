@@ -126,13 +126,13 @@ pub(crate) const SETTINGS_DIVIDER: Color = Color::rgba(0, 0, 0, 28);
 /// Pista apagada del interruptor Tahoe.
 pub(crate) const SETTINGS_SWITCH_OFF: Color = Color::rgba(0, 0, 0, 40);
 /// Pista encendida del interruptor Tahoe: azul de selección.
-pub(crate) const SETTINGS_SWITCH_ON: Color = Color::rgba(10, 100, 215, 255);
+pub(crate) const SETTINGS_SWITCH_ON: Color = Color::rgba(0, 122, 255, 255);
 /// Tirador blanco del interruptor.
 pub(crate) const SETTINGS_SWITCH_KNOB: Color = Color::rgba(255, 255, 255, 255);
 /// Barra de fondo del deslizador de Preferencias.
 pub(crate) const SETTINGS_SLIDER_TRACK: Color = Color::rgba(0, 0, 0, 30);
 /// Relleno del deslizador cuando responde.
-pub(crate) const SETTINGS_SLIDER_FILL: Color = Color::rgba(10, 100, 215, 255);
+pub(crate) const SETTINGS_SLIDER_FILL: Color = Color::rgba(0, 122, 255, 255);
 /// Relleno del deslizador cuando está atenuado.
 pub(crate) const SETTINGS_SLIDER_MUTED: Color = Color::rgba(0, 0, 0, 30);
 /// Marca del valor de fábrica en el deslizador: se ve sobre la pista y el relleno.

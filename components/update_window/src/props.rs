@@ -1,5 +1,5 @@
+use crate::footer::FooterControl;
 use dokka_model::NoteLine;
-use dokka_window_footer::FooterControl;
 
 /// Qué está pasando con la actualización.
 #[derive(Debug, Clone, Copy, Default)]

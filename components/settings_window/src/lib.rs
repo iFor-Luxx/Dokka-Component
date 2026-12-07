@@ -11,5 +11,7 @@ mod props;
 mod system_pages;
 mod view;
 
+pub use dokka_slider::Swell;
+pub use dokka_switch::{Lens, switch_animate};
 pub use props::{SettingsControl, SettingsPage, SettingsValues, SettingsWindowProps, StorageItem};
 pub use view::{SettingsWindow, settings_window, settings_window_size};

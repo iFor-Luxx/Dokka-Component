@@ -26,3 +26,14 @@ pub fn paint_text(ctx: &CanvasRenderingContext2d, text: &Text) -> Result<(), JsV
     ctx.set_fill_style_str(&css_color(text.color));
     ctx.fill_text(&text.content, f64::from(text.x), f64::from(text.center_y))
 }
+
+/// Ancho que ocupará un texto, para colocar algo justo detrás.
+pub fn text_width(
+    ctx: &CanvasRenderingContext2d,
+    content: &str,
+    size: f32,
+    is_bold: bool,
+) -> Result<f32, JsValue> {
+    set_font(ctx, size, is_bold);
+    Ok(ctx.measure_text(content)?.width() as f32)
+}

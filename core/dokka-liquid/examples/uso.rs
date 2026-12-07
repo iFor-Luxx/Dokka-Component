@@ -1,7 +1,8 @@
 //! El motor líquido en una pieza cualquiera: tu app guarda un `Liquid` por pieza,
-//! le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
+//! le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar. Con
+//! `fuse`, dos piezas que se acercan se funden como un fluido.
 
-use dokka_liquid::Liquid;
+use dokka_liquid::{Liquid, fluid_blend, fuse};
 use dokka_scene::{Color, Panel, Rect};
 
 struct Piece {
@@ -59,4 +60,27 @@ fn main() {
     let (held, _) = piece.frame(0.1, panel);
     println!("pulsada: {:?}", held.bounds);
     println!("clic: {}", piece.pointer_up(130.0, 44.0));
+
+    // Otra pieza a 12 de distancia: al arrastrar la primera hacia ella, se unen.
+    let neighbor = Panel {
+        bounds: Rect { x: 192.0, ..rest },
+        ..panel
+    };
+    piece.pointer_down(100.0, 44.0);
+    piece.pointer_move(160.0, 44.0, true);
+    let _ = piece.frame(0.1, panel);
+    let moved = Panel {
+        bounds: piece.liquid.flex(rest),
+        ..panel
+    };
+    // `reach` menor que el hueco en reposo y `blend` según lo que se ha movido.
+    let blend = fluid_blend(&[piece.liquid], 16.0);
+    for group in fuse(&[moved, neighbor], 11.5, blend) {
+        // Cada contorno es una lista de puntos: píntalo como un solo trazado.
+        println!(
+            "fundidas {:?}: {} contorno",
+            group.members,
+            group.outlines.len()
+        );
+    }
 }

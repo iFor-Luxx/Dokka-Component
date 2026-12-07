@@ -55,7 +55,10 @@ pub use network_language::{
     language_check_icon, network_ethernet_icon, network_offline_icon, network_other_icon,
     network_wifi_icon, tray_chevron_icon, tray_settings_icon,
 };
-pub use search::{search_bar_icon, search_field_icon};
+pub use search::{
+    search_actions_icon, search_apps_icon, search_bar_icon, search_field_icon, search_files_icon,
+    search_people_icon,
+};
 pub use trash::trash_icon;
 pub use update_tray::{update_badge_icon, update_tray_icon};
 pub use update_window::{app_mark, status_error, status_ok, traffic_close_dot, traffic_dot};

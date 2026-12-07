@@ -1,4 +1,4 @@
-use dokka_scene::Panel;
+use dokka_scene::{Panel, Rect};
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
@@ -28,6 +28,11 @@ pub(crate) fn blur_drop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result
     blur_behind(ctx, panel, DROP_BLUR, false)
 }
 
+/// Como `blur_drop`, dentro del recorte que ya esté puesto y que abarca `area`.
+pub(crate) fn blur_clipped_drop(ctx: &CanvasRenderingContext2d, area: Rect) -> Result<(), JsValue> {
+    blur_area(ctx, area, DROP_BLUR, false)
+}
+
 /// Velo sobre un fondo oscuro: el fondo se desenfoca y lleva el tinte del panel, sin la
 /// base blanca del acrílico (el texto claro del Launchpad se leería mal sobre ella).
 pub fn paint_veil(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
@@ -41,12 +46,26 @@ fn blur_behind(
     blur: f64,
     luminosity_base: bool,
 ) -> Result<(), JsValue> {
+    ctx.save();
+    trace_rounded_rect(ctx, panel.bounds, panel.corner_radius)?;
+    ctx.clip();
+    let blurred = blur_area(ctx, panel.bounds, blur, luminosity_base);
+    ctx.restore();
+    blurred
+}
+
+/// Desenfoca lo ya pintado en `b`, dentro del recorte actual.
+fn blur_area(
+    ctx: &CanvasRenderingContext2d,
+    b: Rect,
+    blur: f64,
+    luminosity_base: bool,
+) -> Result<(), JsValue> {
     let Some(canvas) = ctx.canvas() else {
         return Ok(());
     };
     let canvas: HtmlCanvasElement = canvas.unchecked_into();
     let scale = device_scale(ctx);
-    let b = panel.bounds;
     if b.width <= 0.0 || b.height <= 0.0 {
         return Ok(());
     }
@@ -56,8 +75,6 @@ fn blur_behind(
     let (sw, sh) = (f64::from(b.width) * scale, f64::from(b.height) * scale);
 
     ctx.save();
-    trace_rounded_rect(ctx, b, panel.corner_radius)?;
-    ctx.clip();
     ctx.set_filter(&format!("blur({}px)", blur * scale));
     // Se dibuja sin la transformación: el origen y el destino van en píxeles de dispositivo.
     ctx.reset_transform()?;

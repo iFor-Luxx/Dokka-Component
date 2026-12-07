@@ -1,12 +1,15 @@
 //! Demo del asistente de instalación: se recorre pulsando, como en la realidad.
 
-use dokka_option_card::OptionRow;
 use dokka_scene::{Color, Panel, Rect};
+use dokka_setup_wizard::OptionRow;
 use dokka_setup_wizard::{
-    SetupControl, SetupScreen, SetupWizardProps, setup_wizard, setup_wizard_hit, setup_wizard_size,
+    Lens, SetupControl, SetupScreen, SetupWizardProps, setup_wizard, setup_wizard_hit,
+    setup_wizard_size, setup_wizard_switch, switch_animate,
 };
 use dokka_theme::Theme;
-use dokka_web_canvas::{Demo, Input, Response, paint_backdrop, paint_panel, paint_scene, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, paint_backdrop, paint_lifted, paint_panel, paint_scene, run,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -28,7 +31,8 @@ enum Screen {
 struct SetupDemo {
     theme: Theme,
     screen: Screen,
-    on: [bool; 2],
+    switches: [Lens; 2],
+    last_frame: Option<f64>,
     remove_settings: bool,
     hovered: Option<SetupControl>,
     pressed: Option<SetupControl>,
@@ -48,7 +52,7 @@ impl SetupDemo {
 
     fn rows(&self) -> [OptionRow<'static>; 2] {
         let [first, second] = LABELS;
-        let [a, b] = self.on;
+        let [a, b] = self.switches.map(|lens| lens.is_on());
         [
             OptionRow {
                 label: first,
@@ -92,6 +96,18 @@ impl SetupDemo {
         setup_wizard_hit(left, top, &self.props(&self.rows()), x / k, y / k)
     }
 
+    /// Suelta el interruptor pulsado: cambia de lado.
+    fn release_switches(&mut self) -> bool {
+        let mut released = false;
+        for lens in &mut self.switches {
+            if lens.is_pressed() {
+                lens.release();
+                released = true;
+            }
+        }
+        released
+    }
+
     fn go(&mut self, screen: Screen) {
         self.screen = screen;
         self.started = None;
@@ -105,11 +121,6 @@ impl SetupDemo {
             (Screen::Welcome, SetupControl::Link) => self.go(Screen::Options),
             (Screen::Options, SetupControl::Primary | SetupControl::Round) => {
                 self.go(Screen::Welcome);
-            }
-            (Screen::Options, SetupControl::Option(index)) => {
-                if let Some(value) = self.on.get_mut(index) {
-                    *value = !*value;
-                }
             }
             (Screen::Done, SetupControl::Primary) => self.go(Screen::Welcome),
             (Screen::Error, SetupControl::Primary) => self.go(Screen::Installing),
@@ -153,10 +164,22 @@ impl Demo for SetupDemo {
             },
         )?;
         let rows = self.rows();
-        let painted = paint_scene(
-            ctx,
-            &setup_wizard(&self.theme, left, top, &self.props(&rows)),
-        );
+        let mut scene = setup_wizard(&self.theme, left, top, &self.props(&rows));
+        let mut lenses = Vec::new();
+        if self.screen == Screen::Options {
+            for (index, lens) in self.switches.iter().enumerate() {
+                let touch = setup_wizard_switch(left, top, index);
+                if let Some(knob) = switch_animate(&self.theme, &mut scene.flat_panels, touch, lens)
+                {
+                    lenses.push((knob, lens.lift()));
+                }
+            }
+        }
+        let painted = paint_scene(ctx, &scene).and_then(|()| {
+            lenses
+                .iter()
+                .try_for_each(|(knob, lift)| paint_lifted(ctx, knob, *lift))
+        });
         ctx.restore();
         painted
     }
@@ -166,8 +189,16 @@ impl Demo for SetupDemo {
         let mut changed = false;
         match input {
             Input::Move { x, y } => self.hovered = self.under(size, x, y),
-            Input::Down { x, y } => self.pressed = self.under(size, x, y),
+            Input::Down { x, y } => {
+                self.pressed = self.under(size, x, y);
+                if let Some(SetupControl::Option(index)) = self.pressed
+                    && let Some(lens) = self.switches.get_mut(index)
+                {
+                    lens.press();
+                }
+            }
             Input::Up { x, y } => {
+                changed |= self.release_switches();
                 if let Some(control) = self.pressed.take()
                     && self.under(size, x, y) == Some(control)
                 {
@@ -175,7 +206,10 @@ impl Demo for SetupDemo {
                     changed = true;
                 }
             }
-            Input::Leave => (self.hovered, self.pressed) = (None, None),
+            Input::Leave => {
+                changed |= self.release_switches();
+                (self.hovered, self.pressed) = (None, None);
+            }
             _ => {}
         }
         Response {
@@ -185,8 +219,14 @@ impl Demo for SetupDemo {
     }
 
     fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32);
+        self.last_frame = Some(now_ms);
         if self.screen != Screen::Installing {
-            return false;
+            let [first, second] = &mut self.switches;
+            let moved = first.tick(seconds);
+            return second.tick(seconds) || moved;
         }
         let start = *self.started.get_or_insert(now_ms);
         self.fraction = ((now_ms - start) / INSTALL_MS).min(1.0) as f32;
@@ -216,7 +256,8 @@ pub fn start() -> Result<(), JsValue> {
     run(SetupDemo {
         theme: dokka_theme::light(),
         screen: Screen::Welcome,
-        on: [true, false],
+        switches: [Lens::at(true), Lens::at(false)],
+        last_frame: None,
         remove_settings: false,
         hovered: None,
         pressed: None,

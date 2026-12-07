@@ -11,6 +11,11 @@ const HOVER_SCALE: f32 = 1.04;
 const HELD_SCALE: f32 = 1.2;
 /// Cuánto se alarga hacia donde se tira, por cada unidad apartada.
 const STRETCH: f32 = 0.55;
+/// Para `flex`: lado para el que está pensado el crecimiento (las piezas más
+/// anchas crecen en proporción menos) y cuánto más se dejan llevar, para que
+/// alcancen a sus vecinas.
+const FLEX_SIDE: f32 = 34.0;
+const FLEX_PULL: f32 = 1.6;
 /// Paso máximo del cálculo, para que el resorte no se descontrole.
 const STEP_SECONDS: f32 = 1.0 / 240.0;
 /// Tinte del cristal en reposo y lo que gana con toda la luz.
@@ -150,6 +155,26 @@ impl Liquid {
         }
     }
 
+    /// Como `bounds`, para piezas juntas en una rejilla: crecen menos cuanto más
+    /// anchas y se dejan arrastrar más, hasta tocar a la de al lado (`fuse`).
+    pub fn flex(&self, rest: Rect) -> Rect {
+        let full = self.bounds(rest);
+        let amount = (FLEX_SIDE / rest.width).clamp(0.2, 0.6);
+        let width = rest.width + (full.width - rest.width) * amount;
+        let height = rest.height + (full.height - rest.height) * amount;
+        Rect {
+            x: rest.x + (rest.width - width) / 2.0 + self.x.value * FLEX_PULL,
+            y: rest.y + (rest.height - height) / 2.0 + self.y.value * FLEX_PULL,
+            width,
+            height,
+        }
+    }
+
+    /// Cuánto se ha apartado de su sitio.
+    pub fn pulled(&self) -> f32 {
+        self.x.value.hypot(self.y.value)
+    }
+
     /// Mueve y deforma el panel de la pieza.
     pub fn apply(&self, rest: Rect, panel: &mut Panel) {
         let bounds = self.bounds(rest);
@@ -255,6 +280,22 @@ mod tests {
         assert!(crossed, "debe pasarse de largo antes de parar");
         assert_eq!(liquid.bounds(REST), REST);
         assert!(!liquid.tick(1.0 / 60.0));
+    }
+
+    #[test]
+    fn wide_pieces_flex_less_than_round_ones() {
+        let mut liquid = Liquid::default();
+        liquid.press(0.0, 0.0);
+        run(&mut liquid, 2.0);
+        let grown = |side: f32| {
+            let rest = Rect {
+                width: side,
+                height: 66.0,
+                ..REST
+            };
+            liquid.flex(rest).width / side
+        };
+        assert!(grown(66.0) > grown(144.0) && grown(144.0) > 1.0);
     }
 
     #[test]

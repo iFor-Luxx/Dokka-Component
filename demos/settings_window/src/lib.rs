@@ -1,14 +1,16 @@
 //! Demo de la ventana de ajustes: navegación, buscador, interruptores,
 //! deslizadores, lista ordenable y casillas, todo en memoria.
 
+use dokka_liquid::lens_panel;
 use dokka_model::{DOCK_ICON_SCALE_RANGE, DOCK_MAGNIFICATION_RANGE, DockPosition};
 use dokka_scene::Rect;
 use dokka_settings_window::{
-    SettingsControl, SettingsPage, SettingsValues, SettingsWindow, SettingsWindowProps,
-    StorageItem, settings_window, settings_window_size,
+    Lens, SettingsControl, SettingsPage, SettingsValues, SettingsWindow, SettingsWindowProps,
+    StorageItem, Swell, settings_window, settings_window_size, switch_animate,
 };
-use dokka_theme::Theme;
-use dokka_web_canvas::{Demo, Input, Response, paint_backdrop, paint_scene, run};
+use dokka_slider::{slider_knob_bounds, slider_track_bounds, slider_value_at};
+use dokka_theme::{Theme, settings};
+use dokka_web_canvas::{Demo, Input, Response, paint_backdrop, paint_lifted, paint_scene, run};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -28,6 +30,10 @@ struct SettingsDemo {
     scroll: f32,
     hovered: Option<SettingsControl>,
     sliding: Option<SettingsControl>,
+    swells: [Swell; 2],
+    /// Interruptores en movimiento.
+    switches: Vec<(SettingsControl, Lens)>,
+    last_frame: Option<f64>,
 }
 
 impl SettingsDemo {
@@ -52,12 +58,86 @@ impl SettingsDemo {
                 hovered: self.hovered,
                 can_back: !self.back.is_empty(),
                 can_forward: !self.forward.is_empty(),
+                swells: self.swells,
             },
         )
     }
 
+    /// Los tiradores abiertos en lente, encima de la ventana.
+    fn paint_lenses(
+        &self,
+        ctx: &CanvasRenderingContext2d,
+        window: &SettingsWindow,
+    ) -> Result<(), JsValue> {
+        let controls = [SettingsControl::IconScale, SettingsControl::Strength];
+        let values = [
+            (self.values.dock.icon_scale, DOCK_ICON_SCALE_RANGE),
+            (
+                self.values.dock.magnification_strength,
+                DOCK_MAGNIFICATION_RANGE,
+            ),
+        ];
+        for ((control, (value, (low, high))), swell) in
+            controls.into_iter().zip(values).zip(self.swells)
+        {
+            if swell.lift() > 0.0
+                && let Some(area) = window.bounds_of(control)
+            {
+                let track = slider_track_bounds(area);
+                let rest = slider_knob_bounds(track, (value - low) / (high - low));
+                let knob = self.theme.settings.switch_knob;
+                let grown = (settings::SLIDER_LENS_WIDTH, settings::SLIDER_LENS_HEIGHT);
+                let lens = lens_panel(rest, grown, swell.lift(), knob, knob);
+                paint_lifted(ctx, &lens, swell.lift())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Cómo está el interruptor de `control`, si es uno.
+    fn is_on(&self, control: SettingsControl) -> Option<bool> {
+        let values = &self.values;
+        Some(match control {
+            SettingsControl::Magnification => values.dock.magnification,
+            SettingsControl::AutoHide => values.dock.auto_hide,
+            SettingsControl::AnimateLaunch => values.dock.animate_launch,
+            SettingsControl::Indicators => values.dock.show_indicators,
+            SettingsControl::Previews => values.dock.previews,
+            SettingsControl::MenubarSwitch(index) => values.menubar.get(index)?.1,
+            SettingsControl::AutoTime => values.auto_time,
+            SettingsControl::Hour24 => values.hour_24,
+            SettingsControl::AutoZone => values.auto_zone,
+            SettingsControl::AutoUpdate => values.auto_update,
+            SettingsControl::TestVersions => values.test_versions,
+            _ => return None,
+        })
+    }
+
+    fn press_switch(&mut self, control: SettingsControl, on: bool) {
+        self.switches.retain(|(known, _)| *known != control);
+        let mut lens = Lens::at(on);
+        lens.press();
+        self.switches.push((control, lens));
+    }
+
+    fn release_switches(&mut self, window: &SettingsWindow) -> bool {
+        let changed: Vec<_> = self
+            .switches
+            .iter_mut()
+            .filter(|(_, lens)| lens.is_pressed())
+            .map(|(control, lens)| (*control, lens.release()))
+            .collect();
+        for &(control, on) in &changed {
+            if self.is_on(control) != Some(on) {
+                self.click(control, 0.0, 0.0, window);
+            }
+        }
+        !changed.is_empty()
+    }
+
     fn show(&mut self, page: SettingsPage) {
         self.page = page;
+        self.switches.clear();
         self.scroll = 0.0;
         self.hovered = None;
         self.values.zone_open = false;
@@ -73,7 +153,7 @@ impl SettingsDemo {
 
     /// Mueve el deslizador que se arrastra según la posición del cursor.
     fn slide(&mut self, area: Rect, x: f32) {
-        let fraction = ((x - area.x) / area.width).clamp(0.0, 1.0);
+        let fraction = slider_value_at(slider_track_bounds(area), x);
         let within = |(low, high): (f32, f32)| low + (high - low) * fraction;
         match self.sliding {
             Some(SettingsControl::IconScale) => {
@@ -106,6 +186,7 @@ impl SettingsDemo {
             SettingsControl::Search => self.searching = true,
             SettingsControl::IconScale | SettingsControl::Strength => {
                 self.sliding = Some(control);
+                self.swells[usize::from(control == SettingsControl::Strength)].press();
                 if let Some(area) = window.bounds_of(control) {
                     self.slide(area, x);
                 }
@@ -216,13 +297,45 @@ impl Demo for SettingsDemo {
         Some((settings_window_size().height + MARGIN * 2.0) * Self::scale(width))
     }
 
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32);
+        self.last_frame = Some(now_ms);
+        let [first, second] = &mut self.swells;
+        let moved = first.tick(seconds);
+        let mut moving = second.tick(seconds) || moved;
+        self.switches.retain_mut(|(_, lens)| {
+            let moved = lens.tick(seconds);
+            moving |= moved;
+            moved || lens.is_pressed()
+        });
+        moving
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let k = f64::from(Self::scale(size.0));
         let window = self.window(size);
         ctx.save();
         ctx.scale(k, k)?;
-        let painted = paint_scene(ctx, &window.scene);
+        let mut scene = window.scene.clone();
+        let lenses: Vec<_> = self
+            .switches
+            .iter()
+            .filter_map(|(control, lens)| {
+                let touch = window.bounds_of(*control)?;
+                let knob = switch_animate(&self.theme, &mut scene.flat_panels, touch, lens)?;
+                Some((knob, lens.lift()))
+            })
+            .collect();
+        let painted = paint_scene(ctx, &scene)
+            .and_then(|()| self.paint_lenses(ctx, &window))
+            .and_then(|()| {
+                lenses
+                    .iter()
+                    .try_for_each(|(knob, lift)| paint_lifted(ctx, knob, *lift))
+            });
         ctx.restore();
         painted
     }
@@ -251,12 +364,17 @@ impl Demo for SettingsDemo {
                 let (x, y) = (x / k, y / k);
                 self.searching = false;
                 if let Some(control) = window.hit(x, y) {
-                    self.click(control, x, y, &window);
+                    match self.is_on(control) {
+                        Some(on) => self.press_switch(control, on),
+                        None => self.click(control, x, y, &window),
+                    }
                 }
                 redraw = true;
             }
             Input::Up { .. } | Input::Leave => {
                 redraw = self.sliding.take().is_some() || self.values.drag.is_some();
+                self.swells.iter_mut().for_each(Swell::release);
+                redraw |= self.release_switches(&window);
                 self.drop_row(&window);
                 if matches!(input, Input::Leave) {
                     self.hovered = None;
@@ -377,5 +495,8 @@ pub fn start() -> Result<(), JsValue> {
         scroll: 0.0,
         hovered: None,
         sliding: None,
+        swells: Default::default(),
+        switches: Vec::new(),
+        last_frame: None,
     })
 }

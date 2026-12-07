@@ -205,6 +205,8 @@ pub fn start() -> Result<(), JsValue> {
         motion: ControlMotionRects::default(),
         lifted: None,
         ghost: None,
+        volume_swell: Default::default(),
+        brightness_swell: Default::default(),
     };
     run(GalleryDemo {
         icons: ControlCenterIcons::new(&theme),

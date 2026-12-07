@@ -1,4 +1,5 @@
 use dokka_model::DockPreferences;
+use dokka_slider::Swell;
 use dokka_window_controls::TrafficButton;
 
 /// Página que se muestra.
@@ -162,6 +163,8 @@ pub struct SettingsWindowProps<'a> {
     pub can_back: bool,
     /// Hay una página siguiente.
     pub can_forward: bool,
+    /// Lentes de los tiradores: tamaño de los iconos y ampliación.
+    pub swells: [Swell; 2],
 }
 
 /// Control que se puede pulsar.

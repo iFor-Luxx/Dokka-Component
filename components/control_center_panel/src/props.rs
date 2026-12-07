@@ -6,6 +6,7 @@ use dokka_model::{
     ControlCells, ControlItem, HiddenControls, NetworkState, NowPlayingInfo, VolumeState,
 };
 use dokka_scene::{Bitmap, Rect};
+use dokka_slider::Swell;
 
 /// Estado que pinta el panel: red, volumen, reproducción en curso, carátula,
 /// brillo y qué controles están ocultos.
@@ -29,6 +30,10 @@ pub struct ControlCenterProps {
     pub lifted: Option<(ControlItem, f32)>,
     /// Pieza agarrada que deja su hueco punteado; `None` sin arrastre.
     pub ghost: Option<ControlItem>,
+    /// Lente del tirador de Sonido.
+    pub volume_swell: Swell,
+    /// Lente del tirador de Pantalla.
+    pub brightness_swell: Swell,
 }
 
 /// Posición animada de cada pieza en coordenadas locales del panel

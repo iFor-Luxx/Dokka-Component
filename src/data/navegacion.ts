@@ -3,6 +3,8 @@ import { pantallas } from "@/data/sitio"
 
 const enlace = (c: (typeof componentes)[number]) => ({ href: `/catalogo/${c.slug}`, texto: c.nombre, nuevo: c.nuevo })
 
+const porNombre = [...componentes].sort((a, b) => a.nombre.localeCompare(b.nombre))
+
 // La barra lateral se genera sola: cada componente nuevo aparece aquí.
 export const navegacion = [
   {
@@ -18,10 +20,10 @@ export const navegacion = [
   },
   {
     grupo: "Pantallas",
-    enlaces: pantallas.flatMap((s) => componentes.filter((c) => c.slug === s).map(enlace)),
+    enlaces: porNombre.filter((c) => pantallas.includes(c.slug)).map(enlace),
   },
   {
     grupo: "Componentes",
-    enlaces: componentes.filter((c) => !pantallas.includes(c.slug)).map(enlace),
+    enlaces: porNombre.filter((c) => !pantallas.includes(c.slug)).map(enlace),
   },
 ]

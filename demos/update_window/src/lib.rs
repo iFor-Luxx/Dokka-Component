@@ -3,11 +3,11 @@
 
 use dokka_model::NoteLine;
 use dokka_theme::Theme;
+use dokka_update_window::{FooterControl, window_footer_hit};
 use dokka_update_window::{
     UpdateState, UpdateWindowProps, update_window, update_window_footer, update_window_size,
 };
 use dokka_web_canvas::{Demo, Input, Response, paint_backdrop, paint_scene, run};
-use dokka_window_footer::{FooterControl, window_footer_hit};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 

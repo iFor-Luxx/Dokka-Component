@@ -9,7 +9,7 @@
 
 use dokka_model::AudioOutput;
 use dokka_scene::Rect;
-use dokka_theme::{tray_glass as glass, volume as measures};
+use dokka_theme::{settings, tray_glass as glass, volume as measures};
 
 /// Fila del título con el porcentaje, arriba a la izquierda y a la derecha.
 pub(crate) fn title_row(bounds: Rect) -> Rect {
@@ -129,6 +129,16 @@ pub(crate) fn mute_row(bounds: Rect, outputs: &[AudioOutput]) -> Rect {
         y: top,
         width: bounds.width - glass::ROW_MARGIN * 2.0,
         height: measures::ROW_HEIGHT,
+    }
+}
+
+/// Interruptor a la derecha de la fila de silencio, a la altura del chevrón.
+pub(crate) fn mute_switch(row: Rect) -> Rect {
+    Rect {
+        x: row.x + row.width - glass::ROW_INSET - settings::SWITCH_WIDTH,
+        y: row.y + (row.height - settings::SWITCH_HEIGHT) / 2.0,
+        width: settings::SWITCH_WIDTH,
+        height: settings::SWITCH_HEIGHT,
     }
 }
 

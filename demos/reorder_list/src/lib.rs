@@ -1,13 +1,14 @@
 //! Demo de la lista ordenable: se arrastra una fila o se pulsa su interruptor.
 
 use dokka_reorder_list::{
-    ReorderDrag, ReorderHit, ReorderRow, reorder_list, reorder_list_height, reorder_list_hit,
-    reorder_list_target,
+    Lens, ReorderDrag, ReorderHit, ReorderRow, reorder_list, reorder_list_height, reorder_list_hit,
+    reorder_list_target, switch_animate, switch_touch,
 };
 use dokka_scene::{Panel, Rect};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_divider, paint_icon, paint_panel, paint_text, run,
+    Demo, Input, Response, paint_backdrop, paint_divider, paint_icon, paint_lifted, paint_panel,
+    paint_text, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -42,7 +43,11 @@ fn stage(
 
 struct ReorderDemo {
     theme: Theme,
-    rows: Vec<(&'static str, bool)>,
+    /// Cada fila con su interruptor.
+    rows: Vec<(&'static str, Lens)>,
+    /// Fila cuyo interruptor se está pulsando.
+    switching: Option<usize>,
+    last_frame: Option<f64>,
     drag: Option<ReorderDrag>,
     hovered: bool,
 }
@@ -56,6 +61,15 @@ impl ReorderDemo {
             y: (size.1 - height) / 2.0,
             width,
             height,
+        }
+    }
+
+    /// Suelta el interruptor pulsado: cambia de lado.
+    fn release(&mut self) {
+        if let Some(index) = self.switching.take()
+            && let Some((_, lens)) = self.rows.get_mut(index)
+        {
+            lens.release();
         }
     }
 
@@ -78,9 +92,12 @@ impl Demo for ReorderDemo {
         let rows: Vec<ReorderRow<'_>> = self
             .rows
             .iter()
-            .map(|(label, on)| ReorderRow { label, on: *on })
+            .map(|(label, lens)| ReorderRow {
+                label,
+                on: lens.is_on(),
+            })
             .collect();
-        let parts = reorder_list(
+        let mut parts = reorder_list(
             &self.theme,
             bounds.x,
             bounds.y,
@@ -88,6 +105,21 @@ impl Demo for ReorderDemo {
             &rows,
             self.drag,
         );
+        // Al arrastrar una fila los interruptores están quietos.
+        let mut lenses = Vec::new();
+        if self.drag.is_none() {
+            for (index, (_, lens)) in self.rows.iter().enumerate() {
+                let row = Rect {
+                    y: bounds.y + reorder_list_height(index),
+                    height: reorder_list_height(1),
+                    ..bounds
+                };
+                let touch = switch_touch(row);
+                if let Some(knob) = switch_animate(&self.theme, &mut parts.panels, touch, lens) {
+                    lenses.push((knob, lens.lift()));
+                }
+            }
+        }
         for panel in &parts.panels {
             paint_panel(ctx, panel)?;
         }
@@ -100,7 +132,22 @@ impl Demo for ReorderDemo {
         for text in &parts.texts {
             paint_text(ctx, text)?;
         }
+        for (knob, lift) in lenses {
+            paint_lifted(ctx, &knob, lift)?;
+        }
         Ok(())
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32);
+        self.last_frame = Some(now_ms);
+        let mut moving = false;
+        for (_, lens) in &mut self.rows {
+            moving |= lens.tick(seconds);
+        }
+        moving
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
@@ -125,20 +172,23 @@ impl Demo for ReorderDemo {
                     redraw = true;
                 }
                 Some(ReorderHit::Switch(index)) => {
-                    if let Some((_, on)) = self.rows.get_mut(index) {
-                        *on = !*on;
+                    if let Some((_, lens)) = self.rows.get_mut(index) {
+                        lens.press();
+                        self.switching = Some(index);
                         redraw = true;
                     }
                 }
                 None => {}
             },
             Input::Up { .. } => {
-                redraw = self.drag.is_some();
+                redraw = self.drag.is_some() || self.switching.is_some();
+                self.release();
                 self.drop_row(bounds.y);
             }
             Input::Leave => {
                 self.hovered = false;
-                redraw = self.drag.is_some();
+                redraw = self.drag.is_some() || self.switching.is_some();
+                self.release();
                 self.drop_row(bounds.y);
             }
             _ => {}
@@ -155,13 +205,15 @@ pub fn start() -> Result<(), JsValue> {
     run(ReorderDemo {
         theme: dokka_theme::light(),
         rows: vec![
-            ("Batería", true),
-            ("Volumen", true),
-            ("Red", true),
-            ("Idioma", false),
-            ("Buscar", true),
+            ("Batería", Lens::at(true)),
+            ("Volumen", Lens::at(true)),
+            ("Red", Lens::at(true)),
+            ("Idioma", Lens::at(false)),
+            ("Buscar", Lens::at(true)),
         ],
         drag: None,
         hovered: false,
+        switching: None,
+        last_frame: None,
     })
 }

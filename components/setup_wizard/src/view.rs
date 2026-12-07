@@ -2,13 +2,13 @@ use dokka_button::{ButtonProps, ButtonSize, ButtonStyle, button, button_hit};
 use dokka_button::{RoundButtonProps, RoundGlyph, round_button, round_button_hit};
 use dokka_checkbox::checkbox;
 use dokka_logo_slot::logo_slot;
-use dokka_option_card::{option_card, option_card_hit};
 use dokka_progress_bar::progress_bar;
 use dokka_scene::{Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
 use dokka_theme::{Theme, installer as measures};
 use dokka_title_block::title_block;
 
 use crate::link::link;
+use crate::options::{option_card, option_card_hit, switch_bounds};
 use crate::status_badge::{StatusKind, status_badge, status_badge_side};
 use crate::{SetupControl, SetupScreen, SetupWizardProps};
 
@@ -70,6 +70,12 @@ fn link_center(window: Rect) -> (f32, f32) {
 
 fn inside(area: Rect, x: f32, y: f32) -> bool {
     x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+}
+
+/// Zona del interruptor de la opción `index`, con la ventana en (`left`, `top`).
+pub fn setup_wizard_switch(left: f32, top: f32, index: usize) -> Rect {
+    let (card_x, card_y, _, _) = measures::card_rect();
+    switch_bounds(left + card_x, top + card_y, index)
 }
 
 /// Control que hay en el punto, con la ventana en (`left`, `top`).

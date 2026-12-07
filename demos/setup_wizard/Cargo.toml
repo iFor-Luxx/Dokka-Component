@@ -10,7 +10,6 @@ crate-type = ["cdylib"]
 [dependencies]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-option-card = { path = "../../components/option_card" }
 dokka-web-canvas.workspace = true
 dokka-setup-wizard = { path = "../../components/setup_wizard" }
 wasm-bindgen.workspace = true

@@ -10,7 +10,7 @@ dokka-theme.workspace = true
 dokka-title-block = { path = "../title_block" }
 dokka-logo-slot = { path = "../logo_slot" }
 dokka-checkbox = { path = "../checkbox" }
-dokka-option-card = { path = "../option_card" }
+dokka-switch = { path = "../switch" }
 dokka-button = { path = "../button" }
 dokka-progress-bar = { path = "../progress_bar" }
 

@@ -69,7 +69,7 @@ export const familias = [
   {
     nombre: "Piezas de ventanas",
     descripcion: "Para construir ventanas de ajustes, instalación y actualización.",
-    slugs: ["page_header", "navigation_list", "value_list", "dropdown_list", "inline_editor", "date_stepper", "reorder_list", "action_button", "computer_art", "window_footer", "release_notes", "option_card", "settings_list", "settings_group", "gradual_blur"],
+    slugs: ["page_header", "navigation_list", "value_list", "dropdown_list", "inline_editor", "date_stepper", "reorder_list", "action_button", "computer_art", "settings_list", "settings_group", "gradual_blur"],
   },
 ]
 
@@ -212,5 +212,10 @@ export const motorLiquido = [
   { nombre: "apply", descripcion: "Mueve y deforma el panel; apply_icon y apply_text llevan lo de dentro." },
   { nombre: "glass", descripcion: "Da al panel el tinte y el filo de luz del cristal." },
   { nombre: "reduced_motion", descripcion: "Quita rebote, crecimiento y arrastre para quien pide menos movimiento." },
+  { nombre: "Bud", descripcion: "Aparte de Liquid: deja salir gotas de una cápsula, unidas por cuellos que se rompen (set_open, tick y budding). Espera 2 segundos antes de salir. Lo usa el buscador con sus accesos." },
+  { nombre: "Lens", descripcion: "El tirador se hincha en una lente de cristal y cruza así (press, drag, release, tick). Lo usa el interruptor." },
+  { nombre: "Swell", descripcion: "El tirador se abre en lente mientras se mantiene (press, release, tick y lens_panel). Lo usa el deslizador." },
+  { nombre: "fuse", descripcion: "Fusión de fluido: las formas que se acercan se hinchan una hacia la otra, se unen en un solo contorno liso y se separan (fuse, fluid_blend y Liquid::flex). Lo usa el centro de control." },
+  { nombre: "Glide", descripcion: "Lleva un valor hasta otro frenando, sin rebote (set_target, tick, value). Lo usa el buscador al crecer y encogerse." },
 ]
 

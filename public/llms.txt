@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 50 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -44,7 +44,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
 - [Search Field](/catalogo/search_field): Casilla de búsqueda. `dokka add search_field`
-- [Storage Bar](/catalogo/storage_bar): Barra de almacenamiento por categorías. `dokka add storage_bar`
+- [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
 - [Checkbox](/catalogo/checkbox): Casilla de verificación con texto. `dokka add checkbox`
 - [Tag](/catalogo/tag): Etiqueta pequeña de aviso. `dokka add tag`
 - [Title Block](/catalogo/title_block): Título grande con subtítulo. `dokka add title_block`
@@ -73,7 +73,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 - [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. `dokka add app_tile`
 - [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. `dokka add app_grid`
-- [Search Panel](/catalogo/search_panel): Buscador con resultados, tipo Spotlight. `dokka add search_panel`
+- [Search Panel](/catalogo/search_panel): Buscador tipo Spotlight: barra, accesos rápidos y resultados con filtros. `dokka add search_panel`
 
 ## Flotantes
 
@@ -93,9 +93,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Reorder List](/catalogo/reorder_list): Lista que se ordena arrastrando, con interruptores. `dokka add reorder_list`
 - [Action Button](/catalogo/action_button): Botón discreto de una página de ajustes. `dokka add action_button`
 - [Computer Art](/catalogo/computer_art): Dibujo de un equipo de sobremesa o portátil. `dokka add computer_art`
-- [Window Footer](/catalogo/window_footer): Pie de ventana con aviso y botones. `dokka add window_footer`
-- [Release Notes](/catalogo/release_notes): Tarjeta de novedades con desplazamiento. `dokka add release_notes`
-- [Option Card](/catalogo/option_card): Tarjeta de opciones con interruptores. `dokka add option_card`
 - [Settings List](/catalogo/settings_list): Barra lateral de una ventana de ajustes. `dokka add settings_list`
 - [Settings Group](/catalogo/settings_group): Tarjeta de filas para una pantalla de ajustes. `dokka add settings_group`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

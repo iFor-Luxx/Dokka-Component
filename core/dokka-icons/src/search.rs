@@ -34,3 +34,31 @@ pub fn search_field_icon(color: Color) -> Drawing {
         color,
     )
 }
+
+/// Aplicaciones en el buscador.
+pub fn search_apps_icon(color: Color) -> Drawing {
+    glyph(
+        lucide_icons::Icon::LayoutGrid,
+        measures::FIELD_GLYPH_SIZE,
+        color,
+    )
+}
+
+/// Archivos en el buscador.
+pub fn search_files_icon(color: Color) -> Drawing {
+    glyph(
+        lucide_icons::Icon::Folder,
+        measures::FIELD_GLYPH_SIZE,
+        color,
+    )
+}
+
+/// Personas en el buscador.
+pub fn search_people_icon(color: Color) -> Drawing {
+    glyph(lucide_icons::Icon::Users, measures::FIELD_GLYPH_SIZE, color)
+}
+
+/// Acciones en el buscador.
+pub fn search_actions_icon(color: Color) -> Drawing {
+    glyph(lucide_icons::Icon::Zap, measures::FIELD_GLYPH_SIZE, color)
+}

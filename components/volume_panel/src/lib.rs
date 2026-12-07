@@ -1,6 +1,6 @@
 //! Panel de volumen estilo Tahoe: título con porcentaje, barra fina con
 //! tirador en cápsula entre dos altavoces, sección de salidas si hay,
-//! silenciar y ajustes separados por líneas.
+//! silenciar (con el componente `switch`) y ajustes separados por líneas.
 //!
 //! No sabe de dónde sale el volumen: recibe el nivel de 0 a 1,
 //! si está silenciado, las salidas activas y la zona bajo el cursor.
@@ -16,7 +16,9 @@ mod props;
 mod rows;
 mod view;
 
+pub use dokka_slider::Swell;
+pub use dokka_switch::Lens;
 pub use hit::{volume_panel_hit, volume_slider_value};
 pub use icons::VolumePanelIcons;
 pub use props::{VolumePanelHit, VolumePanelProps};
-pub use view::{volume_panel, volume_panel_size};
+pub use view::{volume_panel, volume_panel_lenses, volume_panel_size};

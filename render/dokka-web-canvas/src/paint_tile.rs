@@ -1,9 +1,10 @@
-use dokka_scene::{Color, Panel};
+use dokka_scene::{Color, Panel, Shadow};
 use wasm_bindgen::JsValue;
-use web_sys::CanvasRenderingContext2d;
+use web_sys::{CanvasGradient, CanvasRenderingContext2d};
 
 use crate::css_color::css_color;
 use crate::paint_glass::{blur_backdrop, blur_drop};
+use crate::paint_shadow::paint_shadow;
 use crate::rounded_rect::trace_rounded_rect;
 
 fn scaled_alpha(alpha: u8, num: u16, den: u16) -> u8 {
@@ -29,15 +30,35 @@ pub fn paint_drop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), J
     paint_surface(ctx, panel)
 }
 
+/// Lente clara: sin desenfocar, para que se vea lo que hay debajo. El hilo
+/// oscuro la separa de los fondos claros.
+pub fn paint_lens(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
+    trace_rounded_rect(ctx, panel.bounds, panel.corner_radius)?;
+    ctx.set_line_width(1.5);
+    let rim = Color::rgba(0, 0, 0, scaled_alpha(panel.border.alpha, 1, 5));
+    ctx.set_stroke_style_str(&css_color(rim));
+    ctx.stroke();
+    paint_surface(ctx, panel)
+}
+
+/// Un tirador abierto en lente (`lift` de 0 a 1): su sombra y el cristal.
+pub fn paint_lifted(
+    ctx: &CanvasRenderingContext2d,
+    panel: &Panel,
+    lift: f32,
+) -> Result<(), JsValue> {
+    let shadow = Shadow {
+        color: Color::rgba(0, 0, 0, (60.0 * lift.clamp(0.0, 1.0)) as u8),
+        blur: 12.0,
+        offset: (0.0, 5.0),
+    };
+    paint_shadow(ctx, panel, &shadow)?;
+    paint_lens(ctx, panel)
+}
+
 /// Tinte, brillo alto y filo de luz.
 fn paint_surface(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
     let b = panel.bounds;
-    let (x, y, w, h) = (
-        f64::from(b.x),
-        f64::from(b.y),
-        f64::from(b.width),
-        f64::from(b.height),
-    );
     let inset = panel.border_width / 2.0;
     let inner = dokka_scene::Rect {
         x: b.x + inset,
@@ -51,22 +72,52 @@ fn paint_surface(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), Js
     ctx.set_fill_style_str(&css_color(panel.tint));
     ctx.fill();
 
-    // Brillo: blanco casi transparente arriba que se apaga hacia la mitad.
-    let full = panel.border.alpha;
-    let sheen = ctx.create_linear_gradient(x + w / 2.0, y, x + w / 2.0, y + h);
+    trace_rounded_rect(ctx, inner, radius)?;
+    ctx.set_fill_style_canvas_gradient(&sheen_gradient(ctx, panel)?);
+    ctx.fill();
+
+    trace_rounded_rect(ctx, inner, radius)?;
+    ctx.set_line_width(f64::from(panel.border_width));
+    ctx.set_stroke_style_canvas_gradient(&edge_gradient(ctx, panel)?);
+    ctx.stroke();
+    Ok(())
+}
+
+/// Brillo: blanco casi transparente arriba que se apaga hacia la mitad.
+pub(crate) fn sheen_gradient(
+    ctx: &CanvasRenderingContext2d,
+    panel: &Panel,
+) -> Result<CanvasGradient, JsValue> {
+    let b = panel.bounds;
+    let center = f64::from(b.x + b.width / 2.0);
+    let (top, bottom) = (f64::from(b.y), f64::from(b.y + b.height));
+    let sheen = ctx.create_linear_gradient(center, top, center, bottom);
     sheen.add_color_stop(
         0.0,
-        &css_color(with_alpha(panel.border, scaled_alpha(full, 1, 4))),
+        &css_color(with_alpha(
+            panel.border,
+            scaled_alpha(panel.border.alpha, 1, 4),
+        )),
     )?;
     sheen.add_color_stop(0.45, &css_color(with_alpha(panel.border, 0)))?;
     sheen.add_color_stop(1.0, &css_color(with_alpha(panel.border, 0)))?;
-    trace_rounded_rect(ctx, inner, radius)?;
-    ctx.set_fill_style_canvas_gradient(&sheen);
-    ctx.fill();
+    Ok(sheen)
+}
 
-    // Filo de luz en diagonal: brilla arriba a la izquierda, se apaga y vuelve algo abajo.
+/// Filo de luz en diagonal: brilla arriba a la izquierda, se apaga y vuelve algo abajo.
+pub(crate) fn edge_gradient(
+    ctx: &CanvasRenderingContext2d,
+    panel: &Panel,
+) -> Result<CanvasGradient, JsValue> {
+    let b = panel.bounds;
+    let full = panel.border.alpha;
     let faint = with_alpha(panel.border, scaled_alpha(full, 1, 8));
-    let edge = ctx.create_linear_gradient(x, y, x + w, y + h);
+    let edge = ctx.create_linear_gradient(
+        f64::from(b.x),
+        f64::from(b.y),
+        f64::from(b.x + b.width),
+        f64::from(b.y + b.height),
+    );
     edge.add_color_stop(0.0, &css_color(panel.border))?;
     edge.add_color_stop(0.38, &css_color(faint))?;
     edge.add_color_stop(0.62, &css_color(faint))?;
@@ -74,9 +125,5 @@ fn paint_surface(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), Js
         1.0,
         &css_color(with_alpha(panel.border, scaled_alpha(full, 1, 2))),
     )?;
-    trace_rounded_rect(ctx, inner, radius)?;
-    ctx.set_line_width(f64::from(panel.border_width));
-    ctx.set_stroke_style_canvas_gradient(&edge);
-    ctx.stroke();
-    Ok(())
+    Ok(edge)
 }

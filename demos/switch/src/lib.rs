@@ -1,23 +1,26 @@
 //! Demo del interruptor: el componente real, pintado en un `<canvas>`.
 //!
-//! Dentro de la tarjeta de ajustes de siempre. Como en Dokka para Windows, el
-//! tirador cambia de sitio al instante (esa app no lo anima).
+//! Dentro de la tarjeta de ajustes de siempre. Haz clic, mantén pulsado o
+//! arrastra el tirador; con el teclado, Espacio.
 
 mod layout;
 
 use dokka_settings_group::{group_labels, group_panel};
-use dokka_switch::{SwitchProps, switch_panels};
+use dokka_switch::{Lens, switch_knob_bounds, switch_liquid};
 use dokka_theme::Theme;
 
+use dokka_scene::{Color, Shadow};
 use dokka_web_canvas::{
-    Demo, Input, Response, glass_card, paint_glass, paint_panel, paint_text, run,
+    Demo, Input, Response, glass_card, paint_drop, paint_glass, paint_panel, paint_shadow,
+    paint_text, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
 struct SwitchDemo {
     theme: Theme,
-    on: bool,
+    lens: Lens,
+    last_frame: Option<f64>,
 }
 
 impl SwitchDemo {
@@ -26,6 +29,14 @@ impl SwitchDemo {
         let t = layout::touch();
         let (x, y) = (x - ox, y - oy);
         x >= t.x && x < t.x + t.width && y >= t.y && y < t.y + t.height
+    }
+
+    /// A qué punto del recorrido corresponde el cursor.
+    fn position_at(&self, size: (f32, f32), x: f32) -> f32 {
+        let touch = layout::touch();
+        let off = switch_knob_bounds(touch, false);
+        let travel = switch_knob_bounds(touch, true).x - off.x;
+        (x - layout::origin(size.0, size.1).0 - off.x - off.width / 2.0) / travel
     }
 }
 
@@ -43,27 +54,51 @@ impl Demo for SwitchDemo {
         for text in group_labels(&self.theme, &group, &[false]) {
             paint_text(ctx, &text)?;
         }
-        for panel in switch_panels(&self.theme, layout::touch(), &SwitchProps { on: self.on }) {
-            paint_panel(ctx, &panel)?;
+        let [track, knob] = switch_liquid(&self.theme, layout::touch(), &self.lens);
+        paint_panel(ctx, &track)?;
+        let lift = self.lens.lift();
+        if lift > 0.0 {
+            let shadow = Shadow {
+                color: Color::rgba(0, 0, 0, (60.0 * lift) as u8),
+                blur: 10.0,
+                offset: (0.0, 4.0),
+            };
+            paint_shadow(ctx, &knob, &shadow)?;
+            paint_drop(ctx, &knob)
+        } else {
+            paint_panel(ctx, &knob)
         }
-        Ok(())
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
+        let mut redraw = true;
+        let mut pointer = self.lens.is_pressed();
         match input {
             Input::Down { x, y } if self.over_switch(size, x, y) => {
-                self.on = !self.on;
-                Response {
-                    redraw: true,
-                    pointer: true,
-                }
+                self.lens.press();
+                pointer = true;
             }
-            Input::Move { x, y } => Response {
-                redraw: false,
-                pointer: self.over_switch(size, x, y),
-            },
-            _ => Response::default(),
+            Input::Move { x, y } => {
+                self.lens.drag(self.position_at(size, x));
+                redraw = self.lens.is_pressed();
+                pointer |= self.over_switch(size, x, y);
+            }
+            Input::Up { .. } | Input::Leave => {
+                redraw = self.lens.is_pressed();
+                self.lens.release();
+            }
+            Input::Key { key } if key == " " => self.lens.set(!self.lens.is_on()),
+            _ => redraw = false,
         }
+        Response { redraw, pointer }
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32);
+        self.last_frame = Some(now_ms);
+        self.lens.tick(seconds)
     }
 }
 
@@ -71,6 +106,7 @@ impl Demo for SwitchDemo {
 pub fn start() -> Result<(), JsValue> {
     run(SwitchDemo {
         theme: dokka_theme::light(),
-        on: false,
+        lens: Lens::at(false),
+        last_frame: None,
     })
 }

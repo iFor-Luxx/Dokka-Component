@@ -23,25 +23,31 @@ pub const CONTENT_PADDING: f32 = 16.0;
 /// Tamaño del texto de cada fila de ajustes.
 pub const CONTENT_LABEL_SIZE: f32 = 13.0;
 /// Ancho del interruptor Tahoe.
-pub const SWITCH_WIDTH: f32 = 40.0;
+pub const SWITCH_WIDTH: f32 = 50.0;
 /// Alto del interruptor Tahoe.
 pub const SWITCH_HEIGHT: f32 = 22.0;
 /// Tirador alargado del interruptor, en cápsula blanca.
-pub const SWITCH_KNOB_WIDTH: f32 = 24.0;
+pub const SWITCH_KNOB_WIDTH: f32 = 30.0;
 /// Alto del tirador alargado del interruptor.
 pub const SWITCH_KNOB_HEIGHT: f32 = 18.0;
 /// Aire del tirador al borde de la pista.
 pub const SWITCH_INSET: f32 = 2.0;
+/// Tamaño del tirador hinchado en lente mientras se usa.
+pub const SWITCH_LENS_WIDTH: f32 = 44.0;
+pub const SWITCH_LENS_HEIGHT: f32 = 32.0;
 /// Ancho del deslizador de Preferencias, a la derecha de su fila.
 pub const SLIDER_WIDTH: f32 = 168.0;
 /// Alto de la zona de toque del deslizador, más alta que la barra.
 pub const SLIDER_TOUCH_HEIGHT: f32 = 28.0;
 /// Grosor de la pista fina del deslizador Tahoe.
-pub const SLIDER_TRACK_HEIGHT: f32 = 4.0;
+pub const SLIDER_TRACK_HEIGHT: f32 = 6.0;
 /// Tirador alargado del deslizador, en cápsula blanca.
-pub const SLIDER_KNOB_WIDTH: f32 = 22.0;
+pub const SLIDER_KNOB_WIDTH: f32 = 30.0;
 /// Alto del tirador alargado del deslizador.
-pub const SLIDER_KNOB_HEIGHT: f32 = 15.0;
+pub const SLIDER_KNOB_HEIGHT: f32 = 18.0;
+/// Tamaño del tirador abierto en lente mientras se mantiene.
+pub const SLIDER_LENS_WIDTH: f32 = 54.0;
+pub const SLIDER_LENS_HEIGHT: f32 = 34.0;
 /// Borde muy fino del tirador para verlo sobre la tarjeta.
 pub const SLIDER_KNOB_BORDER_WIDTH: f32 = 1.0;
 /// Margen superior del área del deslizador dentro de su fila alta.
@@ -66,7 +72,7 @@ pub const SEGMENTED_TEXT_SIZE: f32 = 12.0;
 /// Ancho de la marca del valor de fábrica en el deslizador.
 pub const SLIDER_TICK_WIDTH: f32 = 2.0;
 /// Alto de la marca del valor de fábrica, algo más alta que la pista fina.
-pub const SLIDER_TICK_HEIGHT: f32 = 10.0;
+pub const SLIDER_TICK_HEIGHT: f32 = 12.0;
 /// Separación entre tarjetas de contenido apiladas.
 pub const GROUP_GAP: f32 = 16.0;
 /// Umbral para empezar a reordenar la barra: un clic no mueve nada.

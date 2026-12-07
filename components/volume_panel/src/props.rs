@@ -1,3 +1,6 @@
+use dokka_slider::Swell;
+use dokka_switch::Lens;
+
 /// Lo que se tocó del panel de volumen.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum VolumePanelHit {
@@ -19,4 +22,8 @@ pub struct VolumePanelProps {
     pub is_muted: bool,
     /// Zona bajo el cursor, si hay alguna.
     pub hovered: Option<VolumePanelHit>,
+    /// Cuánto está abierto en lente el tirador.
+    pub swell: Swell,
+    /// El interruptor de silencio; créalo con `Lens::at(is_muted)`.
+    pub mute_switch: Lens,
 }

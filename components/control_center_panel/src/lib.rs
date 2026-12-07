@@ -15,6 +15,7 @@ mod ghost;
 mod hit;
 mod icons;
 mod layout;
+mod liquid;
 mod music;
 mod paint;
 mod piece_rects;
@@ -24,12 +25,15 @@ mod slider;
 mod targets;
 mod view;
 
+pub use dokka_liquid::{Liquid, fluid_blend, fuse};
+pub use dokka_slider::Swell;
 pub use hit::{
     control_center_brightness_value, control_center_hit, control_center_piece_at,
     control_center_slider_value,
 };
 pub use icons::ControlCenterIcons;
+pub use liquid::{FUSE_BLEND, FUSE_REACH, control_center_liquid, control_center_rest};
 pub use preview::{preview_panels, preview_size};
 pub use props::{ControlCenterHit, ControlCenterProps, ControlMotionRects};
 pub use targets::{control_center_cell_at, control_center_row_bands, control_center_targets};
-pub use view::{control_center_panel, control_center_size};
+pub use view::{control_center_lenses, control_center_panel, control_center_size};

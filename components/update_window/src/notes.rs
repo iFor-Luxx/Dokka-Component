@@ -1,3 +1,5 @@
+//! Tarjeta de novedades: encabezados, párrafos y puntos, con desplazamiento.
+
 use dokka_model::NoteLine;
 use dokka_scene::{Color, Panel, Rect, Text, TextAlign};
 use dokka_theme::{Theme, updates as measures};
@@ -38,7 +40,7 @@ pub fn release_notes_max_scroll(bounds: Rect, notes: &[NoteLine]) -> f32 {
 
 /// La tarjeta y las líneas que se ven con el desplazamiento `scroll`.
 /// `footnote` es un aviso pequeño al final, opcional.
-pub fn release_notes(
+pub(crate) fn release_notes(
     theme: &Theme,
     bounds: Rect,
     notes: &[NoteLine],

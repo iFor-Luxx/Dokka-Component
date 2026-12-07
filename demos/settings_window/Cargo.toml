@@ -8,6 +8,8 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+dokka-liquid.workspace = true
+dokka-slider = { path = "../../components/slider" }
 dokka-icons.workspace = true
 dokka-model.workspace = true
 dokka-scene.workspace = true

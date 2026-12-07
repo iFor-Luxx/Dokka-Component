@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 50 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -202,9 +202,10 @@ cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-liquid
 
 ```rust
 //! El motor líquido en una pieza cualquiera: tu app guarda un `Liquid` por pieza,
-//! le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
+//! le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar. Con
+//! `fuse`, dos piezas que se acercan se funden como un fluido.
 
-use dokka_liquid::Liquid;
+use dokka_liquid::{Liquid, fluid_blend, fuse};
 use dokka_scene::{Color, Panel, Rect};
 
 struct Piece {
@@ -262,10 +263,91 @@ fn main() {
     let (held, _) = piece.frame(0.1, panel);
     println!("pulsada: {:?}", held.bounds);
     println!("clic: {}", piece.pointer_up(130.0, 44.0));
+
+    // Otra pieza a 12 de distancia: al arrastrar la primera hacia ella, se unen.
+    let neighbor = Panel {
+        bounds: Rect { x: 192.0, ..rest },
+        ..panel
+    };
+    piece.pointer_down(100.0, 44.0);
+    piece.pointer_move(160.0, 44.0, true);
+    let _ = piece.frame(0.1, panel);
+    let moved = Panel {
+        bounds: piece.liquid.flex(rest),
+        ..panel
+    };
+    // `reach` menor que el hueco en reposo y `blend` según lo que se ha movido.
+    let blend = fluid_blend(&[piece.liquid], 16.0);
+    for group in fuse(&[moved, neighbor], 11.5, blend) {
+        // Cada contorno es una lista de puntos: píntalo como un solo trazado.
+        println!(
+            "fundidas {:?}: {} contorno",
+            group.members,
+            group.outlines.len()
+        );
+    }
 }
 ```
 
 ```rust
+/// El reloj del brote.
+pub struct Bud {
+    /// Con `true` cambia de golpe.
+    pub reduced_motion: bool,
+    /// Segundos que espera antes de abrirse.
+    pub delay: f32,
+    // …campos privados
+}
+
+/// Una gota ya colocada.
+pub struct Droplet {
+    /// Círculo que ocupa; vacío mientras no ha salido.
+    pub bounds: Rect,
+    /// Cuánto se ve ya lo de dentro, de 0 a 1.
+    pub shown: f32,
+}
+
+/// El cuello entre dos formas redondas a la misma altura. Su contorno va de
+/// `left` a `right` con una curva por arriba y su espejo por abajo.
+pub struct Neck {
+    /// `x` y media altura donde toca la forma de la izquierda.
+    pub left: (f32, f32),
+    /// Lo mismo en la de la derecha.
+    pub right: (f32, f32),
+    pub center_y: f32,
+    /// Media altura del punto de control de las curvas; menor cuanto más fino.
+    pub pinch: f32,
+}
+
+/// Cómo está todo en un momento del brote.
+pub struct Budding {
+    /// La cápsula, que se acorta para dejar sitio.
+    pub capsule: Rect,
+    pub droplets: Vec<Droplet>,
+    pub necks: Vec<Neck>,
+}
+
+/// Un grupo de formas que ya se afectan entre sí.
+pub struct Fusion {
+    /// Índices de las formas del grupo.
+    pub members: Vec<usize>,
+    /// Contornos cerrados del conjunto: uno si están unidas, varios si solo se
+    /// están atrayendo.
+    pub outlines: Vec<Vec<(f32, f32)>>,
+}
+
+pub struct Glide {
+    /// Con `true` cambia de golpe.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
+pub struct Lens {
+    /// Con `true` cambia de golpe y no se hincha.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
 /// Estado líquido de una pieza. La app guarda uno por cada pieza.
 ///
 /// Todos los métodos reciben `rest`, la zona de la pieza en reposo.
@@ -273,6 +355,56 @@ pub struct Liquid {
     /// Sin rebote, crecimiento ni arrastre, para quien pide menos movimiento.
     pub reduced_motion: bool,
     // …campos privados
+}
+
+pub struct Swell {
+    /// Con `true` no se hincha.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
+impl Bud {
+    /// Ya abierto del todo.
+    pub fn opened() -> Self
+    pub fn set_open(&mut self, open: bool)
+    /// Abre sin esperar, para quien lo pide con el teclado.
+    pub fn open_now(&mut self)
+    /// Cuánto del sitio de las gotas le quita ahora a la cápsula, de 0 a 1.
+    pub fn taken(&self) -> f32
+    /// Avanza `seconds`; `true` mientras espere o se mueva.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl Glide {
+    /// Quieto en `value`.
+    pub fn at(value: f32) -> Self
+    pub fn set_target(&mut self, target: f32)
+    pub fn value(&self) -> f32
+    /// Avanza `seconds`; `true` mientras siga moviéndose.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl Lens {
+    /// Quieto en un lado.
+    pub fn at(on: bool) -> Self
+    /// El lado en el que está, o hacia el que va.
+    pub fn is_on(&self) -> bool
+    /// Dónde va el tirador: 0 apagado, 1 encendido.
+    pub fn position(&self) -> f32
+    /// Cuánto es ya lente: 0 sólido, 1 del todo.
+    pub fn lift(&self) -> f32
+    pub fn is_pressed(&self) -> bool
+    /// Cambia sin pulsar (teclado o la propia app); cruza igual.
+    pub fn set(&mut self, on: bool)
+    /// Se pulsa: empieza a hincharse sin moverse.
+    pub fn press(&mut self)
+    /// Con el botón pulsado, sigue al cursor (`position` de 0 a 1).
+    pub fn drag(&mut self, position: f32)
+    /// Se suelta: tras arrastrar va al lado más cercano; si fue un clic, al
+    /// contrario. Devuelve cómo queda.
+    pub fn release(&mut self) -> bool
+    /// Avanza `seconds`; `true` mientras siga cambiando.
+    pub fn tick(&mut self, seconds: f32) -> bool
 }
 
 impl Liquid {
@@ -293,6 +425,11 @@ impl Liquid {
     pub fn tick(&mut self, seconds: f32) -> bool
     /// Zona que ocupa ahora la pieza.
     pub fn bounds(&self, rest: Rect) -> Rect
+    /// Como `bounds`, para piezas juntas en una rejilla: crecen menos cuanto más
+    /// anchas y se dejan arrastrar más, hasta tocar a la de al lado (`fuse`).
+    pub fn flex(&self, rest: Rect) -> Rect
+    /// Cuánto se ha apartado de su sitio.
+    pub fn pulled(&self) -> f32
     /// Mueve y deforma el panel de la pieza.
     pub fn apply(&self, rest: Rect, panel: &mut Panel)
     /// Lleva un icono de dentro de la pieza, que crece con ella.
@@ -303,6 +440,32 @@ impl Liquid {
     /// filo en el borde. El desenfoque de lo de detrás lo pone quien dibuja.
     pub fn glass(&self, panel: &mut Panel)
 }
+
+impl Swell {
+    pub fn press(&mut self)
+    pub fn release(&mut self)
+    pub fn is_pressed(&self) -> bool
+    /// Cuánto es ya lente: 0 sólido, 1 del todo.
+    pub fn lift(&self) -> f32
+    /// Avanza `seconds`; `true` mientras siga cambiando.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+/// Brote de `count` gotas desde la derecha de `bounds`, la cápsula entera en
+/// reposo. Cada gota mide lo que su alto y queda a `gap` de la anterior.
+pub fn budding(bounds: Rect, count: usize, gap: f32, bud: &Bud) -> Budding
+
+/// El `blend` de este momento para `fuse`: crece hasta `full` con lo que se ha
+/// movido la pieza más apartada. Solo pulsadas, sin moverlas, nada se deforma.
+pub fn fluid_blend(pieces: &[Liquid], full: f32) -> f32
+
+/// Agrupa las formas separadas menos de `reach` y calcula su contorno mezclado.
+/// `blend` es lo que alcanza la mezcla: se unen con un hueco menor que la mitad.
+pub fn fuse(shapes: &[Panel], reach: f32, blend: f32) -> Vec<Fusion>
+
+/// El tirador `rest` convertido en lente según `lift`: crece hacia `grown`
+/// (ancho y alto) sin moverse de sitio, se aclara y gana un filo de luz.
+pub fn lens_panel(rest: Rect, grown: (f32, f32), lift: f32, solid: Color, edge: Color) -> Panel
 ```
 
 ## Adaptación
@@ -1368,6 +1531,8 @@ pub struct SettingsWindowProps<'a> {
     pub can_back: bool,
     /// Hay una página siguiente.
     pub can_forward: bool,
+    /// Lentes de los tiradores: tamaño de los iconos y ampliación.
+    pub swells: [Swell; 2],
 }
 
 /// Control que se puede pulsar.
@@ -1500,6 +1665,14 @@ dokka add setup_wizard
 ```
 
 ```rust
+/// Una fila de la tarjeta.
+pub struct OptionRow<'a> {
+    /// Texto de la opción.
+    pub label: &'a str,
+    /// Está activada.
+    pub on: bool,
+}
+
 /// Pantalla del asistente.
 pub enum SetupScreen<'a> {
     /// Logo, nombre y botón de instalar.
@@ -1561,6 +1734,9 @@ pub struct SetupWizardProps<'a> {
 /// Medida de la ventana.
 pub fn setup_wizard_size() -> Size
 
+/// Zona del interruptor de la opción `index`, con la ventana en (`left`, `top`).
+pub fn setup_wizard_switch(left: f32, top: f32, index: usize) -> Rect
+
 /// Control que hay en el punto, con la ventana en (`left`, `top`).
 pub fn setup_wizard_hit(left: f32, top: f32, props: &SetupWizardProps<'_>, x: f32, y: f32) -> Option<SetupControl>
 
@@ -1587,6 +1763,30 @@ dokka add update_window
 ```
 
 ```rust
+/// Botón del pie.
+pub enum FooterControl {
+    /// El de la derecha.
+    Primary,
+    /// El que está a su izquierda.
+    Secondary,
+}
+
+/// Lo que necesita el pie.
+pub struct FooterProps<'a> {
+    /// Aviso pequeño; vacío si no hay.
+    pub hint: &'a str,
+    /// Texto del botón principal; `None` si no hay.
+    pub primary: Option<&'a str>,
+    /// Texto del botón secundario; `None` si no hay.
+    pub secondary: Option<&'a str>,
+    /// Tono del botón principal.
+    pub primary_style: ButtonStyle,
+    /// Botón con el cursor encima.
+    pub hovered: Option<FooterControl>,
+    /// Botón que se está pulsando.
+    pub pressed: Option<FooterControl>,
+}
+
 /// Qué está pasando con la actualización.
 pub enum UpdateState<'a> {
     /// Preguntando si hay una versión nueva.
@@ -1639,6 +1839,15 @@ pub struct UpdateWindowProps<'a> {
     /// Botón del pie que se está pulsando.
     pub pressed: Option<FooterControl>,
 }
+
+/// Botón del pie que hay en el punto, para una ventana que ocupa `window`.
+pub fn window_footer_hit(window: Rect, props: &FooterProps<'_>, x: f32, y: f32) -> Option<FooterControl>
+
+/// Lo que conviene avanzar con cada paso de la rueda.
+pub fn release_notes_scroll_step() -> f32
+
+/// Cuánto se puede desplazar como mucho en una tarjeta de este tamaño.
+pub fn release_notes_max_scroll(bounds: Rect, notes: &[NoteLine]) -> f32
 
 /// Medida de la ventana.
 pub fn update_window_size() -> Size
@@ -1929,6 +2138,9 @@ Interruptor estilo Tahoe: pista redondeada con tirador alargado.
 No sabe qué ajusta: recibe si está encendido y dibuja su pista y su
 tirador en cápsula con los colores del tema. Sin texto ni iconos.
 
+Con [`Lens`] es Liquid Glass: al tocarlo el tirador se hincha en una lente
+transparente y cruza así mientras la pista cambia de color.
+
 - Módulo: `crate::components::switch`
 - Página con demo: /catalogo/switch
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
@@ -1955,6 +2167,15 @@ pub fn switch_knob_bounds(touch: Rect, on: bool) -> Rect
 /// Pista y tirador, en ese orden. El estilo no cambia al moverse el tirador:
 /// solo su posición, así `SceneLayers` lo mueve sin reconstruir.
 pub fn switch_panels(theme: &Theme, touch: Rect, props: &SwitchProps) -> [Panel; 2]
+
+/// Pista y tirador en movimiento. Con `lens.lift()` mayor que cero el tirador
+/// es de cristal: píntalo como gota (desenfoque, tinte y filo) y con sombra.
+pub fn switch_liquid(theme: &Theme, touch: Rect, lens: &Lens) -> [Panel; 2]
+
+/// Anima un interruptor que otra pieza ya dibujó en `touch`: cambia en
+/// `panels` su pista y su tirador por los de `switch_liquid`. Devuelve el
+/// tirador mientras es lente, para pintarlo encima como cristal.
+pub fn switch_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, lens: &Lens) -> Option<Panel>
 ```
 
 ### Slider
@@ -1965,7 +2186,8 @@ Deslizador estilo Tahoe: pista fina con relleno y tirador en cápsula. Da cuatro
 —barra, relleno, marca y tirador— y el valor bajo un punto. El relleno y la marca existen
 siempre (de tamaño cero si no se ven) y su estilo no cambia al arrastrar: así no se
 reconstruyen capas. El área deja medio tirador de aire a cada lado para que el tirador no
-se salga en los extremos. Sin saber qué ajusta.
+se salga en los extremos. Sin saber qué ajusta. Con [`Swell`] es Liquid Glass: mientras
+se mantiene, el tirador se abre en una lente transparente (`slider_liquid`).
 
 - Módulo: `crate::components::slider`
 - Página con demo: /catalogo/slider
@@ -2014,6 +2236,9 @@ impl SliderIcons {
 }
 
 impl SliderColors {
+    /// Sobre una tarjeta clara (ajustes): relleno del color de acento y
+    /// tirador blanco.
+    pub fn card(theme: &Theme) -> Self
     /// Sobre cristal (volumen y centro de control): pista del tema, relleno
     /// blanco, atenuado secundario y tirador blanco con borde sutil.
     pub fn glass(theme: &Theme) -> Self
@@ -2052,6 +2277,10 @@ pub fn slider_knob_panel(track: Rect, value: f32, knob: dokka_scene::Color, edge
 
 /// Barra, relleno, marca y tirador, en ese orden y siempre los cuatro.
 pub fn slider_panels(track: Rect, props: &SliderProps, colors: &SliderColors) -> [Panel; 4]
+
+/// Como `slider_panels`, con el tirador abriéndose en lente según `swell`. Con
+/// `swell.lift()` mayor que cero píntalo como cristal claro y con sombra.
+pub fn slider_liquid(track: Rect, props: &SliderProps, colors: &SliderColors, swell: &Swell) -> [Panel; 4]
 
 /// Valor bajo el punto sobre la pista, de 0 a 1. Usa la misma pista que el
 /// dibujo: el centro del tirador coincide con el valor pulsado.
@@ -2334,9 +2563,10 @@ pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size:
 
 ### Storage Bar
 
-Barra de almacenamiento por categorías.
+Almacenamiento de un disco: espacio usado, barra por categorías y leyenda.
 
-Barra de almacenamiento: pista gris y un tramo de color por categoría.
+Almacenamiento: la barra por categorías y la tarjeta completa, con el disco,
+el espacio usado y la leyenda.
 
 - Módulo: `crate::components::storage_bar`
 - Página con demo: /catalogo/storage_bar
@@ -2348,6 +2578,40 @@ dokka add storage_bar
 ```
 
 ```rust
+/// Una categoría de la tarjeta.
+pub struct StorageCategory<'a> {
+    /// Nombre, como "Fotos".
+    pub name: &'a str,
+    /// Tamaño ya formateado, como "52 GB".
+    pub size: &'a str,
+    /// Parte del disco y color.
+    pub segment: StorageSegment,
+}
+
+/// Lo que muestra la tarjeta.
+pub struct StorageCardProps<'a> {
+    /// Nombre del disco.
+    pub title: &'a str,
+    /// Uso en una frase, como "288 GB de 512 GB usados".
+    pub summary: &'a str,
+    /// Categorías, en el orden de la barra.
+    pub categories: &'a [StorageCategory<'a>],
+    /// Espacio libre ya formateado.
+    pub free: &'a str,
+    /// Categoría señalada; `categories.len()` es el espacio libre.
+    pub hovered: Option<usize>,
+}
+
+/// La tarjeta lista para pintar: fondo, formas, textos y zonas señalables.
+pub struct StorageCard {
+    /// Fondo de la tarjeta.
+    pub panel: Panel,
+    /// Barra y puntos de la leyenda.
+    pub panels: Vec<Panel>,
+    pub texts: Vec<Text>,
+    // …campos privados
+}
+
 /// Una categoría dentro de la barra.
 pub struct StorageSegment {
     /// Parte del total que ocupa, de 0 a 1.
@@ -2356,14 +2620,25 @@ pub struct StorageSegment {
     pub color: Color,
 }
 
+impl StorageCard {
+    /// La categoría bajo el punto, en la barra o en la leyenda.
+    pub fn hit(&self, x: f32, y: f32) -> Option<usize>
+}
+
+/// Alto que ocupa la tarjeta con ese ancho y ese número de categorías.
+pub fn storage_card_height(width: f32, categories: usize) -> f32
+
+/// La tarjeta con su esquina superior izquierda en (`x`, `y`).
+pub fn storage_card(theme: &Theme, x: f32, y: f32, width: f32, props: &StorageCardProps<'_>) -> StorageCard
+
 /// Alto habitual de la barra.
 pub fn storage_bar_height() -> f32
 
 /// Color sugerido para la categoría número `index`.
 pub fn storage_color(theme: &Theme, index: usize) -> Color
 
-/// La pista y un tramo por categoría, de izquierda a derecha. Lo que sobra del
-/// final de la pista se recorta; una categoría sin tamaño mide cero.
+/// La pista y los tramos seguidos, separados por una raya clara. Solo se
+/// redondean las puntas de la barra, como en macOS.
 pub fn storage_bar(theme: &Theme, bounds: Rect, segments: &[StorageSegment]) -> Vec<Panel>
 ```
 
@@ -2914,7 +3189,7 @@ Volumen, silencio y salida de audio.
 
 Panel de volumen estilo Tahoe: título con porcentaje, barra fina con
 tirador en cápsula entre dos altavoces, sección de salidas si hay,
-silenciar y ajustes separados por líneas.
+silenciar (con el componente `switch`) y ajustes separados por líneas.
 
 No sabe de dónde sale el volumen: recibe el nivel de 0 a 1,
 si está silenciado, las salidas activas y la zona bajo el cursor.
@@ -2960,6 +3235,10 @@ pub struct VolumePanelProps {
     pub is_muted: bool,
     /// Zona bajo el cursor, si hay alguna.
     pub hovered: Option<VolumePanelHit>,
+    /// Cuánto está abierto en lente el tirador.
+    pub swell: Swell,
+    /// El interruptor de silencio; créalo con `Lens::at(is_muted)`.
+    pub mute_switch: Lens,
 }
 
 impl VolumePanelIcons {
@@ -2987,8 +3266,12 @@ pub fn volume_panel_size(output_count: usize) -> Size
 
 /// Un solo cristal oscuro Tahoe: título con porcentaje, barra fina con
 /// tirador entre dos altavoces, sección de salidas si hay, línea,
-/// silenciar, línea y ajustes.
+/// silenciar con su interruptor, línea y ajustes.
 pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Overlay
+
+/// Los tiradores abiertos en lente (deslizador e interruptor), para pintarlos
+/// encima como cristal, cada uno con cuánto está abierto.
+pub fn volume_panel_lenses(theme: &Theme, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Vec<(Panel, f32)>
 ```
 
 ### Update Card
@@ -3148,6 +3431,10 @@ pub struct ControlCenterProps {
     pub lifted: Option<(ControlItem, f32)>,
     /// Pieza agarrada que deja su hueco punteado; `None` sin arrastre.
     pub ghost: Option<ControlItem>,
+    /// Lente del tirador de Sonido.
+    pub volume_swell: Swell,
+    /// Lente del tirador de Pantalla.
+    pub brightness_swell: Swell,
 }
 
 /// Posición animada de cada pieza en coordenadas locales del panel
@@ -3219,6 +3506,20 @@ pub fn control_center_brightness_value(bounds: Rect, x: f32, props: &ControlCent
 /// en modo editar. Misma rejilla que el dibujo y el golpe.
 pub fn control_center_piece_at(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps) -> Option<ControlItem>
 
+/// Zona de reposo de la pieza dentro de `bounds`, si se puede pulsar como
+/// cristal. `None` en los deslizadores y en las piezas ocultas.
+pub fn control_center_rest(bounds: Rect, props: &ControlCenterProps, item: ControlItem) -> Option<Rect>
+
+/// Como `control_center_panel` (sin editar), con las piezas reaccionando:
+/// `presses` lleva un `Liquid` por pieza, en el orden de `ControlItem`.
+pub fn control_center_liquid(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, presses: &[Liquid; 13]) -> Overlay
+
+/// Para `fuse`: hueco desde el que dos piezas empiezan a atraerse (menor que el
+/// de la rejilla, así en reposo ninguna cambia) y alcance de la mezcla.
+pub const FUSE_REACH: f32;
+
+pub const FUSE_BLEND: f32;
+
 /// Tamaño del control aislado, igual que su pieza en el centro.
 pub fn preview_size(item: ControlItem) -> Size
 
@@ -3253,6 +3554,10 @@ pub fn control_center_size(cells: ControlCells, hidden: HiddenControls, brightne
 /// burbuja centrada bajo la rejilla; al editar, cada pieza visible lleva
 /// su botón "−" y la burbuja desaparece.
 pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, editing: bool) -> Overlay
+
+/// Los tiradores abiertos en lente, para pintarlos encima como cristal, cada
+/// uno con cuánto está abierto.
+pub fn control_center_lenses(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps) -> Vec<(Panel, f32)>
 ```
 
 ### Calendar Panel
@@ -3389,11 +3694,15 @@ pub fn empty_label(theme: &Theme, screen: Size) -> Text
 
 ### Search Panel
 
-Buscador con resultados, tipo Spotlight.
+Buscador tipo Spotlight: barra, accesos rápidos y resultados con filtros.
 
-Buscador tipo Spotlight de Tahoe: cápsula grande con lupa y texto más
-tarjeta de resultados con icono y "Sin resultados"; la fila resaltada
-es una cápsula translúcida.
+Buscador tipo Spotlight, en tres momentos: la barra sola; la barra con sus
+accesos redondos (apps, archivos, personas y acciones) cuando aún no se ha
+escrito; y los resultados, con etiquetas para filtrar y la propuesta de
+autocompletar.
+
+No guarda estado ni mide texto: la app le pasa qué hay escrito, los
+resultados, cuánto se han abierto los accesos y el ancho de lo escrito.
 
 - Módulo: `crate::components::search_panel`
 - Página con demo: /catalogo/search_panel
@@ -3412,56 +3721,96 @@ pub struct SearchPanelIcons {
     // …campos privados
 }
 
-/// Un resultado: nombre e icono de app ya resuelto, si lo hay.
+/// Qué clase de cosa es un resultado.
+pub enum SearchCategory {
+    Apps,
+    Files,
+    People,
+    Actions,
+}
+
+/// Un resultado.
 pub struct SearchPanelItem {
     pub name: String,
+    /// Línea pequeña bajo el nombre; vacía si no hay.
+    pub detail: String,
+    pub category: SearchCategory,
+    /// Icono ya resuelto; sin él se dibuja el de su categoría.
     pub image: Option<Arc<Bitmap>>,
 }
 
-/// Lo que necesita el panel, sin saber qué es cada app.
+/// Lo que necesita el buscador.
 pub struct SearchPanelProps {
-    /// Lo escrito en la casilla grande.
+    /// Lo escrito.
     pub query: String,
-    /// Resultados ya filtrados en su orden; se muestran los 7 primeros.
+    /// Resultados ya filtrados en su orden; se muestran los 6 primeros.
     pub results: Vec<SearchPanelItem>,
-    /// Fila resaltada con flechas u hover, si es visible.
+    /// Fila resaltada con flechas o cursor.
     pub highlighted: Option<usize>,
+    /// Categoría elegida como filtro.
+    pub category: Option<SearchCategory>,
+    /// Acceso o etiqueta bajo el cursor (o con el foco del teclado).
+    pub hovered: Option<SearchCategory>,
+    /// Los accesos redondos: brotan de la barra cuando se queda vacía.
+    pub buttons: Bud,
+    /// Alto actual de la tarjeta mientras crece o se encoge; 0 usa el definitivo.
+    /// Para encoger, deja los resultados anteriores hasta que termine.
+    pub height: f32,
     /// Fase del parpadeo del cursor; solo se pinta si es `true`.
     pub cursor_visible: bool,
+    /// Ancho de `query` con el tamaño del campo, medido por tu renderizador.
+    pub query_width: f32,
+    /// Ancho de lo que devuelve `search_panel_completion`, medido igual.
+    pub completion_width: f32,
 }
 
-/// Fila bajo el punto, sin significado.
+/// Lo que hay bajo un punto.
 pub enum SearchHit {
+    /// La barra de escribir.
+    Field,
+    /// Un acceso redondo o una etiqueta.
+    Category(SearchCategory),
+    /// Una fila de resultados.
     Result(usize),
 }
 
 impl SearchPanelIcons {
     pub fn new(theme: &Theme) -> Self
-    /// Lupa blanca de la cápsula grande sobre el cristal ahumado.
+    /// Lupa de la barra del buscador.
     pub fn field(&self) -> &Arc<Drawing>
     /// Lupa blanca de la barra superior para abrir el buscador.
     pub fn bar(&self) -> &Arc<Drawing>
+    /// Dibujo de una categoría.
+    pub fn category(&self, category: SearchCategory) -> &Arc<Drawing>
 }
 
-impl SearchPanelItem {
-    /// Resultado con nombre e icono opcional.
-    pub fn new(name: impl Into<String>, image: Option<Arc<Bitmap>>) -> Self
+impl SearchCategory {
+    /// Nombre que se ve en las etiquetas.
+    pub fn label(self) -> &'static str
 }
 
 /// Índices de `names` que contienen a `query`, ya ordenados y recortados a
 /// lo que cabe en el panel. Con la consulta vacía devuelve los primeros.
 pub fn filter_search_order(names: &[String], query: &str) -> Vec<usize>
 
-/// Alto del panel para lo que se muestra (hasta siete filas).
+/// Los resultados que casan con la consulta y la categoría, ya ordenados.
+pub fn filter_search_items(items: &[SearchPanelItem], query: &str, category: Option<SearchCategory>) -> Vec<SearchPanelItem>
+
+/// Lo que falta por escribir del resultado resaltado, si empieza como la consulta.
+pub fn search_panel_completion(props: &SearchPanelProps) -> Option<String>
+
+/// Tamaño que ocupa ahora: solo la barra, o la tarjeta de resultados.
 pub fn search_panel_size(props: &SearchPanelProps) -> Size
 
-/// Dos piezas de cristal separadas: cápsula de búsqueda y tarjeta de
-/// resultados, con sombra suave bajo cada una. Capas siempre iguales:
-/// panel invisible, dos piezas, un resaltado, un cursor, nueve
-/// textos y ocho iconos; lo que no se ve va de tamaño cero o vacío.
+/// El buscador con su esquina en `bounds` (usa su `x`, `y` y ancho). Las piezas
+/// de cristal van en `tiles`.
 pub fn search_panel_panel(theme: &Theme, drawings: &SearchPanelIcons, bounds: Rect, props: &SearchPanelProps) -> Overlay
 
-/// Fila bajo el punto, si es visible.
+/// Los cuellos líquidos que unen ahora la barra y sus accesos; quien pinta los
+/// funde con las piezas de `tiles`.
+pub fn search_panel_necks(bounds: Rect, props: &SearchPanelProps) -> Vec<Neck>
+
+/// Lo que hay bajo el punto.
 pub fn search_panel_hit(bounds: Rect, x: f32, y: f32, props: &SearchPanelProps) -> Option<SearchHit>
 ```
 
@@ -4063,118 +4412,6 @@ pub fn computer_art_side() -> f32
 
 /// El dibujo con su esquina en (`x`, `y`). `portable` elige el portátil.
 pub fn computer_art(theme: &Theme, x: f32, y: f32, side: f32, portable: bool) -> Icon
-```
-
-### Window Footer
-
-Pie de ventana con aviso y botones.
-
-Pie de ventana: un aviso a la izquierda y hasta dos botones a la derecha.
-
-- Módulo: `crate::components::window_footer`
-- Página con demo: /catalogo/window_footer
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_footer/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window_footer/src/lib.rs
-
-```bash
-dokka add window_footer
-```
-
-```rust
-/// Botón del pie.
-pub enum FooterControl {
-    /// El de la derecha.
-    Primary,
-    /// El que está a su izquierda.
-    Secondary,
-}
-
-/// Lo que necesita el pie.
-pub struct FooterProps<'a> {
-    /// Aviso pequeño; vacío si no hay.
-    pub hint: &'a str,
-    /// Texto del botón principal; `None` si no hay.
-    pub primary: Option<&'a str>,
-    /// Texto del botón secundario; `None` si no hay.
-    pub secondary: Option<&'a str>,
-    /// Tono del botón principal.
-    pub primary_style: ButtonStyle,
-    /// Botón con el cursor encima.
-    pub hovered: Option<FooterControl>,
-    /// Botón que se está pulsando.
-    pub pressed: Option<FooterControl>,
-}
-
-/// Alto del pie, medido desde el borde inferior de la ventana.
-pub fn window_footer_height() -> f32
-
-/// Botón del pie que hay en el punto, para una ventana que ocupa `window`.
-pub fn window_footer_hit(window: Rect, props: &FooterProps<'_>, x: f32, y: f32) -> Option<FooterControl>
-
-/// Fondos y textos del pie.
-pub fn window_footer(theme: &Theme, window: Rect, props: &FooterProps<'_>) -> (Vec<Panel>, Vec<Text>)
-```
-
-### Release Notes
-
-Tarjeta de novedades con desplazamiento.
-
-Tarjeta de novedades: encabezados, párrafos y puntos, con desplazamiento.
-
-- Módulo: `crate::components::release_notes`
-- Página con demo: /catalogo/release_notes
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/release_notes/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/release_notes/src/lib.rs
-
-```bash
-dokka add release_notes
-```
-
-```rust
-/// Lo que conviene avanzar con cada paso de la rueda.
-pub fn release_notes_scroll_step() -> f32
-
-/// Cuánto se puede desplazar como mucho en una tarjeta de este tamaño.
-pub fn release_notes_max_scroll(bounds: Rect, notes: &[NoteLine]) -> f32
-
-/// La tarjeta y las líneas que se ven con el desplazamiento `scroll`.
-/// `footnote` es un aviso pequeño al final, opcional.
-pub fn release_notes(theme: &Theme, bounds: Rect, notes: &[NoteLine], footnote: Option<&str>, scroll: f32) -> (Panel, Vec<Text>)
-```
-
-### Option Card
-
-Tarjeta de opciones con interruptores.
-
-Tarjeta de opciones: filas con un texto y su interruptor.
-
-- Módulo: `crate::components::option_card`
-- Página con demo: /catalogo/option_card
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/option_card/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/option_card/src/lib.rs
-
-```bash
-dokka add option_card
-```
-
-```rust
-/// Una fila de la tarjeta.
-pub struct OptionRow<'a> {
-    /// Texto de la opción.
-    pub label: &'a str,
-    /// Está activada.
-    pub on: bool,
-}
-
-/// Medida de una tarjeta con `rows` filas.
-pub fn option_card_size(rows: usize) -> Size
-
-/// La tarjeta con su esquina en (`x`, `y`): fondo e interruptores, textos y
-/// las líneas entre filas.
-pub fn option_card(theme: &Theme, x: f32, y: f32, rows: &[OptionRow<'_>]) -> (Vec<Panel>, Vec<Text>, Vec<Divider>)
-
-/// Fila cuyo interruptor está bajo el punto.
-pub fn option_card_hit(x: f32, y: f32, rows: usize, px: f32, py: f32) -> Option<usize>
 ```
 
 ### Settings List

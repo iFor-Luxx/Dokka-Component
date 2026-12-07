@@ -3,12 +3,13 @@ use dokka_scene::{Divider, Overlay, Panel, PieceOwners, Rect, Size};
 use dokka_theme::{Theme, volume as measures};
 
 use super::layout::{
-    mute_row, output_row, separator_rect, settings_row, slider_area, slider_touch, title_row,
-    visible_count,
+    mute_row, mute_switch, output_row, separator_rect, settings_row, slider_area, slider_touch,
+    title_row, visible_count,
 };
 use super::rows::{Rows, row_icons, row_texts};
 use super::{VolumePanelHit, VolumePanelIcons, VolumePanelProps};
-use dokka_slider::{SliderColors, SliderProps, slider_panels, slider_track_bounds};
+use dokka_slider::{SliderColors, SliderProps, slider_liquid, slider_track_bounds};
+use dokka_switch::switch_liquid;
 
 /// Tamaño del panel para estas salidas (sin ninguna, el compacto de antes).
 pub fn volume_panel_size(output_count: usize) -> Size {
@@ -20,7 +21,7 @@ pub fn volume_panel_size(output_count: usize) -> Size {
 
 /// Un solo cristal oscuro Tahoe: título con porcentaje, barra fina con
 /// tirador entre dos altavoces, sección de salidas si hay, línea,
-/// silenciar, línea y ajustes.
+/// silenciar con su interruptor, línea y ajustes.
 pub fn volume_panel(
     theme: &Theme,
     icons: &VolumePanelIcons,
@@ -30,14 +31,7 @@ pub fn volume_panel(
 ) -> Overlay {
     let title = title_row(bounds);
     let touch = slider_touch(bounds);
-    let area = slider_area(touch);
-    let track = slider_track_bounds(area);
-    let slider = SliderProps {
-        value: props.level,
-        neutral: None,
-        active: !props.is_muted,
-    };
-    let flats: [Panel; 4] = slider_panels(track, &slider, &SliderColors::glass(theme));
+    let slider = volume_slider(theme, bounds, props);
     let mute = mute_row(bounds, outputs);
     let settings = settings_row(bounds, outputs);
     let rows = Rows {
@@ -62,7 +56,10 @@ pub fn volume_panel(
             settings,
             props.hovered,
         )),
-        flat_panels: flats.into_iter().collect(),
+        flat_panels: slider
+            .into_iter()
+            .chain(volume_switch(theme, bounds, outputs, props))
+            .collect(),
         dividers: vec![
             separator(theme, bounds, outputs, 0),
             separator(theme, bounds, outputs, 1),
@@ -79,6 +76,47 @@ pub fn volume_panel(
         scale: 1.0,
         origin: (0.0, 0.0),
     }
+}
+
+/// Las piezas del componente `slider` en su sitio.
+fn volume_slider(theme: &Theme, bounds: Rect, props: &VolumePanelProps) -> [Panel; 4] {
+    let track = slider_track_bounds(slider_area(slider_touch(bounds)));
+    let slider = SliderProps {
+        value: props.level,
+        neutral: None,
+        active: !props.is_muted,
+    };
+    slider_liquid(track, &slider, &SliderColors::card(theme), &props.swell)
+}
+
+/// La pista y el tirador del componente `switch` en la fila de silencio.
+fn volume_switch(
+    theme: &Theme,
+    bounds: Rect,
+    outputs: &[AudioOutput],
+    props: &VolumePanelProps,
+) -> [Panel; 2] {
+    let touch = mute_switch(mute_row(bounds, outputs));
+    switch_liquid(theme, touch, &props.mute_switch)
+}
+
+/// Los tiradores abiertos en lente (deslizador e interruptor), para pintarlos
+/// encima como cristal, cada uno con cuánto está abierto.
+pub fn volume_panel_lenses(
+    theme: &Theme,
+    bounds: Rect,
+    props: &VolumePanelProps,
+    outputs: &[AudioOutput],
+) -> Vec<(Panel, f32)> {
+    let [.., slider] = volume_slider(theme, bounds, props);
+    let [_, switch] = volume_switch(theme, bounds, outputs, props);
+    [
+        (slider, props.swell.lift()),
+        (switch, props.mute_switch.lift()),
+    ]
+    .into_iter()
+    .filter(|(_, lift)| *lift > 0.0)
+    .collect()
 }
 
 /// Línea fina entre secciones, con el color del cristal.
