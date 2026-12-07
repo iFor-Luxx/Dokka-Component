@@ -74,6 +74,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-app-grid"
+version = "0.0.2"
+dependencies = [
+ "dokka-app-grid",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-background-panel"
 version = "0.0.2"
 dependencies = [
@@ -100,10 +112,76 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-calendar-panel"
+version = "0.0.2"
+dependencies = [
+ "dokka-calendar-panel",
+ "dokka-nav-pill",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "js-sys",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-control-center-panel"
+version = "0.0.2"
+dependencies = [
+ "dokka-control-center-panel",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-control-gallery"
+version = "0.0.2"
+dependencies = [
+ "dokka-control-center-panel",
+ "dokka-control-gallery",
+ "dokka-icons",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-gradual-blur"
+version = "0.0.2"
+dependencies = [
+ "dokka-gradual-blur",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-language-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-language-panel",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-menu-panel"
+version = "0.0.2"
+dependencies = [
+ "dokka-menu-panel",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -160,12 +238,86 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-popup-panel"
+version = "0.0.2"
+dependencies = [
+ "dokka-popup-panel",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-preview-card"
+version = "0.0.2"
+dependencies = [
+ "dokka-preview-card",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-search-field"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-search-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-search-panel"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-search-panel",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-segmented-control"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
  "dokka-segmented-control",
  "dokka-settings-group",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-settings-group"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-settings-group",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-settings-list"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-scene",
+ "dokka-settings-list",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -442,6 +594,7 @@ name = "dokka-web-canvas"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
+ "dokka-theme",
  "js-sys",
  "wasm-bindgen",
  "web-sys",

@@ -8,6 +8,8 @@ export const navegacion = [
       { href: "/#resumen", texto: "Resumen" },
       { href: "/#instalacion", texto: "Instalación" },
       { href: "/#codigo", texto: "Código" },
+      { href: "/#como-funcionan", texto: "Cómo funcionan" },
+      { href: "/#accesibilidad", texto: "Accesibilidad" },
     ],
   },
   {
@@ -15,14 +17,6 @@ export const navegacion = [
     enlaces: [
       { href: "/#catalogo", texto: "Catálogo" },
       ...componentes.map((c) => ({ href: `/catalogo/${c.slug}`, texto: c.nombre })),
-    ],
-  },
-  {
-    grupo: "Referencia",
-    enlaces: [
-      { href: "/#como-funcionan", texto: "Cómo funcionan" },
-      { href: "/#props", texto: "Props y valores" },
-      { href: "/#accesibilidad", texto: "Accesibilidad" },
     ],
   },
 ]

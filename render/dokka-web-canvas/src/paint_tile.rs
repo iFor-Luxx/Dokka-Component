@@ -18,7 +18,6 @@ fn with_alpha(color: Color, alpha: u8) -> Color {
 /// pero el borde es un filo de luz en diagonal y lleva un brillo suave arriba.
 /// Los degradados salen de `tile_brushes.rs` de la app de Windows.
 pub fn paint_tile(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    let panel = &crate::material::tinted(panel);
     blur_backdrop(ctx, panel)?;
     let b = panel.bounds;
     let (x, y, w, h) = (

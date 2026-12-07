@@ -4,12 +4,14 @@ use web_sys::CanvasRenderingContext2d;
 
 use crate::paint_drawing::paint_icon;
 use crate::paint_glass::paint_glass;
+use crate::paint_gradual_blur::paint_gradual_blur;
 use crate::paint_label::paint_label;
 use crate::paint_marks::{paint_cursor, paint_divider, paint_dot};
 use crate::paint_panel::paint_panel;
 use crate::paint_pointer::paint_pointer;
 use crate::paint_shadow::paint_shadow;
 use crate::paint_text::paint_text;
+use crate::paint_thumbnail::paint_thumbnail;
 use crate::paint_tile::paint_tile;
 
 /// `true` si el fondo lleva cristal: tinte o borde con alfa visible.
@@ -52,6 +54,27 @@ pub fn paint_scene(ctx: &CanvasRenderingContext2d, scene: &Scene) -> Result<(), 
     for text in &scene.texts {
         paint_text(ctx, text)?;
     }
+    if let Some(veil) = &scene.header_veil {
+        paint_gradual_blur(ctx, &veil.blur)?;
+        for panel in &veil.panels {
+            paint_glass(ctx, panel)?;
+        }
+        for panel in &veil.flats {
+            paint_panel(ctx, panel)?;
+        }
+        for divider in &veil.dividers {
+            paint_divider(ctx, divider);
+        }
+        for icon in &veil.icons {
+            paint_icon(ctx, icon)?;
+        }
+        for text in &veil.texts {
+            paint_text(ctx, text)?;
+        }
+    }
+    for thumbnail in &scene.thumbnails {
+        paint_thumbnail(ctx, thumbnail)?;
+    }
     for label in &scene.labels {
         paint_label(ctx, label)?;
     }
@@ -79,6 +102,9 @@ pub fn paint_overlay(ctx: &CanvasRenderingContext2d, overlay: &Overlay) -> Resul
     }
     if has_glass(&overlay.panel) {
         paint_glass(ctx, &overlay.panel)?;
+    }
+    for thumbnail in &overlay.thumbnails {
+        paint_thumbnail(ctx, thumbnail)?;
     }
     if let Some(shadow) = &overlay.tile_shadow {
         for tile in &overlay.tiles {

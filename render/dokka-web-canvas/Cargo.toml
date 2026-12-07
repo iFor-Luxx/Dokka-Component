@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 dokka-scene.workspace = true
+dokka-theme.workspace = true
 js-sys.workspace = true
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = [

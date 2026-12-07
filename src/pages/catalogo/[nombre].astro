@@ -4,7 +4,6 @@ import Docs from "@/layouts/Docs.astro"
 import Codigo from "@/sections/Codigo.astro"
 import ComponenteInstalar from "@/sections/ComponenteInstalar.astro"
 import ComponenteVista from "@/sections/ComponenteVista.astro"
-import Props from "@/sections/Props.astro"
 
 export function getStaticPaths() {
   return componentes.map((c) => ({ params: { nombre: c.slug }, props: { c } }))
@@ -17,5 +16,4 @@ const { c } = Astro.props
   <ComponenteVista componente={c} />
   <ComponenteInstalar slug={c.slug} />
   {c.disponible && <Codigo />}
-  <Props componente={c} />
 </Docs>

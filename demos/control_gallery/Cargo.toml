@@ -1,0 +1,22 @@
+[package]
+name = "dokka-demo-control-gallery"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-web-canvas.workspace = true
+dokka-control-gallery = { path = "../../components/control_gallery" }
+dokka-control-center-panel = { path = "../../components/control_center_panel" }
+dokka-model.workspace = true
+dokka-icons.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

@@ -9,7 +9,9 @@ use dokka_settings_group::{group_labels, group_panel};
 use dokka_switch::{SwitchProps, switch_panels};
 use dokka_theme::Theme;
 
-use dokka_web_canvas::{Demo, Input, Response, paint_panel, paint_text, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, glass_card, paint_glass, paint_panel, paint_text, run,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -34,7 +36,10 @@ impl Demo for SwitchDemo {
         ctx.translate(f64::from(x), f64::from(y))?;
 
         let group = layout::group();
-        paint_panel(ctx, &group_panel(&self.theme, &group))?;
+        paint_glass(
+            ctx,
+            &glass_card(&self.theme, group_panel(&self.theme, &group)),
+        )?;
         for text in group_labels(&self.theme, &group, &[false]) {
             paint_text(ctx, &text)?;
         }

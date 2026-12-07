@@ -35,3 +35,12 @@ pub fn paint_backdrop(ctx: &CanvasRenderingContext2d, width: f32, height: f32) {
     }
     ctx.stroke();
 }
+
+/// Color liso del fondo según el tema del sitio, para lavados que deben fundirse con él.
+pub fn backdrop_color() -> dokka_scene::Color {
+    if site_is_dark() {
+        dokka_scene::Color::rgba(0x04, 0x0e, 0x1c, 255)
+    } else {
+        dokka_scene::Color::rgba(0xf3, 0xef, 0xe8, 255)
+    }
+}

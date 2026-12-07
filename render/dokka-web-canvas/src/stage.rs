@@ -7,7 +7,6 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, KeyboardEvent, MouseE
 
 use crate::demo::{Demo, Input};
 use crate::fonts::load_icon_font;
-use crate::site_messages::listen_to_site;
 use crate::site_theme::watch_site_theme;
 
 fn fail(message: &str) -> JsValue {
@@ -206,10 +205,6 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
     {
         let stage = Rc::clone(&stage);
         watch_site_theme(move || schedule(&stage))?;
-    }
-    {
-        let stage = Rc::clone(&stage);
-        listen_to_site(move || schedule(&stage))?;
     }
     schedule(&stage);
     Ok(())

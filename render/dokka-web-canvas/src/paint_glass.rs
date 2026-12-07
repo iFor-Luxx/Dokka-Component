@@ -3,14 +3,15 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
 use crate::device_scale::device_scale;
-use crate::material::{material, tinted};
 use crate::paint_panel::paint_panel;
 use crate::rounded_rect::trace_rounded_rect;
+
+/// Desenfoque del fondo bajo el cristal, en píxeles lógicos (aproxima el del sistema).
+const BLUR: f64 = 24.0;
 
 /// Cristal: el fondo ya pintado se desenfoca dentro de la forma del panel y
 /// encima va el tinte con su borde, igual que `PanelLayer::add`.
 pub fn paint_glass(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    let panel = &tinted(panel);
     blur_backdrop(ctx, panel)?;
     paint_panel(ctx, panel)
 }
@@ -34,12 +35,29 @@ pub(crate) fn blur_backdrop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Re
     ctx.save();
     trace_rounded_rect(ctx, b, panel.corner_radius)?;
     ctx.clip();
-    ctx.set_filter(&format!("blur({}px)", material().blur * scale));
+    ctx.set_filter(&format!("blur({}px)", BLUR * scale));
     // Se dibuja sin la transformación: el origen y el destino van en píxeles de dispositivo.
     ctx.reset_transform()?;
     ctx.draw_image_with_html_canvas_element_and_sw_and_sh_and_dx_and_dy_and_dw_and_dh(
         &canvas, sx, sy, sw, sh, sx, sy, sw, sh,
     )?;
+    // Base de luminosidad del acrílico: aclara el fondo bajo el cristal, igual para todos
+    // los paneles (los tintes del tema están pensados para un escritorio claro).
+    ctx.reset_transform()?;
+    ctx.set_filter("none");
+    ctx.set_fill_style_str("rgba(255, 255, 255, 0.6)");
+    ctx.fill_rect(sx, sy, sw, sh);
     ctx.restore();
     Ok(())
+}
+
+/// Tarjeta de ajustes sobre cristal: en Windows va dentro de la ventana de
+/// Preferencias (`settings.sidebar`); suelta, con su tinte casi transparente,
+/// se vería distinta al resto de paneles. Se le da el mismo cristal.
+pub fn glass_card(theme: &dokka_theme::Theme, panel: Panel) -> Panel {
+    Panel {
+        tint: theme.settings.sidebar,
+        border: theme.settings.sidebar_border,
+        ..panel
+    }
 }

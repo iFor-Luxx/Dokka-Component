@@ -6,7 +6,9 @@ use dokka_segmented_control::{
 };
 use dokka_settings_group::{SettingsGroupProps, group_labels, group_panel, row_bounds_for};
 use dokka_theme::{Theme, settings as measures};
-use dokka_web_canvas::{Demo, Input, Response, contains, paint_panel, paint_text, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, contains, glass_card, paint_glass, paint_panel, paint_text, run,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -37,7 +39,7 @@ fn origin(size: (f32, f32)) -> (f32, f32) {
 }
 
 fn options() -> Vec<String> {
-    ["Claro", "Oscuro", "Automático"].map(String::from).to_vec()
+    ["Claro", "Oscuro", "Auto"].map(String::from).to_vec()
 }
 
 impl Demo for SegmentedDemo {
@@ -46,7 +48,10 @@ impl Demo for SegmentedDemo {
         let (x, y) = origin(size);
         ctx.translate(f64::from(x), f64::from(y))?;
         let group = group();
-        paint_panel(ctx, &group_panel(&self.theme, &group))?;
+        paint_glass(
+            ctx,
+            &glass_card(&self.theme, group_panel(&self.theme, &group)),
+        )?;
         for text in group_labels(&self.theme, &group, &[false]) {
             paint_text(ctx, &text)?;
         }
@@ -57,7 +62,10 @@ impl Demo for SegmentedDemo {
         for panel in segmented_panels(&self.theme, touch(), &props) {
             paint_panel(ctx, &panel)?;
         }
-        for text in segmented_texts(&self.theme, touch(), &props) {
+        for mut text in segmented_texts(&self.theme, touch(), &props) {
+            // Sobre el cristal claro el gris del tema casi no se lee: las opciones sin
+            // elegir usan el color de texto normal.
+            text.color = self.theme.settings.row_text;
             paint_text(ctx, &text)?;
         }
         Ok(())
