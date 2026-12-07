@@ -12,4 +12,7 @@ const { slug } = Astro.props
 <section class="flex flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
   <InstallCommand client:load comandos={comandoAnadir(slug)} />
+  <p class="text-sm text-muted-foreground">
+    ¿Primera vez? Antes <a href="/#instalacion" class="underline underline-offset-4">instala el comando</a>.
+  </p>
 </section>

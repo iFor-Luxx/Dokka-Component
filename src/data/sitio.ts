@@ -16,7 +16,7 @@ export const vitrina = [
 
 export const caracteristicas = [
   { nombre: "Construida sobre un núcleo", descripcion: "Todos los componentes comparten la escena y el tema. Los iconos y los modelos de datos se suman solo donde hacen falta." },
-  { nombre: "Escalable", descripcion: "Los componentes dependen del núcleo y nunca al revés. Cada uno es un crate aparte: se suman nuevos sin tocar los que ya usas." },
+  { nombre: "Escalable", descripcion: "Los componentes dependen del núcleo y nunca al revés. Cada uno va por separado: se suman nuevos sin tocar los que ya usas." },
   { nombre: "El diseño ya está resuelto", descripcion: "Cada componente define sus formas, colores y medidas al estilo macOS. Tu renderizador solo tiene que pintarlos." },
   { nombre: "De un interruptor a un panel entero", descripcion: "Controles como deslizadores y selectores, pero también centro de control, buscador y cuadrícula de apps." },
   { nombre: "Ligera", descripcion: "La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas." },
@@ -60,7 +60,7 @@ export const familias = [
 ]
 
 export const ejemplo = `use dokka_scene::{Panel, Rect};
-use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
 pub fn interruptor(encendido: bool) -> [Panel; 2] {
     let tema = dokka_theme::light();
@@ -93,7 +93,7 @@ export const piezas = [
 ]
 
 export const ejemploProyecto = `use dokka_scene::{Panel, Rect};
-use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
 const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
 
@@ -120,16 +120,16 @@ impl Ajustes {
 
 // Lo que permite adaptar la librería a un proyecto.
 export const adaptaciones = [
-  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se suma como una dependencia más, sin reorganizar tu código. Solo tienes que conectar sus piezas a tu renderizador." },
+  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se suma como un módulo más de tu código, sin reorganizarlo. Solo tienes que conectar sus piezas a tu renderizador." },
   { nombre: "Escritorio o navegador", descripcion: "Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente." },
   { nombre: "Tu propio dibujo", descripcion: "Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses." },
   { nombre: "Tus colores", descripcion: "Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente." },
   { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: cada componente se añade por separado." },
-  { nombre: "Cambios a fondo", descripcion: "Copia el código a tu proyecto para ajustar medidas, forma o comportamiento." },
+  { nombre: "Cambios a fondo", descripcion: "El código está en tu proyecto: ajusta medidas, forma o comportamiento." },
 ]
 
 export const ejemploTema = `use dokka_scene::{Color, Panel, Rect};
-use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
 pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
     let mut tema = dokka_theme::light();

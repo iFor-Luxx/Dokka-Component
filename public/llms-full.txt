@@ -2,16 +2,16 @@
 
 > Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 27 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
-Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
+Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
 Dokka Components UI es una librería de componentes escritos en Rust para construir interfaces de escritorio con el acabado de macOS: superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente de principio a fin. Reúne desde las piezas básicas, como interruptores, deslizadores y selectores, hasta paneles completos de batería, red, sonido y música, un centro de control, un calendario, un buscador, una cuadrícula de aplicaciones y menús contextuales.
 
-Cada componente es su propio crate y devuelve una descripción de qué dibujar: formas, textos e iconos con su posición y color. El pintado lo pone el renderizador de tu aplicación, así que no impone ventanas ni marcos de trabajo; para el navegador, el repositorio incluye el que usan las demos. Añade solo los que necesites con Cargo, o copia su código, cámbialo y hazlo tuyo. Todos tienen una demo interactiva, su comando de instalación y el código fuente a la vista.
+Cada componente devuelve una descripción de qué dibujar: formas, textos e iconos con su posición y color. El pintado lo pone el renderizador de tu aplicación, así que no impone ventanas ni marcos de trabajo; para el navegador, el repositorio incluye el que usan las demos. Con un solo comando, el código de los que necesites queda en tu proyecto: cámbialo y hazlo tuyo. Todos tienen una demo interactiva, su comando de instalación y el código fuente a la vista.
 
 ## Características
 
 - **Construida sobre un núcleo**: Todos los componentes comparten la escena y el tema. Los iconos y los modelos de datos se suman solo donde hacen falta.
-- **Escalable**: Los componentes dependen del núcleo y nunca al revés. Cada uno es un crate aparte: se suman nuevos sin tocar los que ya usas.
+- **Escalable**: Los componentes dependen del núcleo y nunca al revés. Cada uno va por separado: se suman nuevos sin tocar los que ya usas.
 - **El diseño ya está resuelto**: Cada componente define sus formas, colores y medidas al estilo macOS. Tu renderizador solo tiene que pintarlos.
 - **De un interruptor a un panel entero**: Controles como deslizadores y selectores, pero también centro de control, buscador y cuadrícula de apps.
 - **Ligera**: La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas.
@@ -20,8 +20,9 @@ Cada componente es su propio crate y devuelve una descripción de qué dibujar: 
 ## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024).
-- Los crates se añaden desde el repositorio con `cargo add --git https://github.com/iFor-Luxx/Dokka-Component <crate>`; no pongas versiones de crates.io.
-- El nombre del crate lleva guiones (`dokka-search-field`) y el del módulo guiones bajos (`dokka_search_field`).
+- Instala el comando una vez con `cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka` y añade componentes con `dokka add <componente>`, dentro de la carpeta del proyecto.
+- `dokka add` copia el código a `src/components/<componente>/`, declara `mod components;` y añade las bases al `Cargo.toml`. Los componentes no están en crates.io.
+- Un componente se importa como `crate::components::search_field`; las bases, como `dokka_scene` y `dokka_theme`.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
 - Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
 - No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
@@ -30,23 +31,23 @@ Cada componente es su propio crate y devuelve una descripción de qué dibujar: 
 
 ## Instalación
 
-1. Instala las bases (la escena y el tema, que usan todos los componentes):
+1. Instala el comando, una sola vez:
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-scene dokka-theme
+cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka
 ```
 
-2. Añade componentes. Este es el interruptor:
+2. En la carpeta de tu proyecto (edición 2024), añade componentes. Este es el interruptor:
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch
+dokka add switch
 ```
 
 3. Impórtalo. El componente devuelve paneles: posición, forma y color. No abre ventanas ni pinta; eso lo hace el renderizador de tu aplicación.
 
 ```rust
 use dokka_scene::{Panel, Rect};
-use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
 pub fn interruptor(encendido: bool) -> [Panel; 2] {
     let tema = dokka_theme::light();
@@ -63,7 +64,7 @@ La aplicación guarda el dato, pide el dibujo al componente y, cuando alguien pu
 
 ```rust
 use dokka_scene::{Panel, Rect};
-use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
 const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
 
@@ -121,14 +122,14 @@ pub fn pintar(ctx: &CanvasRenderingContext2d, paneles: &[Panel]) -> Result<(), J
 Con una capa (`Overlay`), por ejemplo el calendario completo. Además de lo anterior:
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme dokka-icons dokka-nav-pill dokka-popup-panel
+dokka add calendar_panel
 ```
 
 ```rust
-use dokka_calendar_panel::{
+use crate::components::calendar_panel::{
     calendar_month, calendar_panel, calendar_pill_props, calendar_size, calendar_step,
 };
-use dokka_nav_pill::NavPillIcons;
+use crate::components::nav_pill::NavPillIcons;
 use dokka_scene::{Overlay, Rect};
 use dokka_theme::Theme;
 use dokka_web_canvas::paint_overlay;
@@ -192,12 +193,12 @@ Las dependencias van en un solo sentido, hacia el núcleo:
 
 ## Adaptación
 
-- **Proyectos nuevos o en marcha**: Se suma como una dependencia más, sin reorganizar tu código. Solo tienes que conectar sus piezas a tu renderizador.
+- **Proyectos nuevos o en marcha**: Se suma como un módulo más de tu código, sin reorganizarlo. Solo tienes que conectar sus piezas a tu renderizador.
 - **Escritorio o navegador**: Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente.
 - **Tu propio dibujo**: Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses.
 - **Tus colores**: Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente.
 - **Solo lo que necesitas**: Un interruptor suelto o los paneles completos: cada componente se añade por separado.
-- **Cambios a fondo**: Copia el código a tu proyecto para ajustar medidas, forma o comportamiento.
+- **Cambios a fondo**: El código está en tu proyecto: ajusta medidas, forma o comportamiento.
 
 Los componentes describen solo el dibujo. El uso con teclado, el foco y los lectores de pantalla los pone la aplicación.
 
@@ -205,7 +206,7 @@ Cambiar un color:
 
 ```rust
 use dokka_scene::{Color, Panel, Rect};
-use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
 pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
     let mut tema = dokka_theme::light();
@@ -1032,13 +1033,13 @@ Interruptor estilo Tahoe: pista redondeada con tirador alargado.
 No sabe qué ajusta: recibe si está encendido y dibuja su pista y su
 tirador en cápsula con los colores del tema. Sin texto ni iconos.
 
-- Crate: `dokka-switch`
+- Módulo: `crate::components::switch`
 - Página con demo: /catalogo/switch
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/switch/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
+dokka add switch
 ```
 
 ```rust
@@ -1070,13 +1071,13 @@ siempre (de tamaño cero si no se ven) y su estilo no cambia al arrastrar: así 
 reconstruyen capas. El área deja medio tirador de aire a cada lado para que el tirador no
 se salga en los extremos. Sin saber qué ajusta.
 
-- Crate: `dokka-slider`
+- Módulo: `crate::components::slider`
 - Página con demo: /catalogo/slider
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/slider/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-slider dokka-scene dokka-theme
+dokka add slider
 ```
 
 ```rust
@@ -1177,13 +1178,13 @@ Da dos planos (fondo y pastilla) y un texto por opción, y el segmento
 bajo un punto con la misma geometría del dibujo. Los textos caben con el
 ancho del tema.
 
-- Crate: `dokka-segmented-control`
+- Módulo: `crate::components::segmented_control`
 - Página con demo: /catalogo/segmented_control
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/segmented_control/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-segmented-control dokka-scene dokka-theme
+dokka add segmented_control
 ```
 
 ```rust
@@ -1221,13 +1222,13 @@ Puntos para indicar y cambiar de página.
 
 Puntos de página sin saber qué es el Launchpad.
 
-- Crate: `dokka-page-dots`
+- Módulo: `crate::components::page_dots`
 - Página con demo: /catalogo/page_dots
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/page_dots/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-page-dots dokka-scene dokka-theme
+dokka add page_dots
 ```
 
 ```rust
@@ -1260,13 +1261,13 @@ Píldora segmentada de navegación estilo Tahoe: cápsula con dos
 chevrones Lucide y una línea corta en el centro. No sabe qué navega:
 recibe su rectángulo, qué lados están disponibles y el hover.
 
-- Crate: `dokka-nav-pill`
+- Módulo: `crate::components::nav_pill`
 - Página con demo: /catalogo/nav_pill
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/nav_pill/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-nav-pill dokka-scene dokka-theme dokka-icons
+dokka add nav_pill
 ```
 
 ```rust
@@ -1328,13 +1329,13 @@ Botones de cerrar, minimizar y ampliar la ventana.
 
 
 
-- Crate: `dokka-window-controls`
+- Módulo: `crate::components::window_controls`
 - Página con demo: /catalogo/window_controls
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window_controls/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-window-controls dokka-scene dokka-theme dokka-icons
+dokka add window_controls
 ```
 
 ```rust
@@ -1373,13 +1374,13 @@ Casilla de búsqueda.
 
 Casilla de búsqueda sin saber qué es el Launchpad.
 
-- Crate: `dokka-search-field`
+- Módulo: `crate::components::search_field`
 - Página con demo: /catalogo/search_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/search_field/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-field dokka-scene dokka-theme
+dokka add search_field
 ```
 
 ```rust
@@ -1449,13 +1450,13 @@ anillo de 64, porcentaje y tipo/"Cargando"/"Hace N min". Lista: filas
 con círculo de 34, nombre, detalle y porcentaje con batería. Sin
 aparatos, solo el título. Sin interacción: no hay `hit`.
 
-- Crate: `dokka-battery-panel`
+- Módulo: `crate::components::battery_panel`
 - Página con demo: /catalogo/battery_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/battery_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-battery-panel dokka-scene dokka-theme dokka-model dokka-icons
+dokka add battery_panel
 ```
 
 ```rust
@@ -1499,13 +1500,13 @@ oscuro con título, estado con círculo e internet, línea y ajustes.
 El círculo activo es blanco con icono azul; el apagado, translúcido
 con icono blanco. El icono blanco de la barra sale de `for_bar`.
 
-- Crate: `dokka-network-panel`
+- Módulo: `crate::components::network_panel`
 - Página con demo: /catalogo/network_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/network_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-network-panel dokka-scene dokka-theme dokka-icons
+dokka add network_panel
 ```
 
 ```rust
@@ -1583,13 +1584,13 @@ Lista de idiomas estilo Tahoe: un solo cristal oscuro con título,
 una fila compacta por idioma con marca y código, línea y ajustes.
 En la barra el idioma es su código en texto.
 
-- Crate: `dokka-language-panel`
+- Módulo: `crate::components::language_panel`
 - Página con demo: /catalogo/language_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/language_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-language-panel dokka-scene dokka-theme dokka-icons
+dokka add language_panel
 ```
 
 ```rust
@@ -1641,13 +1642,13 @@ Cristal único de música sin saber qué es la barra: carátula cuadrada
 recortados con "…" y controles grandes de anterior, pausa/reproducir y
 siguiente; sin canción, atenuados.
 
-- Crate: `dokka-music-panel`
+- Módulo: `crate::components::music_panel`
 - Página con demo: /catalogo/music_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/music_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-music-panel dokka-scene dokka-theme dokka-icons
+dokka add music_panel
 ```
 
 ```rust
@@ -1709,13 +1710,13 @@ reconstruir capas. El deslizador es el componente `slider`
 (cuatro planos, sin puntos): la geometría vive en `layout` y el dibujo,
 el golpe y el arrastre salen de él.
 
-- Crate: `dokka-volume-panel`
+- Módulo: `crate::components::volume_panel`
 - Página con demo: /catalogo/volume_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/volume_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-volume-panel dokka-scene dokka-theme dokka-model dokka-icons dokka-slider
+dokka add volume_panel
 ```
 
 ```rust
@@ -1787,13 +1788,13 @@ Un solo cristal claro con la insignia azul, el título con la versión,
 la descripción en dos líneas y dos botones abajo del mismo ancho:
 "Más tarde" y "Instalar" ("Probar" con versión de prueba).
 
-- Crate: `dokka-update-card`
+- Módulo: `crate::components::update_card`
 - Página con demo: /catalogo/update_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/update_card/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-update-card dokka-scene dokka-theme dokka-model dokka-icons
+dokka add update_card
 ```
 
 ```rust
@@ -1842,13 +1843,13 @@ Apps en segundo plano estilo Tahoe: un solo cristal con título y una
 fila por app (círculo suave con su icono real y nombre); sin apps,
 el mensaje de vacío. Como el resto de paneles de la barra.
 
-- Crate: `dokka-background-panel`
+- Módulo: `crate::components::background_panel`
 - Página con demo: /catalogo/background_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/background_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-background-panel dokka-scene dokka-theme dokka-model
+dokka add background_panel
 ```
 
 ```rust
@@ -1890,13 +1891,13 @@ comunes en `paint`, el reparto en `layout` y la burbuja de editar con sus botone
 `edit`. No conoce ninguna isla ni llama a Windows: describe qué dibujar y qué zona se
 pulsa.
 
-- Crate: `dokka-control-center-panel`
+- Módulo: `crate::components::control_center_panel`
 - Página con demo: /catalogo/control_center_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_center_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-center-panel dokka-scene dokka-theme dokka-model dokka-icons dokka-slider
+dokka add control_center_panel
 ```
 
 ```rust
@@ -2048,13 +2049,13 @@ en el centro (mismo tamaño y mismo dibujo) con su nombre debajo. Abajo
 queda fijo el aviso con el botón "Aceptar". No sabe de la isla: recibe
 qué dibujar y dice qué zona se pulsa.
 
-- Crate: `dokka-control-gallery`
+- Módulo: `crate::components::control_gallery`
 - Página con demo: /catalogo/control_gallery
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_gallery/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-gallery dokka-scene dokka-theme dokka-model dokka-icons dokka-control-center-panel dokka-slider dokka-search-field
+dokka add control_gallery
 ```
 
 ```rust
@@ -2171,13 +2172,13 @@ Calendario del mes con navegación.
 
 
 
-- Crate: `dokka-calendar-panel`
+- Módulo: `crate::components::calendar_panel`
 - Página con demo: /catalogo/calendar_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/calendar_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/calendar_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme dokka-icons dokka-nav-pill dokka-popup-panel
+dokka add calendar_panel
 ```
 
 ```rust
@@ -2229,13 +2230,13 @@ Los iconos llegan con formas distintas. Si ya llenan un cuadrado, ocupan toda la
 si son una silueta (un círculo, un escudo) se centran sobre un degradado claro sacado de
 sus propios colores. Así todas las apps se ven del mismo tamaño y forma.
 
-- Crate: `dokka-app-tile`
+- Módulo: `crate::components::app_tile`
 - Página con demo: /catalogo/app_tile
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_tile/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-tile dokka-scene dokka-theme
+dokka add app_tile
 ```
 
 ```rust
@@ -2249,13 +2250,13 @@ Cuadrícula de apps a pantalla completa.
 
 Cuadrícula de apps sin saber qué es el Launchpad.
 
-- Crate: `dokka-app-grid`
+- Módulo: `crate::components::app_grid`
 - Página con demo: /catalogo/app_grid
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_grid/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-grid dokka-scene dokka-theme
+dokka add app_grid
 ```
 
 ```rust
@@ -2305,13 +2306,13 @@ Buscador tipo Spotlight de Tahoe: cápsula grande con lupa y texto más
 tarjeta de resultados con icono y "Sin resultados"; la fila resaltada
 es una cápsula translúcida.
 
-- Crate: `dokka-search-panel`
+- Módulo: `crate::components::search_panel`
 - Página con demo: /catalogo/search_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/search_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-panel dokka-scene dokka-theme dokka-icons dokka-search-field
+dokka add search_panel
 ```
 
 ```rust
@@ -2385,13 +2386,13 @@ Etiqueta flotante con una punta hacia lo que describe.
 
 Etiqueta flotante con una punta hacia lo que describe.
 
-- Crate: `dokka-tooltip`
+- Módulo: `crate::components::tooltip`
 - Página con demo: /catalogo/tooltip
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/tooltip/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-tooltip dokka-scene dokka-theme
+dokka add tooltip
 ```
 
 ```rust
@@ -2409,13 +2410,13 @@ Menú contextual con submenús.
 Menú propio del clic derecho: filas de texto con resaltado, punta
 e iconos de marca elegida y chevrón.
 
-- Crate: `dokka-menu-panel`
+- Módulo: `crate::components::menu_panel`
 - Página con demo: /catalogo/menu_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menu_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-menu-panel dokka-scene dokka-theme dokka-icons
+dokka add menu_panel
 ```
 
 ```rust
@@ -2486,13 +2487,13 @@ Miniaturas de las ventanas abiertas de una app.
 
 Vistas en vivo de las ventanas de una app, con su título y controles de música.
 
-- Crate: `dokka-preview-card`
+- Módulo: `crate::components::preview_card`
 - Página con demo: /catalogo/preview_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/preview_card/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-preview-card dokka-scene dokka-theme dokka-icons dokka-popup-panel
+dokka add preview_card
 ```
 
 ```rust
@@ -2554,13 +2555,13 @@ Fondo de los paneles flotantes y su colocación.
 
 Fondo común de los paneles flotantes y colocación sobre un punto.
 
-- Crate: `dokka-popup-panel`
+- Módulo: `crate::components::popup_panel`
 - Página con demo: /catalogo/popup_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popup_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/popup_panel/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-popup-panel dokka-scene dokka-theme
+dokka add popup_panel
 ```
 
 ```rust
@@ -2591,13 +2592,13 @@ Barra lateral de una ventana de ajustes.
 
 
 
-- Crate: `dokka-settings-list`
+- Módulo: `crate::components::settings_list`
 - Página con demo: /catalogo/settings_list
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_list/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_list/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-list dokka-scene dokka-theme
+dokka add settings_list
 ```
 
 ```rust
@@ -2656,13 +2657,13 @@ etiquetas y la geometría de cada fila para que la isla coloque sus
 interruptores y deslizadores. Las filas pueden medir distinto (el
 deslizador es más alto por sus textos). Sin iconos ni texto dibujado.
 
-- Crate: `dokka-settings-group`
+- Módulo: `crate::components::settings_group`
 - Página con demo: /catalogo/settings_group
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_group/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_group/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-group dokka-scene dokka-theme
+dokka add settings_group
 ```
 
 ```rust
@@ -2711,13 +2712,13 @@ Desenfoque progresivo en el borde de una lista o cabecera.
 Desenfoque progresivo estilo macOS, para cualquier borde con contenido
 que pasa por debajo (cabeceras, pies, listas).
 
-- Crate: `dokka-gradual-blur`
+- Módulo: `crate::components::gradual_blur`
 - Página con demo: /catalogo/gradual_blur
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/gradual_blur/src/lib.rs
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-gradual-blur dokka-scene dokka-theme
+dokka add gradual_blur
 ```
 
 ```rust
