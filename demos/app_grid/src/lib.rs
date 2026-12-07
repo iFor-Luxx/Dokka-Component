@@ -316,7 +316,10 @@ impl Demo for LaunchpadDemo {
             tint: self.theme.launchpad.background,
             border: self.theme.launchpad.background,
         };
-        paint_veil(ctx, &veil)?;
+        // En claro no hay velo: desenfocaría la cuadrícula que comparten las demás demos.
+        if dark {
+            paint_veil(ctx, &veil)?;
+        }
         paint_veil(ctx, &search_panel(&self.theme, &search))?;
         paint_veil(ctx, &dot_halo(&self.theme, &dots))?;
 

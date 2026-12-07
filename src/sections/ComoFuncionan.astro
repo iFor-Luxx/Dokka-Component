@@ -3,9 +3,18 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
+import { repositorio } from "@/data/instalacion"
+import { ejemploPintado, ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
 
 const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
+const pintado = [{ id: "pintado", label: "pintar.rs", cmd: ejemploPintado }]
+const dependencias = [
+  {
+    id: "web",
+    label: "cargo add",
+    cmd: [`cargo add --git ${repositorio} dokka-web-canvas`, "cargo add wasm-bindgen", "cargo add web-sys --features CanvasRenderingContext2d"].join(String.fromCharCode(10)),
+  },
+]
 ---
 
 <section id="como-funcionan" class="flex scroll-mt-24 flex-col gap-5">
@@ -22,6 +31,9 @@ const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
       </Fragment>
     ))}
   </div>
+  <p class="text-muted-foreground">
+    Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa. Tu aplicación se las entrega a su renderizador, que es quien las pinta.
+  </p>
 
   <h3 class="mt-4 text-base font-semibold">En tu proyecto</h3>
   <p class="text-muted-foreground">
@@ -29,9 +41,16 @@ const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
   </p>
   <InstallCommand client:load comandos={codigo} language="rust" />
 
+  <h3 class="mt-4 text-base font-semibold">Verlo en pantalla</h3>
+  <p class="text-muted-foreground">
+    En el navegador puedes usar el renderizador del repositorio, el mismo de las demos. En otras plataformas, tu aplicación pinta esas piezas con el suyo.
+  </p>
+  <InstallCommand client:load comandos={dependencias} />
+  <InstallCommand client:load comandos={pintado} language="rust" />
+
   <h3 class="mt-4 text-base font-semibold">Cada pieza conoce solo lo necesario</h3>
   <p class="text-muted-foreground">
-    Las dependencias van en un solo sentido, hacia el núcleo. Por eso puedes cambiar, añadir o quitar una pieza sin arrastrar las demás.
+    Las dependencias van en un solo sentido, hacia el núcleo. Por eso puedes añadir o quitar componentes sin tocar el resto.
   </p>
   <Table>
     <TableHeader>

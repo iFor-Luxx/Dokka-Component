@@ -23,7 +23,7 @@ const marcas = [
   <h1 class="font-serif text-4xl leading-none tracking-tight sm:text-6xl">Dokka Components UI</h1>
   <div class="flex flex-wrap gap-2">
     <Badge className="bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200">{componentes.length} componentes</Badge>
-    <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-200">Rust 2024</Badge>
+    <Badge className="bg-orange-100 text-orange-800 dark:bg-orange-400/15 dark:text-orange-200">Rust</Badge>
     <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200">Código abierto</Badge>
     <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200">Licencia MIT</Badge>
   </div>
@@ -31,7 +31,7 @@ const marcas = [
     Dokka Components UI es una librería de componentes escritos en Rust para construir interfaces de escritorio con el acabado de macOS: superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente de principio a fin. Reúne desde las piezas básicas, como interruptores, deslizadores y selectores, hasta paneles completos de batería, red, sonido y música, un centro de control, un calendario, un buscador, una cuadrícula de aplicaciones y menús contextuales.
   </p>
   <p class="leading-7 text-muted-foreground">
-    Cada componente es un crate independiente que describe con precisión qué dibujar y deja el pintado a tu renderizador, así que se integra en tu aplicación sin imponer ventanas ni marcos de trabajo. Añade solo los que necesites con Cargo, o copia su código, cámbialo y hazlo tuyo. Todos tienen una demo interactiva, su comando de instalación y el código fuente a la vista.
+    Cada componente es su propio crate y devuelve una descripción de qué dibujar: formas, textos e iconos con su posición y color. El pintado lo pone <a href="#como-funcionan" class="underline underline-offset-4">el renderizador de tu aplicación</a>, así que no impone ventanas ni marcos de trabajo; para el navegador, el repositorio incluye el que usan las demos. Añade solo los que necesites con Cargo, o copia su código, cámbialo y hazlo tuyo. Todos tienen una demo interactiva, su comando de instalación y el código fuente a la vista.
   </p>
   <div class="flex flex-wrap gap-3 pt-1">
     <a href="#instalacion" class={cn(buttonVariants({ size: "lg" }), "h-10 rounded-full px-5")}>Empezar</a>

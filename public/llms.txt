@@ -1,45 +1,65 @@
-# Dokka Components UI
+﻿# Dokka Components UI
 
-> Componentes de interfaz en Rust, con un aspecto inspirado en macOS. Incluye controles, paneles, menús, buscador y cuadrícula de apps. No son web ni Leptos: describen qué dibujar (una Scene) y qué zona se pulsa.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 27 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
-- Documentación completa en Markdown: /llms-full.txt
-- Repositorio: https://github.com/iFor-Luxx/Dokka-Component
+Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y qué zona se pulsa. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
-## Instalación
+## Notas para generar código
 
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-scene dokka-theme
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch
-```
+- Los crates se añaden desde el repositorio con `cargo add --git https://github.com/iFor-Luxx/Dokka-Component <crate>`; no pongas versiones de crates.io.
+- El nombre del crate lleva guiones (`dokka-search-field`) y el del módulo guiones bajos (`dokka_search_field`).
+- El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
+- El tema se obtiene con `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`); en otras plataformas lo aporta la aplicación.
+- Usa solo las funciones y tipos que aparecen en la referencia de cada componente.
 
-Primero las dos bases, una sola vez; después los componentes que quieras.
+## Documentación
 
-## Componentes
+- [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento y firmas públicas de todos los componentes
+- [Instalación](/#instalacion)
+- [Catálogo](/#catalogo)
+- [Cómo funcionan](/#como-funcionan)
+- [Accesibilidad y adaptación](/#accesibilidad)
+- [Repositorio](https://github.com/iFor-Luxx/Dokka-Component)
 
-- **Switch** (/catalogo/switch): Interruptor de encendido y apagado.
-- **Slider** (/catalogo/slider): Deslizador con marca opcional del valor de fábrica.
-- **Segmented Control** (/catalogo/segmented_control): Selector de una opción entre varias.
-- **Page Dots** (/catalogo/page_dots): Puntos para indicar y cambiar de página.
-- **Nav Pill** (/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula.
-- **Window Controls** (/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana.
-- **Tooltip** (/catalogo/tooltip): Etiqueta flotante con una punta hacia lo que describe.
-- **Battery Panel** (/catalogo/battery_panel): Batería de tus dispositivos, en lista o en anillos.
-- **Network Panel** (/catalogo/network_panel): Estado de la conexión, VPN y acceso a los ajustes.
-- **Language Panel** (/catalogo/language_panel): Lista para cambiar de idioma.
-- **Music Panel** (/catalogo/music_panel): Carátula, título y controles de la canción.
-- **Volume Panel** (/catalogo/volume_panel): Volumen, silencio y salida de audio.
-- **Update Card** (/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego.
-- **Background Panel** (/catalogo/background_panel): Apps abiertas en segundo plano.
-- **App Tile** (/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada.
-- **App Grid** (/catalogo/app_grid): Cuadrícula de apps a pantalla completa.
-- **Calendar Panel** (/catalogo/calendar_panel): Calendario del mes con navegación.
-- **Control Center Panel** (/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido.
-- **Control Gallery** (/catalogo/control_gallery): Ventana para elegir los controles del centro de control.
-- **Gradual Blur** (/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera.
-- **Menu Panel** (/catalogo/menu_panel): Menú contextual con submenús.
-- **Popup Panel** (/catalogo/popup_panel): Fondo de los paneles flotantes y su colocación.
-- **Preview Card** (/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app.
-- **Search Field** (/catalogo/search_field): Casilla de búsqueda.
-- **Search Panel** (/catalogo/search_panel): Buscador con resultados, tipo Spotlight.
-- **Settings Group** (/catalogo/settings_group): Tarjeta de filas para una pantalla de ajustes.
-- **Settings List** (/catalogo/settings_list): Barra lateral de una ventana de ajustes.
+## Controles básicos
+
+- [Switch](/catalogo/switch): Interruptor de encendido y apagado. Crate `dokka-switch`.
+- [Slider](/catalogo/slider): Deslizador con marca opcional del valor de fábrica. Crate `dokka-slider`.
+- [Segmented Control](/catalogo/segmented_control): Selector de una opción entre varias. Crate `dokka-segmented-control`.
+- [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página. Crate `dokka-page-dots`.
+- [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. Crate `dokka-nav-pill`.
+- [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. Crate `dokka-window-controls`.
+- [Search Field](/catalogo/search_field): Casilla de búsqueda. Crate `dokka-search-field`.
+
+## Paneles de la barra superior
+
+- [Battery Panel](/catalogo/battery_panel): Batería de tus dispositivos, en lista o en anillos. Crate `dokka-battery-panel`.
+- [Network Panel](/catalogo/network_panel): Estado de la conexión, VPN y acceso a los ajustes. Crate `dokka-network-panel`.
+- [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. Crate `dokka-language-panel`.
+- [Music Panel](/catalogo/music_panel): Carátula, título y controles de la canción. Crate `dokka-music-panel`.
+- [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio. Crate `dokka-volume-panel`.
+- [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. Crate `dokka-update-card`.
+- [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano. Crate `dokka-background-panel`.
+- [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. Crate `dokka-control-center-panel`.
+- [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. Crate `dokka-control-gallery`.
+- [Calendar Panel](/catalogo/calendar_panel): Calendario del mes con navegación. Crate `dokka-calendar-panel`.
+
+## Apps y búsqueda
+
+- [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. Crate `dokka-app-tile`.
+- [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. Crate `dokka-app-grid`.
+- [Search Panel](/catalogo/search_panel): Buscador con resultados, tipo Spotlight. Crate `dokka-search-panel`.
+
+## Flotantes
+
+- [Tooltip](/catalogo/tooltip): Etiqueta flotante con una punta hacia lo que describe. Crate `dokka-tooltip`.
+- [Menu Panel](/catalogo/menu_panel): Menú contextual con submenús. Crate `dokka-menu-panel`.
+- [Preview Card](/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app. Crate `dokka-preview-card`.
+- [Popup Panel](/catalogo/popup_panel): Fondo de los paneles flotantes y su colocación. Crate `dokka-popup-panel`.
+
+## Ventanas y ajustes
+
+- [Settings List](/catalogo/settings_list): Barra lateral de una ventana de ajustes. Crate `dokka-settings-list`.
+- [Settings Group](/catalogo/settings_group): Tarjeta de filas para una pantalla de ajustes. Crate `dokka-settings-group`.
+- [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. Crate `dokka-gradual-blur`.

@@ -12,12 +12,6 @@ pub fn paint_backdrop(ctx: &CanvasRenderingContext2d, width: f32, height: f32) {
     paint_backdrop_in(ctx, width, height, site_is_dark());
 }
 
-/// El fondo oscuro ("Navy") sea cual sea el tema del sitio: para piezas pensadas sobre un
-/// escritorio oscuro, como el Launchpad (texto claro sobre un velo negro).
-pub fn paint_backdrop_dark(ctx: &CanvasRenderingContext2d, width: f32, height: f32) {
-    paint_backdrop_in(ctx, width, height, true);
-}
-
 fn paint_backdrop_in(ctx: &CanvasRenderingContext2d, width: f32, height: f32, dark: bool) {
     let (w, h) = (f64::from(width), f64::from(height));
     let (fill, lines) = if dark {

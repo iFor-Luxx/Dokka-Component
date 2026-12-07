@@ -1,46 +1,65 @@
-# Dokka Components UI
+﻿# Dokka Components UI
 
-> Componentes de interfaz en Rust, con un aspecto inspirado en macOS. Incluye controles, paneles, menús, buscador y cuadrícula de apps. No son web ni Leptos: describen qué dibujar (una Scene) y qué zona se pulsa.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 27 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
-## Instalación
+Cada componente es un crate que describe qué dibujar (paneles, textos e iconos) y qué zona se pulsa. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-scene dokka-theme
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch
-```
+Dokka Components UI es una librería de componentes escritos en Rust para construir interfaces de escritorio con el acabado de macOS: superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente de principio a fin. Reúne desde las piezas básicas, como interruptores, deslizadores y selectores, hasta paneles completos de batería, red, sonido y música, un centro de control, un calendario, un buscador, una cuadrícula de aplicaciones y menús contextuales.
 
-Primero las dos bases, una sola vez; después los componentes que quieras.
-
-## Cómo funcionan
-
-Un componente describe cómo se ve algo: recibe datos y devuelve formas, textos e iconos. Tu aplicación guarda el estado y un renderizador lo pinta; la librería incluye uno para navegador.
-
-Tu aplicación → Componente → Escena → Renderizador → Pantalla
-
-- **Núcleo**: conoce: La escena, el tema, los iconos y los modelos de datos. No sabe nada de: El código de los componentes y tu aplicación.
-- **Componente**: conoce: El núcleo y los datos que le pasas. No sabe nada de: Tu aplicación y quién lo dibuja.
-- **Renderizador**: conoce: La escena y el tema. No sabe nada de: Qué componente está pintando.
-- **Tu aplicación**: conoce: Los componentes que usa: guarda el estado y los conecta. No sabe nada de: Cómo calculan sus formas y medidas.
-
-## Núcleo
-
-- **dokka-scene**: Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena.
-- **dokka-theme**: Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí.
-- **dokka-model**: Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción.
-- **dokka-icons**: Los iconos, dibujados con formas. Los de interfaz salen de Lucide.
+Cada componente es su propio crate y devuelve una descripción de qué dibujar: formas, textos e iconos con su posición y color. El pintado lo pone el renderizador de tu aplicación, así que no impone ventanas ni marcos de trabajo; para el navegador, el repositorio incluye el que usan las demos. Añade solo los que necesites con Cargo, o copia su código, cámbialo y hazlo tuyo. Todos tienen una demo interactiva, su comando de instalación y el código fuente a la vista.
 
 ## Características
 
-- **Construida sobre un núcleo**: Escena, tema, iconos y modelos de datos viven en cuatro crates comunes que comparten todos los componentes.
+- **Construida sobre un núcleo**: Todos los componentes comparten la escena y el tema. Los iconos y los modelos de datos se suman solo donde hacen falta.
 - **Escalable**: Los componentes dependen del núcleo y nunca al revés. Cada uno es un crate aparte: se suman nuevos sin tocar los que ya usas.
-- **El diseño ya está hecho**: Cristal, controles en cápsula y esquinas suaves al estilo macOS, sin dibujar nada desde cero.
-- **De un botón a un panel entero**: Interruptores y deslizadores, pero también centro de control, buscador y cuadrícula de apps.
+- **El diseño ya está resuelto**: Cada componente define sus formas, colores y medidas al estilo macOS. Tu renderizador solo tiene que pintarlos.
+- **De un interruptor a un panel entero**: Controles como deslizadores y selectores, pero también centro de control, buscador y cuadrícula de apps.
 - **Ligera**: La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas.
-- **Estable**: El código prohíbe unwrap y panic, dos causas habituales de cierres inesperados en Rust.
+- **Código estricto**: Las reglas del proyecto prohíben unwrap, expect, panic y el código unsafe.
 
-## Ejemplo
+## Notas para generar código
 
-~~~rust
+- Los crates se añaden desde el repositorio con `cargo add --git https://github.com/iFor-Luxx/Dokka-Component <crate>`; no pongas versiones de crates.io.
+- El nombre del crate lleva guiones (`dokka-search-field`) y el del módulo guiones bajos (`dokka_search_field`).
+- El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
+- El tema se obtiene con `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`); en otras plataformas lo aporta la aplicación.
+- Usa solo las funciones y tipos que aparecen en la referencia de cada componente.
+
+## Instalación
+
+1. Instala las bases (la escena y el tema, que usan todos los componentes):
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-scene dokka-theme
+```
+
+2. Añade componentes. Este es el interruptor:
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch
+```
+
+3. Impórtalo. El componente devuelve paneles: posición, forma y color. No abre ventanas ni pinta; eso lo hace el renderizador de tu aplicación.
+
+```rust
+use dokka_scene::{Panel, Rect};
+use dokka_switch::{SwitchProps, switch_panels, switch_touch};
+
+pub fn interruptor(encendido: bool) -> [Panel; 2] {
+    let tema = dokka_theme::light();
+    let zona = switch_touch(Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 });
+    switch_panels(&tema, zona, &SwitchProps { on: encendido })
+}
+```
+
+## Cómo funcionan
+
+Tu aplicación → Componente → Piezas → Renderizador → Pantalla
+
+La aplicación guarda el dato, pide el dibujo al componente y, cuando alguien pulsa dentro de su zona, cambia el dato y vuelve a dibujar:
+
+```rust
 use dokka_scene::{Panel, Rect};
 use dokka_switch::{SwitchProps, switch_panels, switch_touch};
 
@@ -66,294 +85,63 @@ impl Ajustes {
         }
     }
 }
-~~~
-
-## Componentes
-
-### Switch
-
-Interruptor de encendido y apagado.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
 ```
 
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
+Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa. Tu aplicación se las entrega a su renderizador, que es quien las pinta.
 
-### Slider
+### Verlo en pantalla
 
-Deslizador con marca opcional del valor de fábrica.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-slider dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
-
-### Segmented Control
-
-Selector de una opción entre varias.
+En el navegador puedes usar el renderizador del repositorio. En otras plataformas, tu aplicación pinta las piezas con el suyo.
 
 ```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-segmented-control dokka-scene dokka-theme
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-web-canvas
+cargo add wasm-bindgen
+cargo add web-sys --features CanvasRenderingContext2d
 ```
 
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
+```rust
+use dokka_scene::Panel;
+use dokka_web_canvas::paint_panel;
+use wasm_bindgen::JsValue;
+use web_sys::CanvasRenderingContext2d;
 
-### Page Dots
-
-Puntos para indicar y cambiar de página.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-page-dots dokka-scene dokka-theme
+/// Pinta en un <canvas> los paneles que devolvió el componente.
+pub fn pintar(ctx: &CanvasRenderingContext2d, paneles: &[Panel]) -> Result<(), JsValue> {
+    for panel in paneles {
+        paint_panel(ctx, panel)?;
+    }
+    Ok(())
+}
 ```
 
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
+Las dependencias van en un solo sentido, hacia el núcleo:
 
-### Nav Pill
+- **Núcleo**. Conoce: La escena, el tema, los iconos y los modelos de datos. No sabe nada de: El código de los componentes y tu aplicación.
+- **Componente**. Conoce: El núcleo y los datos que le pasas. No sabe nada de: Tu aplicación y quién lo dibuja.
+- **Renderizador**. Conoce: La escena y el tema. No sabe nada de: Qué componente está pintando.
+- **Tu aplicación**. Conoce: Los componentes que usa: guarda el estado y los conecta. No sabe nada de: Cómo calculan sus formas y medidas.
 
-Botones de anterior y siguiente en una cápsula.
+### El núcleo
 
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-nav-pill dokka-scene dokka-theme dokka-icons
-```
+- **dokka-scene**: Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena.
+- **dokka-theme**: Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí.
+- **dokka-model**: Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción.
+- **dokka-icons**: Los iconos, dibujados con formas. Los de interfaz salen de Lucide.
 
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
+## Accesibilidad y adaptación
 
-### Window Controls
-
-Botones de cerrar, minimizar y ampliar la ventana.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-window-controls dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
-
-### Tooltip
-
-Etiqueta flotante con una punta hacia lo que describe.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-tooltip dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
-
-### Battery Panel
-
-Batería de tus dispositivos, en lista o en anillos.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-battery-panel dokka-scene dokka-theme dokka-model dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
-
-### Network Panel
-
-Estado de la conexión, VPN y acceso a los ajustes.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-network-panel dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
-
-### Language Panel
-
-Lista para cambiar de idioma.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-language-panel dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
-
-### Music Panel
-
-Carátula, título y controles de la canción.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-music-panel dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
-
-### Volume Panel
-
-Volumen, silencio y salida de audio.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-volume-panel dokka-scene dokka-theme dokka-model dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
-
-### Update Card
-
-Aviso de una nueva versión, para instalar o dejar para luego.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-update-card dokka-scene dokka-theme dokka-model dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
-
-### Background Panel
-
-Apps abiertas en segundo plano.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-background-panel dokka-scene dokka-theme dokka-model
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
-
-### App Tile
-
-Convierte cualquier icono en una baldosa cuadrada.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-tile dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
-
-### App Grid
-
-Cuadrícula de apps a pantalla completa.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-grid dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
-
-### Calendar Panel
-
-Calendario del mes con navegación.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/calendar_panel/src
-
-### Control Center Panel
-
-Centro de control con red, música, brillo y sonido.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-center-panel dokka-scene dokka-theme dokka-model dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
-
-### Control Gallery
-
-Ventana para elegir los controles del centro de control.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-gallery dokka-scene dokka-theme dokka-model
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
-
-### Gradual Blur
-
-Desenfoque progresivo en el borde de una lista o cabecera.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-gradual-blur dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
-
-### Menu Panel
-
-Menú contextual con submenús.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-menu-panel dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
-
-### Popup Panel
-
-Fondo de los paneles flotantes y su colocación.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-popup-panel dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popup_panel/src
-
-### Preview Card
-
-Miniaturas de las ventanas abiertas de una app.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-preview-card dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
-
-### Search Field
-
-Casilla de búsqueda.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-field dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
-
-### Search Panel
-
-Buscador con resultados, tipo Spotlight.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-panel dokka-scene dokka-theme dokka-icons
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_panel/src
-
-### Settings Group
-
-Tarjeta de filas para una pantalla de ajustes.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-group dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_group/src
-
-### Settings List
-
-Barra lateral de una ventana de ajustes.
-
-```bash
-cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-list dokka-scene dokka-theme
-```
-
-Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_list/src
-
-## Accesibilidad
-
-Abierta y gratuita, con licencia MIT (conservando el aviso de copyright). Publicada en GitHub, sin cuenta ni registro.
-
-- **Proyectos nuevos o en marcha**: Se suma como una dependencia más, sin reorganizar ni modificar tu código.
-- **Escritorio o navegador**: Los componentes no dependen de un sistema operativo y también compilan a WebAssembly.
-- **Tu propio dibujo**: Píntalos con el renderizador que ya uses; tú decides también cómo responden al teclado y a los lectores de pantalla.
-- **Tus colores**: Cambia el tema sin tocar el código de ningún componente.
+- **Proyectos nuevos o en marcha**: Se suma como una dependencia más, sin reorganizar tu código. Solo tienes que conectar sus piezas a tu renderizador.
+- **Escritorio o navegador**: Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente.
+- **Tu propio dibujo**: Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses.
+- **Tus colores**: Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente.
 - **Solo lo que necesitas**: Un interruptor suelto o los paneles completos: cada componente se añade por separado.
 - **Cambios a fondo**: Copia el código a tu proyecto para ajustar medidas, forma o comportamiento.
 
-Cambiar colores:
+Los componentes describen solo el dibujo. El uso con teclado, el foco y los lectores de pantalla los pone la aplicación.
 
-~~~rust
+Cambiar un color:
+
+```rust
 use dokka_scene::{Color, Panel, Rect};
 use dokka_switch::{SwitchProps, switch_panels, switch_touch};
 
@@ -362,5 +150,1030 @@ pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
     tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
     switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
 }
-~~~
+```
 
+## Licencia
+
+MIT: se puede usar, modificar y redistribuir, también en proyectos comerciales, conservando el aviso de licencia.
+
+## Referencia de componentes
+
+Cada bloque lista los tipos y las firmas públicas del crate, sin sus cuerpos.
+
+## Controles básicos
+
+Las piezas pequeñas con las que se construye lo demás.
+
+### Switch
+
+Interruptor de encendido y apagado.
+
+- Crate: `dokka-switch`
+- Página con demo: /catalogo/switch
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-switch dokka-scene dokka-theme
+```
+
+```rust
+pub struct SwitchProps {
+    pub on: bool,
+}
+
+pub fn switch_touch(row: Rect) -> Rect
+pub fn switch_knob_bounds(touch: Rect, on: bool) -> Rect
+pub fn switch_panels(theme: &Theme, touch: Rect, props: &SwitchProps) -> [Panel; 2]
+```
+
+### Slider
+
+Deslizador con marca opcional del valor de fábrica.
+
+- Crate: `dokka-slider`
+- Página con demo: /catalogo/slider
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-slider dokka-scene dokka-theme
+```
+
+```rust
+pub struct SliderIcons;
+
+pub struct SliderProps {
+    pub value: f32,
+    pub neutral: Option<f32>,
+    pub active: bool,
+}
+
+pub struct SliderColors {
+    pub track: Color,
+    pub fill: Color,
+    pub muted: Color,
+    pub tick: Color,
+    pub knob: Color,
+    pub knob_border: Color,
+}
+
+impl SliderIcons {
+    pub fn new(_theme: &Theme) -> Self
+}
+
+impl SliderColors {
+    pub fn glass(theme: &Theme) -> Self
+}
+
+pub fn slider_track_bounds(area: Rect) -> Rect
+pub fn slider_track_panel(track: Rect, colors: &SliderColors) -> Panel
+pub fn slider_fill_panel(track: Rect, value: f32, neutral: Option<f32>, active: bool, colors: &SliderColors) -> Panel
+pub fn slider_tick_bounds(track: Rect, neutral: Option<f32>) -> Rect
+pub fn slider_tick_panel(track: Rect, neutral: Option<f32>, colors: &SliderColors) -> Panel
+pub fn slider_knob_bounds(track: Rect, value: f32) -> Rect
+pub fn slider_knob_panel(track: Rect, value: f32, knob: dokka_scene::Color, edge: dokka_scene::Color) -> Panel
+pub fn slider_panels(track: Rect, props: &SliderProps, colors: &SliderColors) -> [Panel; 4]
+pub fn slider_value_at(track: Rect, x: f32) -> f32
+pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
+```
+
+### Segmented Control
+
+Selector de una opción entre varias.
+
+- Crate: `dokka-segmented-control`
+- Página con demo: /catalogo/segmented_control
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-segmented-control dokka-scene dokka-theme
+```
+
+```rust
+pub struct SegmentedProps {
+    pub options: Vec<String>,
+    pub selected: usize,
+}
+
+pub fn segmented_touch(row: Rect) -> Rect
+pub fn segment_bounds(touch: Rect, index: usize, count: usize) -> Rect
+pub fn segmented_panels(theme: &Theme, touch: Rect, props: &SegmentedProps) -> [Panel; 2]
+pub fn segmented_texts(theme: &Theme, touch: Rect, props: &SegmentedProps) -> Vec<Text>
+pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+```
+
+### Page Dots
+
+Puntos para indicar y cambiar de página.
+
+- Crate: `dokka-page-dots`
+- Página con demo: /catalogo/page_dots
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-page-dots dokka-scene dokka-theme
+```
+
+```rust
+pub struct PageDotsProps {
+    pub screen: Size,
+    pub total: usize,
+    pub current: usize,
+}
+
+pub fn page_dots(theme: &Theme, props: &PageDotsProps) -> Vec<Dot>
+pub fn dot_at(props: &PageDotsProps, x: f32, y: f32) -> Option<usize>
+pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
+```
+
+### Nav Pill
+
+Botones de anterior y siguiente en una cápsula.
+
+- Crate: `dokka-nav-pill`
+- Página con demo: /catalogo/nav_pill
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-nav-pill dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct NavPillIcons {
+    // …campos privados
+}
+
+pub enum NavHalf {
+    Previous,
+    Next,
+}
+
+pub struct NavPillProps {
+    pub bounds: Rect,
+    pub can_previous: bool,
+    pub can_next: bool,
+    pub hovered: Option<NavHalf>,
+}
+
+impl NavPillIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn nav_pill_panel(theme: &Theme, props: &NavPillProps) -> Panel
+pub fn nav_pill_highlight(theme: &Theme, props: &NavPillProps) -> Panel
+pub fn nav_pill_divider(theme: &Theme, props: &NavPillProps) -> Divider
+pub fn nav_pill_icons(theme: &Theme, drawings: &NavPillIcons, props: &NavPillProps) -> Vec<Icon>
+pub fn nav_pill_at(props: &NavPillProps, x: f32, y: f32) -> Option<NavHalf>
+pub fn nav_pill_contains(bounds: Rect, x: f32, y: f32) -> bool
+```
+
+### Window Controls
+
+Botones de cerrar, minimizar y ampliar la ventana.
+
+- Crate: `dokka-window-controls`
+- Página con demo: /catalogo/window_controls
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-window-controls dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub enum TrafficButton {
+    Close,
+    Minimize,
+    Zoom,
+}
+
+pub struct TrafficButtons {
+    // …campos privados
+}
+
+impl TrafficButtons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn traffic_icons(theme: &Theme, drawings: &TrafficButtons, focused: bool, hovered: bool) -> Vec<Icon>
+pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
+```
+
+### Search Field
+
+Casilla de búsqueda.
+
+- Crate: `dokka-search-field`
+- Página con demo: /catalogo/search_field
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-field dokka-scene dokka-theme
+```
+
+```rust
+pub struct SearchFieldProps {
+    pub screen: Size,
+    pub query: String,
+    pub focused: bool,
+    pub cursor_visible: bool,
+}
+
+pub fn text_cursor(mut cursor: TextCursor) -> TextCursor
+pub fn settings_search_text(text_color: Color, bounds: Rect, query: &str) -> Text
+pub fn settings_search_cursor(cursor_color: Color, bounds: Rect, query: &str, focused: bool) -> TextCursor
+pub fn search_panel(theme: &Theme, props: &SearchFieldProps) -> Panel
+pub fn search_panel_at(tint: Color, border: Color, bounds: Rect, corner_radius: f32, border_width: f32) -> Panel
+pub fn search_magnifier(theme: &Theme, props: &SearchFieldProps, drawing: &Arc<Drawing>) -> Icon
+pub fn search_magnifier_at(placeholder: Color, x: f32, y: f32, side: f32, drawing: &Arc<Drawing>) -> Icon
+pub fn search_label(theme: &Theme, props: &SearchFieldProps) -> Text
+pub fn search_cursor(theme: &Theme, props: &SearchFieldProps) -> TextCursor
+pub fn search_contains(props: &SearchFieldProps, x: f32, y: f32) -> bool
+pub fn search_contains_at(bounds: Rect, x: f32, y: f32) -> bool
+pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size: f32) -> Text
+```
+
+## Paneles de la barra superior
+
+Lo que se despliega al pulsar un icono de la barra de arriba.
+
+### Battery Panel
+
+Batería de tus dispositivos, en lista o en anillos.
+
+- Crate: `dokka-battery-panel`
+- Página con demo: /catalogo/battery_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-battery-panel dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+```rust
+pub struct BatteryPanelIcons {
+    // …campos privados
+}
+
+pub struct BatteryPanelProps {
+    pub devices: &'a [DeviceBattery],
+    pub style: BatteryPanelStyle,
+}
+
+impl BatteryPanelIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn device(&self, kind: BatteryKind) -> &Arc<Drawing>
+    pub fn ring(&self, percent: u8, charging: bool) -> Arc<Drawing>
+    pub fn bar(&self, percent: u8, charging: bool) -> Arc<Drawing>
+    pub fn menubar(&self, percent: u8, charging: bool) -> Arc<Drawing>
+}
+
+pub fn battery_panel_size(style: BatteryPanelStyle, count: usize) -> Size
+pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, props: &BatteryPanelProps) -> Overlay
+```
+
+### Network Panel
+
+Estado de la conexión, VPN y acceso a los ajustes.
+
+- Crate: `dokka-network-panel`
+- Página con demo: /catalogo/network_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-network-panel dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct NetworkIcons {
+    // …campos privados
+}
+
+pub enum NetworkType {
+    Offline,
+    Ethernet,
+    Wifi,
+    Other,
+}
+
+pub enum NetworkHit {
+    Settings,
+}
+
+pub struct NetworkPanelData {
+    pub name: &'a str,
+    pub kind: NetworkType,
+    pub has_internet: bool,
+    pub vpn: Option<&'a str>,
+    pub highlighted: Option<NetworkHit>,
+}
+
+impl NetworkIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn for_panel(&self, kind: NetworkType) -> Arc<Drawing>
+    pub fn for_circle(&self, kind: NetworkType, is_active: bool) -> Arc<Drawing>
+    pub fn settings(&self) -> &Arc<Drawing>
+    pub fn chevron(&self) -> &Arc<Drawing>
+    pub fn for_bar(&self, kind: NetworkType) -> Arc<Drawing>
+}
+
+pub fn network_hit(bounds: Rect, x: f32, y: f32, has_vpn: bool) -> Option<NetworkHit>
+pub fn network_size(has_vpn: bool) -> Size
+pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &NetworkPanelData) -> Overlay
+```
+
+### Language Panel
+
+Lista para cambiar de idioma.
+
+- Crate: `dokka-language-panel`
+- Página con demo: /catalogo/language_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-language-panel dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct LanguageIcons {
+    // …campos privados
+}
+
+pub struct LanguageEntry {
+    pub id: u64,
+    pub name: String,
+    pub is_active: bool,
+}
+
+pub enum LanguageHit {
+    Language(u64),
+    Settings,
+}
+
+impl LanguageIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn language_hit(bounds: Rect, x: f32, y: f32, languages: &[LanguageEntry]) -> Option<LanguageHit>
+pub fn language_size(languages: &[LanguageEntry]) -> Size
+pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, languages: &[LanguageEntry], highlighted: Option<LanguageHit>) -> Overlay
+```
+
+### Music Panel
+
+Carátula, título y controles de la canción.
+
+- Crate: `dokka-music-panel`
+- Página con demo: /catalogo/music_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-music-panel dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct MusicPanelIcons {
+    // …campos privados
+}
+
+pub struct MusicTrack {
+    pub title: String,
+    pub artist: String,
+    pub is_playing: bool,
+}
+
+pub enum MusicPanelHit {
+    Previous,
+    Toggle,
+    Next,
+}
+
+impl MusicPanelIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn music_panel_size(_track: Option<&MusicTrack>) -> Size
+pub fn music_panel_panel(theme: &Theme, icons: &MusicPanelIcons, bounds: Rect, track: Option<&MusicTrack>, artwork: Option<&Arc<Bitmap>>) -> Overlay
+pub fn music_panel_hit(bounds: Rect, x: f32, y: f32, track: Option<&MusicTrack>) -> Option<MusicPanelHit>
+```
+
+### Volume Panel
+
+Volumen, silencio y salida de audio.
+
+- Crate: `dokka-volume-panel`
+- Página con demo: /catalogo/volume_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
+- Usa además: `dokka-slider` (Cargo los descarga solo)
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-volume-panel dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+```rust
+pub struct VolumePanelIcons {
+    // …campos privados
+}
+
+pub enum VolumePanelHit {
+    Slider(f32),
+    Output(usize),
+    Mute,
+    Settings,
+}
+
+pub struct VolumePanelProps {
+    pub level: f32,
+    pub is_muted: bool,
+    pub hovered: Option<VolumePanelHit>,
+}
+
+impl VolumePanelIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn speaker(&self, level: f32, is_muted: bool) -> &Arc<Drawing>
+    pub fn bar(&self, level: f32, is_muted: bool) -> &Arc<Drawing>
+    pub fn chevron(&self) -> &Arc<Drawing>
+}
+
+pub fn volume_panel_hit(bounds: Rect, x: f32, y: f32, outputs: &[AudioOutput]) -> Option<VolumePanelHit>
+pub fn volume_slider_value(bounds: Rect, x: f32) -> f32
+pub fn volume_panel_size(output_count: usize) -> Size
+pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Overlay
+```
+
+### Update Card
+
+Aviso de una nueva versión, para instalar o dejar para luego.
+
+- Crate: `dokka-update-card`
+- Página con demo: /catalogo/update_card
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-update-card dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+```rust
+pub enum UpdateCardHit {
+    Later,
+    Install,
+    Inside,
+}
+
+pub struct UpdateCardIcons {
+    // …campos privados
+}
+
+pub struct UpdateCardProps {
+    pub version: Version,
+    pub is_test: bool,
+}
+
+impl UpdateCardIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn badge(&self) -> &Arc<Drawing>
+}
+
+pub fn update_card_hit(bounds: Rect, x: f32, y: f32) -> Option<UpdateCardHit>
+pub fn update_card_panel(theme: &Theme, icons: &UpdateCardIcons, bounds: Rect, props: &UpdateCardProps, hovered: Option<UpdateCardHit>) -> Overlay
+pub fn update_card_size() -> Size
+```
+
+### Background Panel
+
+Apps abiertas en segundo plano.
+
+- Crate: `dokka-background-panel`
+- Página con demo: /catalogo/background_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-background-panel dokka-scene dokka-theme dokka-model
+```
+
+```rust
+pub struct BackgroundApp {
+    pub id: TrayItemId,
+    pub name: String,
+    pub icon: Option<Arc<Bitmap>>,
+}
+
+pub enum BackgroundHit {
+    Row(TrayItemId),
+}
+
+impl BackgroundApp {
+    pub fn new(id: TrayItemId, name: impl Into<String>, icon: Option<Arc<Bitmap>>) -> Self
+}
+
+pub fn background_hit(bounds: Rect, x: f32, y: f32, apps: &[BackgroundApp]) -> Option<BackgroundHit>
+pub fn background_size(count: usize) -> Size
+pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], highlighted: Option<BackgroundHit>) -> Overlay
+```
+
+### Control Center Panel
+
+Centro de control con red, música, brillo y sonido.
+
+- Crate: `dokka-control-center-panel`
+- Página con demo: /catalogo/control_center_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
+- Usa además: `dokka-slider` (Cargo los descarga solo)
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-center-panel dokka-scene dokka-theme dokka-model dokka-icons
+```
+
+```rust
+pub struct ControlCenterIcons {
+    pub bar: Arc<Drawing>,
+    // …campos privados
+}
+
+pub struct ControlCenterProps {
+    pub network: NetworkState,
+    pub volume: VolumeState,
+    pub now_playing: NowPlayingInfo,
+    pub artwork: Option<Arc<Bitmap>>,
+    pub brightness: Option<f32>,
+    pub hidden: HiddenControls,
+    pub cells: ControlCells,
+    pub motion: ControlMotionRects,
+    pub lifted: Option<(ControlItem, f32)>,
+    pub ghost: Option<ControlItem>,
+}
+
+pub struct ControlMotionRects {
+    // …campos privados
+}
+
+pub enum ControlCenterHit {
+    Network,
+    Slider(f32),
+    Brightness(f32),
+    Mute,
+    Previous,
+    Toggle,
+    Next,
+    Preferences,
+    Desktop,
+    Lock,
+    TaskView,
+    Project,
+    Calculator,
+    ScreenClip,
+    Clock,
+    TaskManager,
+    Edit,
+    Remove(dokka_model::ControlItem),
+    Grab(dokka_model::ControlItem),
+}
+
+impl ControlCenterIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl ControlMotionRects {
+    pub fn new(rects: [Option<Rect>; 13]) -> Self
+    pub fn get(self, item: ControlItem) -> Option<Rect>
+    pub fn set(&mut self, item: ControlItem, rect: Option<Rect>)
+}
+
+pub fn control_center_hit(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps, editing: bool) -> Option<ControlCenterHit>
+pub fn control_center_slider_value(bounds: Rect, x: f32, props: &ControlCenterProps) -> f32
+pub fn control_center_brightness_value(bounds: Rect, x: f32, props: &ControlCenterProps) -> f32
+pub fn control_center_piece_at(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps) -> Option<ControlItem>
+pub fn preview_size(item: ControlItem) -> Size
+pub fn preview_panels(theme: &Theme, icons: &ControlCenterIcons, item: ControlItem, props: &ControlCenterProps, origin: (f32, f32)) -> (Vec<Panel>, Vec<Panel>, Vec<Text>, Vec<Icon>)
+pub fn control_center_targets(cells: ControlCells, hidden: HiddenControls, with_brightness: bool) -> ControlMotionRects
+pub fn control_center_row_bands(cells: ControlCells, hidden: HiddenControls, with_brightness: bool) -> (Vec<(f32, f32)>, Vec<u8>)
+pub fn control_center_cell_at(cells: ControlCells, hidden: HiddenControls, with_brightness: bool, dragged: ControlItem, left_top: (f32, f32)) -> Option<(u8, u8)>
+pub fn control_center_size(cells: ControlCells, hidden: HiddenControls, brightness: Option<f32>, editing: bool) -> Size
+pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, editing: bool) -> Overlay
+```
+
+### Control Gallery
+
+Ventana para elegir los controles del centro de control.
+
+- Crate: `dokka-control-gallery`
+- Página con demo: /catalogo/control_gallery
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
+- Usa además: `dokka-control-center-panel`, `dokka-search-field` (Cargo los descarga solo)
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-control-gallery dokka-scene dokka-theme dokka-model
+```
+
+```rust
+pub struct PlacedItem {
+    pub item: ControlItem,
+    pub tile: Rect,
+    pub label_y: f32,
+    pub category: usize,
+}
+
+pub struct PlacedSection {
+    pub category: usize,
+    pub title: Rect,
+    pub items: Vec<PlacedItem>,
+}
+
+pub struct ControlGalleryProps {
+    pub center: ControlCenterProps,
+    pub selected: usize,
+    pub query: String,
+    pub list_scroll: f32,
+    pub grid_scroll: f32,
+    pub cursor_visible: bool,
+}
+
+pub enum GalleryHit {
+    Category(usize),
+    Control(ControlItem),
+    Search,
+    Accept,
+}
+
+pub fn category_name(index: usize) -> &'static str
+pub fn category_items(index: usize, with_brightness: bool) -> Vec<ControlItem>
+pub fn item_category(item: ControlItem) -> usize
+pub fn item_name(item: ControlItem) -> &'static str
+pub fn visible_items(selected: usize, query: &str, with_brightness: bool) -> Vec<(usize, ControlItem)>
+pub const CATEGORY_COUNT: usize;
+pub fn gallery_hit(gallery: Rect, props: &ControlGalleryProps, x: f32, y: f32) -> Option<GalleryHit>
+pub fn gallery_contains(gallery: Rect, x: f32, y: f32) -> bool
+pub fn search_box(gallery: Rect) -> Rect
+pub fn list_view(gallery: Rect) -> Rect
+pub fn category_row(gallery: Rect, index: usize, list_scroll: f32) -> Rect
+pub fn list_height() -> f32
+pub fn clamp_list_scroll(gallery: Rect, scroll: f32) -> f32
+pub fn grid_view(gallery: Rect) -> Rect
+pub fn footer_line(gallery: Rect) -> Rect
+pub fn accept_button(gallery: Rect) -> Rect
+pub fn place_sections(gallery: Rect, selected: usize, query: &str, with_brightness: bool, grid_scroll: f32) -> Vec<PlacedSection>
+pub fn grid_height(selected: usize, query: &str, with_brightness: bool) -> f32
+pub fn clamp_grid_scroll(gallery: Rect, selected: usize, query: &str, with_brightness: bool, scroll: f32) -> f32
+pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<Drawing>, badges: &[Arc<Drawing>], gallery: Rect, props: &ControlGalleryProps) -> Overlay
+```
+
+### Calendar Panel
+
+Calendario del mes con navegación.
+
+- Crate: `dokka-calendar-panel`
+- Página con demo: /catalogo/calendar_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/calendar_panel/src
+- Usa además: `dokka-nav-pill`, `dokka-popup-panel` (Cargo los descarga solo)
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-calendar-panel dokka-scene dokka-theme
+```
+
+```rust
+pub struct CalendarMonth {
+    pub title: String,
+    pub first_column: u16,
+    pub days: u16,
+    pub prev_days: u16,
+    pub today: Option<u16>,
+    pub monday_first: bool,
+}
+
+pub fn calendar_month(today: (u16, u16, u16), offset: i32, monday_first: bool) -> CalendarMonth
+pub fn calendar_pill_props(bounds: Rect, hovered: Option<NavHalf>) -> NavPillProps
+pub fn calendar_hovered(bounds: Rect, x: f32, y: f32) -> Option<NavHalf>
+pub fn calendar_step(offset: i32, bounds: Rect, x: f32, y: f32) -> Option<i32>
+pub fn calendar_size() -> Size
+pub fn calendar_nav_pill(bounds: Rect) -> Rect
+pub fn calendar_panel(theme: &Theme, drawings: &NavPillIcons, bounds: Rect, month: &CalendarMonth, pill: &NavPillProps) -> Overlay
+```
+
+## Apps y búsqueda
+
+Para encontrar y abrir aplicaciones.
+
+### App Tile
+
+Convierte cualquier icono en una baldosa cuadrada.
+
+- Crate: `dokka-app-tile`
+- Página con demo: /catalogo/app_tile
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-tile dokka-scene dokka-theme
+```
+
+```rust
+pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
+```
+
+### App Grid
+
+Cuadrícula de apps a pantalla completa.
+
+- Crate: `dokka-app-grid`
+- Página con demo: /catalogo/app_grid
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-app-grid dokka-scene dokka-theme
+```
+
+```rust
+pub struct AppGridItem {
+    pub name: String,
+    pub image: Option<IconImage>,
+}
+
+pub struct AppGridProps {
+    pub apps: Vec<AppGridItem>,
+    pub highlighted: Option<usize>,
+    pub screen: Size,
+}
+
+pub fn grid_cells(props: &AppGridProps) -> Vec<GridCell>
+pub fn app_icons(theme: &Theme, props: &AppGridProps) -> Vec<Icon>
+pub fn app_texts(theme: &Theme, props: &AppGridProps) -> Vec<Text>
+pub fn app_highlight(theme: &Theme, props: &AppGridProps) -> Panel
+pub fn page_capacity(screen: Size) -> usize
+pub fn app_at(props: &AppGridProps, x: f32, y: f32) -> Option<usize>
+pub fn empty_label(theme: &Theme, screen: Size) -> Text
+```
+
+### Search Panel
+
+Buscador con resultados, tipo Spotlight.
+
+- Crate: `dokka-search-panel`
+- Página con demo: /catalogo/search_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_panel/src
+- Usa además: `dokka-search-field` (Cargo los descarga solo)
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-search-panel dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct SearchPanelIcons {
+    // …campos privados
+}
+
+pub struct SearchPanelItem {
+    pub name: String,
+    pub image: Option<Arc<Bitmap>>,
+}
+
+pub struct SearchPanelProps {
+    pub query: String,
+    pub results: Vec<SearchPanelItem>,
+    pub highlighted: Option<usize>,
+    pub cursor_visible: bool,
+}
+
+pub enum SearchHit {
+    Result(usize),
+}
+
+impl SearchPanelIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn field(&self) -> &Arc<Drawing>
+    pub fn bar(&self) -> &Arc<Drawing>
+}
+
+impl SearchPanelItem {
+    pub fn new(name: impl Into<String>, image: Option<Arc<Bitmap>>) -> Self
+}
+
+pub fn filter_search_order(names: &[String], query: &str) -> Vec<usize>
+pub fn search_panel_size(props: &SearchPanelProps) -> Size
+pub fn search_panel_panel(theme: &Theme, drawings: &SearchPanelIcons, bounds: Rect, props: &SearchPanelProps) -> Overlay
+pub fn search_panel_hit(bounds: Rect, x: f32, y: f32, props: &SearchPanelProps) -> Option<SearchHit>
+```
+
+## Flotantes
+
+Aparecen por encima del resto cuando hacen falta.
+
+### Tooltip
+
+Etiqueta flotante con una punta hacia lo que describe.
+
+- Crate: `dokka-tooltip`
+- Página con demo: /catalogo/tooltip
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-tooltip dokka-scene dokka-theme
+```
+
+```rust
+pub fn tooltip(theme: &Theme, text: &str, center_x: f32, target_top: f32) -> Label
+pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, after: bool) -> Label
+```
+
+### Menu Panel
+
+Menú contextual con submenús.
+
+- Crate: `dokka-menu-panel`
+- Página con demo: /catalogo/menu_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-menu-panel dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct MenuChecks {
+    // …campos privados
+}
+
+pub struct MenuChevrons {
+    // …campos privados
+}
+
+pub struct MenuItem {
+    pub label: String,
+    pub checked: bool,
+    pub has_submenu: bool,
+}
+
+pub enum MenuRow {
+    Item(MenuItem),
+    Separator,
+}
+
+impl MenuChecks {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl MenuChevrons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl MenuRow {
+    pub fn item(label: impl Into<String>) -> Self
+    pub fn submenu(label: impl Into<String>) -> Self
+    pub fn checked(label: impl Into<String>, checked: bool) -> Self
+}
+
+pub fn menu_size(rows: &[MenuRow]) -> Size
+pub fn menu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip_x: f32, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+pub fn menu_overlay_side(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip: (f32, bool), rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+pub fn submenu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+pub fn menu_row_at(rows: &[MenuRow], bounds: Rect, x: f32, y: f32) -> Option<usize>
+pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
+```
+
+### Preview Card
+
+Miniaturas de las ventanas abiertas de una app.
+
+- Crate: `dokka-preview-card`
+- Página con demo: /catalogo/preview_card
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
+- Usa además: `dokka-popup-panel` (Cargo los descarga solo)
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-preview-card dokka-scene dokka-theme dokka-icons
+```
+
+```rust
+pub struct MediaIcons {
+    // …campos privados
+}
+
+pub struct PreviewWindow {
+    pub window: u64,
+    pub title: String,
+}
+
+pub struct NowPlaying {
+    pub is_playing: bool,
+}
+
+pub struct PreviewHover {
+    pub index: usize,
+    pub is_pinned: bool,
+}
+
+pub struct WindowButtonIcons {
+    // …campos privados
+}
+
+impl MediaIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl WindowButtonIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn media_buttons(bounds: Rect) -> [Rect; 3]
+pub fn preview_size(windows: usize, has_media: bool) -> Size
+pub fn preview_slot(bounds: Rect, index: usize) -> Rect
+pub fn preview_card(theme: &Theme, buttons: &WindowButtonIcons, bounds: Rect, windows: &[PreviewWindow], media: Option<(&NowPlaying, &MediaIcons)>, hovered: Option<PreviewHover>) -> Overlay
+pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
+```
+
+### Popup Panel
+
+Fondo de los paneles flotantes y su colocación.
+
+- Crate: `dokka-popup-panel`
+- Página con demo: /catalogo/popup_panel
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popup_panel/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-popup-panel dokka-scene dokka-theme
+```
+
+```rust
+pub fn place_above(size: Size, center_x: f32, bottom: f32, limit: f32) -> Rect
+pub fn place_after(size: Size, left: f32, center_y: f32, limit: f32) -> Rect
+pub fn place_before(size: Size, right: f32, center_y: f32, limit: f32) -> Rect
+pub fn popup_panel(theme: &Theme, bounds: Rect) -> Panel
+pub fn text(theme: &Theme, content: String, center: (f32, f32), size: f32, is_bold: bool) -> Text
+```
+
+## Ventanas y ajustes
+
+Para construir una pantalla de preferencias.
+
+### Settings List
+
+Barra lateral de una ventana de ajustes.
+
+- Crate: `dokka-settings-list`
+- Página con demo: /catalogo/settings_list
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_list/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-list dokka-scene dokka-theme
+```
+
+```rust
+pub fn filtered_badges(theme: &Theme, order: &[usize], badges: &[Arc<Drawing>]) -> Vec<Icon>
+pub fn filtered_icons(theme: &Theme, order: &[usize], glyphs: &[Arc<Drawing>]) -> Vec<Icon>
+pub fn filtered_labels(theme: &Theme, selected: usize, order: &[usize], names: &[String]) -> Vec<Text>
+pub fn filtered_selection(theme: &Theme, selected: usize, order: &[usize]) -> Panel
+pub fn filtered_hover(theme: &Theme, selected: usize, hovered: Option<usize>, order: &[usize]) -> Panel
+pub fn filtered_row_at(order: &[usize], x: f32, y: f32) -> Option<usize>
+pub fn filtered_empty(theme: &Theme) -> Text
+pub fn sidebar_panel_for(theme: &Theme, window_height: f32) -> Panel
+pub fn search_bounds() -> Rect
+pub fn row_icons(theme: &Theme, drawings: &[Arc<Drawing>]) -> Vec<Icon>
+pub fn row_at(x: f32, y: f32) -> Option<usize>
+```
+
+### Settings Group
+
+Tarjeta de filas para una pantalla de ajustes.
+
+- Crate: `dokka-settings-group`
+- Página con demo: /catalogo/settings_group
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_group/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-settings-group dokka-scene dokka-theme
+```
+
+```rust
+pub struct SettingsGroupProps {
+    pub top: f32,
+    pub rows: Vec<String>,
+    pub heights: Vec<f32>,
+    pub width: f32,
+}
+
+pub fn group_height(heights: &[f32]) -> f32
+pub fn group_panel_bounds_for(top: f32, total: f32, width: f32) -> Rect
+pub fn row_bounds_for(top: f32, heights: &[f32], index: usize, width: f32) -> Rect
+pub fn divider_rect_for(top: f32, heights: &[f32], index: usize, width: f32) -> Rect
+pub fn group_panel(theme: &Theme, props: &SettingsGroupProps) -> Panel
+pub fn group_dividers(theme: &Theme, props: &SettingsGroupProps) -> Vec<Divider>
+pub fn group_labels(theme: &Theme, props: &SettingsGroupProps, dim: &[bool]) -> Vec<Text>
+```
+
+### Gradual Blur
+
+Desenfoque progresivo en el borde de una lista o cabecera.
+
+- Crate: `dokka-gradual-blur`
+- Página con demo: /catalogo/gradual_blur
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-gradual-blur dokka-scene dokka-theme
+```
+
+```rust
+pub struct GradualBlurProps {
+    pub bounds: Rect,
+    pub edge: BlurEdge,
+    pub tint: Color,
+    pub strength: f32,
+    pub radius: Option<f32>,
+}
+
+pub fn gradual_blur(props: GradualBlurProps) -> GradualBlur
+```

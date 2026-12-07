@@ -65,11 +65,11 @@ const { componente: c } = Astro.props
   // Un solo oyente: sigue valiendo cuando se navega a otro componente sin recargar.
   window.addEventListener("message", (e: MessageEvent) => {
     if (e.origin !== location.origin || e.data?.tipo !== "tamano") return
-    const marco = Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe")).find(
-      (f) => f.contentWindow === e.source,
-    )
+    // Solo la vista previa de esta página: los marcos de la portada tienen su alto fijo.
+    const marco = document.querySelector<HTMLIFrameElement>("#demo")
+    if (marco?.contentWindow !== e.source) return
     const alto = Number(e.data.alto)
-    if (marco && Number.isFinite(alto) && alto > 0) marco.style.height = `${Math.ceil(alto)}px`
+    if (Number.isFinite(alto) && alto > 0) marco.style.height = `${Math.ceil(alto)}px`
   })
 </script>
 

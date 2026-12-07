@@ -15,12 +15,12 @@ export const vitrina = [
 ]
 
 export const caracteristicas = [
-  { nombre: "Construida sobre un núcleo", descripcion: "Escena, tema, iconos y modelos de datos viven en cuatro crates comunes que comparten todos los componentes." },
+  { nombre: "Construida sobre un núcleo", descripcion: "Todos los componentes comparten la escena y el tema. Los iconos y los modelos de datos se suman solo donde hacen falta." },
   { nombre: "Escalable", descripcion: "Los componentes dependen del núcleo y nunca al revés. Cada uno es un crate aparte: se suman nuevos sin tocar los que ya usas." },
-  { nombre: "El diseño ya está hecho", descripcion: "Cristal, controles en cápsula y esquinas suaves al estilo macOS, sin dibujar nada desde cero." },
-  { nombre: "De un botón a un panel entero", descripcion: "Interruptores y deslizadores, pero también centro de control, buscador y cuadrícula de apps." },
+  { nombre: "El diseño ya está resuelto", descripcion: "Cada componente define sus formas, colores y medidas al estilo macOS. Tu renderizador solo tiene que pintarlos." },
+  { nombre: "De un interruptor a un panel entero", descripcion: "Controles como deslizadores y selectores, pero también centro de control, buscador y cuadrícula de apps." },
   { nombre: "Ligera", descripcion: "La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas." },
-  { nombre: "Estable", descripcion: "El código prohíbe unwrap y panic, dos causas habituales de cierres inesperados en Rust." },
+  { nombre: "Código estricto", descripcion: "Las reglas del proyecto prohíben unwrap, expect, panic y el código unsafe." },
 ]
 
 export const nucleo = [
@@ -69,7 +69,21 @@ pub fn interruptor(encendido: bool) -> [Panel; 2] {
 }`
 
 // Recorrido de los datos en una aplicación.
-export const flujo = ["Tu aplicación", "Componente", "Escena", "Renderizador", "Pantalla"]
+export const flujo = ["Tu aplicación", "Componente", "Piezas", "Renderizador", "Pantalla"]
+
+// En el navegador, con el renderizador que incluye el repositorio.
+export const ejemploPintado = `use dokka_scene::Panel;
+use dokka_web_canvas::paint_panel;
+use wasm_bindgen::JsValue;
+use web_sys::CanvasRenderingContext2d;
+
+/// Pinta en un <canvas> los paneles que devolvió el componente.
+pub fn pintar(ctx: &CanvasRenderingContext2d, paneles: &[Panel]) -> Result<(), JsValue> {
+    for panel in paneles {
+        paint_panel(ctx, panel)?;
+    }
+    Ok(())
+}`
 
 export const piezas = [
   { nombre: "Núcleo", conoce: "La escena, el tema, los iconos y los modelos de datos.", ignora: "El código de los componentes y tu aplicación." },
@@ -106,10 +120,10 @@ impl Ajustes {
 
 // Lo que permite adaptar la librería a un proyecto.
 export const adaptaciones = [
-  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se suma como una dependencia más, sin reorganizar ni modificar tu código." },
-  { nombre: "Escritorio o navegador", descripcion: "Los componentes no dependen de un sistema operativo y también compilan a WebAssembly." },
-  { nombre: "Tu propio dibujo", descripcion: "Píntalos con el renderizador que ya uses; tú decides también cómo responden al teclado y a los lectores de pantalla." },
-  { nombre: "Tus colores", descripcion: "Cambia el tema sin tocar el código de ningún componente." },
+  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se suma como una dependencia más, sin reorganizar tu código. Solo tienes que conectar sus piezas a tu renderizador." },
+  { nombre: "Escritorio o navegador", descripcion: "Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente." },
+  { nombre: "Tu propio dibujo", descripcion: "Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses." },
+  { nombre: "Tus colores", descripcion: "Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente." },
   { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: cada componente se añade por separado." },
   { nombre: "Cambios a fondo", descripcion: "Copia el código a tu proyecto para ajustar medidas, forma o comportamiento." },
 ]

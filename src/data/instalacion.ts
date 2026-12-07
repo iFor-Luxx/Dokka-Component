@@ -7,7 +7,11 @@ const cargoAdd = (crates: string[]) => `cargo add --git ${repositorio} ${crates.
 
 const instalar = (crates: string[]) => [
   { id: "cargo", label: "cargo add", cmd: cargoAdd(crates) },
-  { id: "toml", label: "Cargo.toml", cmd: crates.map((c) => `${c} = { git = "${repositorio}" }`).join("\n") },
+  {
+    id: "toml",
+    label: "Cargo.toml",
+    cmd: ["# Debajo de [dependencies]", ...crates.map((c) => `${c} = { git = "${repositorio}" }`)].join("\n"),
+  },
 ]
 
 // La librería: las dos bases que usan todos los componentes, y encima los que se quieran.
