@@ -1,12 +1,12 @@
-use dokka_menubar_battery::{menubar_battery, menubar_battery_size};
-use dokka_menubar_clock::{menubar_clock, menubar_clock_size};
-use dokka_menubar_item::{menubar_item, menubar_item_size};
-use dokka_menubar_language::{menubar_language, menubar_language_size};
-use dokka_menubar_menu::{menubar_menu, menubar_menu_hit};
-use dokka_menubar_update::menubar_update;
 use dokka_scene::{Panel, Rect, Scene, Size};
 use dokka_theme::{Theme, menubar as measures, menubar_tray};
 
+use crate::battery::{menubar_battery, menubar_battery_size};
+use crate::clock::{menubar_clock, menubar_clock_size};
+use crate::item::{menubar_item, menubar_item_size};
+use crate::language::{menubar_language, menubar_language_size};
+use crate::menu::{menubar_menu, menubar_menu_hit};
+use crate::update::menubar_update;
 use crate::{MenubarEntry, MenubarHit, MenubarProps};
 
 /// Medida de la barra para un ancho de pantalla.

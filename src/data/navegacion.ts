@@ -1,4 +1,7 @@
 import { componentes } from "@/data/componentes"
+import { pantallas } from "@/data/sitio"
+
+const enlace = (c: (typeof componentes)[number]) => ({ href: `/catalogo/${c.slug}`, texto: c.nombre, nuevo: c.nuevo })
 
 // La barra lateral se genera sola: cada componente nuevo aparece aquí.
 export const navegacion = [
@@ -13,9 +16,11 @@ export const navegacion = [
     ],
   },
   {
+    grupo: "Pantallas",
+    enlaces: pantallas.flatMap((s) => componentes.filter((c) => c.slug === s).map(enlace)),
+  },
+  {
     grupo: "Componentes",
-    enlaces: [
-      ...componentes.map((c) => ({ href: `/catalogo/${c.slug}`, texto: c.nombre, nuevo: c.nuevo })),
-    ],
+    enlaces: componentes.filter((c) => !pantallas.includes(c.slug)).map(enlace),
   },
 ]

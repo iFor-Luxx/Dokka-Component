@@ -30,8 +30,16 @@ export const nucleo = [
   { nombre: "dokka-icons", descripcion: "Los iconos, dibujados con formas. Los de interfaz salen de Lucide." },
 ]
 
+// Ventanas completas, armadas con varias piezas. Van aparte en la barra y en el catálogo.
+export const pantallas = ["settings_window", "setup_wizard", "update_window", "control_gallery"]
+
 // Familias del catálogo, en el orden en que se muestran.
 export const familias = [
+  {
+    nombre: "Pantallas",
+    descripcion: "Ventanas completas, ya armadas con varias piezas.",
+    slugs: pantallas,
+  },
   {
     nombre: "Controles básicos",
     descripcion: "Las piezas pequeñas con las que se construye lo demás.",
@@ -40,17 +48,12 @@ export const familias = [
   {
     nombre: "Dock",
     descripcion: "La barra de apps y las piezas que la forman.",
-    slugs: ["dock", "dock_icon", "running_dot", "dock_separator", "window_thumbnail", "home_line"],
+    slugs: ["dock", "window_thumbnail"],
   },
   {
     nombre: "Barra superior",
-    descripcion: "La franja de arriba y las piezas que la forman.",
-    slugs: ["menubar", "menubar_menu", "menubar_item", "menubar_clock", "menubar_language", "menubar_battery", "menubar_update"],
-  },
-  {
-    nombre: "Paneles de la barra superior",
-    descripcion: "Lo que se despliega al pulsar un icono de la barra de arriba.",
-    slugs: ["battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "update_card", "background_panel", "control_center_panel", "control_gallery", "calendar_panel"],
+    descripcion: "La franja de arriba y lo que se despliega al pulsar sus iconos.",
+    slugs: ["menubar", "battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "update_card", "background_panel", "control_center_panel", "calendar_panel"],
   },
   {
     nombre: "Apps y búsqueda",
@@ -63,9 +66,9 @@ export const familias = [
     slugs: ["tooltip", "menu_panel", "preview_card", "popup_panel"],
   },
   {
-    nombre: "Ventanas y ajustes",
-    descripcion: "Para construir una pantalla de preferencias.",
-    slugs: ["settings_window", "page_header", "navigation_list", "value_list", "dropdown_list", "inline_editor", "date_stepper", "reorder_list", "action_button", "computer_art", "update_window", "setup_wizard", "window_footer", "release_notes", "option_card", "settings_list", "settings_group", "gradual_blur"],
+    nombre: "Piezas de ventanas",
+    descripcion: "Para construir ventanas de ajustes, instalación y actualización.",
+    slugs: ["page_header", "navigation_list", "value_list", "dropdown_list", "inline_editor", "date_stepper", "reorder_list", "action_button", "computer_art", "window_footer", "release_notes", "option_card", "settings_list", "settings_group", "gradual_blur"],
   },
 ]
 

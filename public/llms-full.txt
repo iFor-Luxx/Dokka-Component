@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 66 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 56 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -1099,6 +1099,571 @@ pub fn light() -> Theme
 
 Cada bloque lista los tipos y las firmas públicas del crate, con sus comentarios y sin sus cuerpos.
 
+## Pantallas
+
+Ventanas completas, ya armadas con varias piezas.
+
+### Settings Window
+
+Ventana de ajustes completa: lista lateral, buscador y ocho páginas.
+
+No guarda estado ni cambia nada en el equipo: recibe los valores, devuelve la escena y
+dice qué control hay en cada punto.
+
+- Módulo: `crate::components::settings_window`
+- Página con demo: /catalogo/settings_window
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_window/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_window/src/lib.rs
+
+```bash
+dokka add settings_window
+```
+
+```rust
+/// Página que se muestra.
+pub enum SettingsPage {
+    /// Lista de apartados generales.
+    General,
+    /// Ficha del equipo.
+    About,
+    /// Actualizaciones.
+    Update,
+    /// Almacenamiento.
+    Storage,
+    /// Fecha y hora.
+    DateTime,
+    /// Idioma y región.
+    Language,
+    Dock,
+    /// Orden de la barra superior.
+    Menubar,
+    /// Un apartado de la lista lateral que aún no tiene contenido.
+    Empty(usize),
+}
+
+/// Una categoría de almacenamiento.
+pub struct StorageItem {
+    /// Nombre.
+    pub name: String,
+    /// Tamaño ya formateado.
+    pub size: String,
+    /// Parte del disco, de 0 a 1.
+    pub fraction: f32,
+}
+
+/// Los valores que enseñan las páginas. Todos viven en tu aplicación.
+pub struct SettingsValues {
+    pub dock: DockPreferences,
+    /// Elementos de la barra superior en su orden: nombre y si se ve.
+    pub menubar: Vec<(String, bool)>,
+    /// Fila de la barra que se arrastra y altura del cursor.
+    pub drag: Option<(usize, f32)>,
+    /// Batería de la barra: 0 solo icono, 1 con porcentaje.
+    pub battery_style: usize,
+    /// Fecha y hora automáticas.
+    pub auto_time: bool,
+    /// Formato de 24 horas.
+    pub hour_24: bool,
+    /// Zona horaria automática.
+    pub auto_zone: bool,
+    /// Servidor de hora.
+    pub server: String,
+    /// Se está editando el servidor: texto escrito.
+    pub server_draft: Option<String>,
+    /// Fecha y hora actuales, ya formateadas.
+    pub now: String,
+    /// Fecha que se edita a mano: día, mes, año, hora y minuto.
+    pub manual: Option<[u16; 5]>,
+    /// Zonas horarias.
+    pub zones: Vec<String>,
+    /// Zona elegida.
+    pub zone: usize,
+    /// La lista de zonas está abierta.
+    pub zone_open: bool,
+    /// Primera zona visible.
+    pub zone_first: usize,
+    /// Idiomas del usuario; el primero es el principal.
+    pub languages: Vec<String>,
+    /// Línea de ejemplo: fecha larga, corta y un número.
+    pub language_example: String,
+    /// Formatos de solo lectura: nombre y valor.
+    pub formats: Vec<(String, String)>,
+    /// La semana empieza el lunes.
+    pub monday: bool,
+    /// No se puede cambiar la fecha sin permisos de administrador.
+    pub needs_admin: bool,
+    /// Disco del sistema, como "Disco del sistema (C:)".
+    pub drive: String,
+    /// Capacidad del disco, ya formateada.
+    pub drive_total: String,
+    /// Uso en una frase, como "212 GB usados de 512 GB".
+    pub storage_summary: String,
+    /// Categorías de almacenamiento.
+    pub storage: Vec<StorageItem>,
+    /// Otros discos: nombre y espacio libre.
+    pub other_disks: Vec<(String, String)>,
+    /// Nombre del equipo.
+    pub device: String,
+    /// Es un portátil.
+    pub portable: bool,
+    /// Datos del equipo: nombre y valor.
+    pub specs: Vec<(String, String)>,
+    /// Nombre del sistema operativo.
+    pub os_name: String,
+    /// Versión del sistema operativo.
+    pub os_version: String,
+    /// Nombre de la pantalla.
+    pub display_name: String,
+    /// Resolución de la pantalla.
+    pub resolution: String,
+    /// Espacio libre del disco del sistema, en una frase.
+    pub disk_free: String,
+    /// Versión de tu aplicación.
+    pub version: String,
+    /// Situación de las actualizaciones, como "Al día".
+    pub update_status: String,
+    /// Hay una versión nueva: aparece "Ver".
+    pub new_version: bool,
+    /// Buscar actualizaciones automáticamente.
+    pub auto_update: bool,
+    /// Recibir versiones de prueba.
+    pub test_versions: bool,
+    /// Se puede desinstalar.
+    pub can_uninstall: bool,
+}
+
+/// Lo que necesita la ventana.
+pub struct SettingsWindowProps<'a> {
+    /// Nombre de tu aplicación.
+    pub app_name: &'a str,
+    /// Página actual.
+    pub page: SettingsPage,
+    /// Valores de las páginas.
+    pub values: &'a SettingsValues,
+    /// Texto del buscador.
+    pub query: &'a str,
+    /// El buscador tiene el cursor.
+    pub search_focused: bool,
+    /// Desplazamiento del contenido.
+    pub scroll: f32,
+    /// Control bajo el cursor.
+    pub hovered: Option<SettingsControl>,
+    /// Hay una página anterior.
+    pub can_back: bool,
+    /// Hay una página siguiente.
+    pub can_forward: bool,
+}
+
+/// Control que se puede pulsar.
+pub enum SettingsControl {
+    /// Semáforos de la ventana.
+    Traffic(TrafficButton),
+    /// El buscador.
+    Search,
+    /// Una fila de la lista lateral.
+    Section(usize),
+    /// Página anterior.
+    Back,
+    /// Página siguiente.
+    Forward,
+    /// Abrir una página desde General.
+    Open(SettingsPage),
+    IconScale,
+    Magnification,
+    /// Deslizador de la cantidad de lupa.
+    Strength,
+    Position(usize),
+    AutoHide,
+    /// Animar al abrir apps.
+    AnimateLaunch,
+    /// Puntos de apps abiertas.
+    Indicators,
+    /// Vistas previas de ventanas.
+    Previews,
+    /// Fila de la barra superior, para arrastrarla.
+    MenubarRow(usize),
+    /// Interruptor de una fila de la barra superior.
+    MenubarSwitch(usize),
+    /// Estilo de la batería de la barra.
+    BatteryStyle(usize),
+    /// Fecha y hora automáticas.
+    AutoTime,
+    /// Cambiar el servidor de hora.
+    EditServer,
+    /// Guardar el servidor.
+    ApplyServer,
+    /// Descartar el servidor.
+    CancelServer,
+    /// Cambiar la fecha a mano.
+    EditDate,
+    /// Sumar o restar en un campo de la fecha.
+    DateStep(usize, i8),
+    /// Formato de 24 horas.
+    Hour24,
+    /// Zona horaria automática.
+    AutoZone,
+    /// Abrir o cerrar la lista de zonas.
+    ZoneList,
+    /// Elegir una zona.
+    Zone(usize),
+    /// Primer día de la semana: 0 domingo, 1 lunes.
+    WeekStart(usize),
+    /// Abrir los ajustes de idioma del sistema.
+    LanguageSettings,
+    /// Abrir los ajustes de fecha del sistema.
+    DateSettings,
+    /// Abrir los ajustes de pantalla.
+    DisplaySettings,
+    /// Abrir los ajustes de almacenamiento.
+    StorageSettings,
+    /// Abrir el informe del sistema.
+    SystemReport,
+    /// Vaciar la papelera.
+    EmptyTrash,
+    /// Ver la versión nueva.
+    ViewUpdate,
+    /// Buscar ahora.
+    CheckUpdates,
+    /// Buscar actualizaciones automáticamente.
+    AutoUpdate,
+    /// Recibir versiones de prueba.
+    TestVersions,
+    /// Desinstalar tu aplicación.
+    Uninstall,
+}
+
+/// La ventana ya colocada: la escena y lo que se puede pulsar.
+pub struct SettingsWindow {
+    /// Lo que hay que pintar. Recórtalo a `bounds`.
+    pub scene: Scene,
+    /// Zona de la ventana.
+    pub bounds: Rect,
+    /// Mayor desplazamiento con sentido en esta página; 0 si cabe entera.
+    pub max_scroll: f32,
+    // …campos privados
+}
+
+impl SettingsPage {
+    /// Fila de la lista lateral a la que pertenece.
+    pub fn section(self) -> usize
+    /// Página que abre una fila de la lista lateral.
+    pub fn from_section(section: usize) -> Self
+}
+
+impl SettingsWindow {
+    /// Control que hay en el punto.
+    pub fn hit(&self, x: f32, y: f32) -> Option<SettingsControl>
+    /// Zona de un control visible; sirve para arrastrar los deslizadores.
+    pub fn bounds_of(&self, control: SettingsControl) -> Option<Rect>
+}
+
+/// Medida de la ventana.
+pub fn settings_window_size() -> Size
+
+/// La ventana con su esquina en (`x`, `y`).
+pub fn settings_window(theme: &Theme, x: f32, y: f32, props: &SettingsWindowProps<'_>) -> SettingsWindow
+```
+
+### Setup Wizard
+
+Asistente de instalación: bienvenida, opciones, progreso y final.
+
+Asistente de instalación: bienvenida, opciones, progreso, final, error y
+desinstalación.
+
+Recibe la pantalla y el nombre de tu aplicación; no instala nada. El fondo
+de la ventana es transparente: pon detrás tu imagen o tu color.
+
+- Módulo: `crate::components::setup_wizard`
+- Página con demo: /catalogo/setup_wizard
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setup_wizard/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/setup_wizard/src/lib.rs
+
+```bash
+dokka add setup_wizard
+```
+
+```rust
+/// Pantalla del asistente.
+pub enum SetupScreen<'a> {
+    /// Logo, nombre y botón de instalar.
+    Welcome,
+    /// Opciones antes de instalar.
+    Options {
+    /// Hasta dos filas con interruptor.
+        rows: &'a [OptionRow<'a>],
+    },
+    /// Instalando.
+    Installing {
+    /// Avance de 0 a 1.
+        fraction: f32,
+    /// Qué se está haciendo.
+        step: &'a str,
+    },
+    /// Terminó bien.
+    Done,
+    /// Algo salió mal.
+    Error {
+    /// Qué pasó, en una frase.
+        detail: &'a str,
+    },
+    /// Confirmación antes de desinstalar.
+    ConfirmUninstall {
+    /// La casilla de borrar también los ajustes.
+        remove_settings: bool,
+    },
+}
+
+/// Control que se puede pulsar.
+pub enum SetupControl {
+    /// Botón redondo de cerrar o volver.
+    Round,
+    /// Botón grande.
+    Primary,
+    /// Enlace bajo el botón.
+    Link,
+    /// Interruptor de una fila de opciones.
+    Option(usize),
+    /// Casilla de borrar los ajustes.
+    Check,
+}
+
+/// Lo que necesita el asistente.
+pub struct SetupWizardProps<'a> {
+    /// Nombre de tu aplicación.
+    pub app_name: &'a str,
+    /// Frase bajo el nombre en la bienvenida.
+    pub tagline: &'a str,
+    /// Pantalla actual.
+    pub screen: SetupScreen<'a>,
+    /// Control con el cursor encima.
+    pub hovered: Option<SetupControl>,
+    /// Control que se está pulsando.
+    pub pressed: Option<SetupControl>,
+}
+
+/// Medida de la ventana.
+pub fn setup_wizard_size() -> Size
+
+/// Control que hay en el punto, con la ventana en (`left`, `top`).
+pub fn setup_wizard_hit(left: f32, top: f32, props: &SetupWizardProps<'_>, x: f32, y: f32) -> Option<SetupControl>
+
+/// La ventana con su esquina en (`x`, `y`).
+pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>) -> Scene
+```
+
+### Update Window
+
+Ventana de actualización: novedades, descarga, al día y error.
+
+Ventana de actualización: buscando, novedades, descarga, instalación, al día
+y error.
+
+Recibe el estado y el nombre de tu aplicación; no busca ni descarga nada.
+
+- Módulo: `crate::components::update_window`
+- Página con demo: /catalogo/update_window
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_window/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/update_window/src/lib.rs
+
+```bash
+dokka add update_window
+```
+
+```rust
+/// Qué está pasando con la actualización.
+pub enum UpdateState<'a> {
+    /// Preguntando si hay una versión nueva.
+    Checking,
+    /// Hay una versión lista para instalar.
+    Available {
+    /// Versión nueva.
+        version: &'a str,
+    /// Tamaño ya formateado, como "8,8 MB".
+        size: &'a str,
+    /// Novedades.
+        notes: &'a [NoteLine],
+    /// Es una versión de prueba.
+        is_test: bool,
+    },
+    /// Bajando la versión nueva.
+    Downloading {
+    /// Versión nueva.
+        version: &'a str,
+    /// Avance en texto, como "3,1 MB de 8,8 MB".
+        detail: &'a str,
+    /// Avance de 0 a 1.
+        fraction: f32,
+    },
+    /// Instalando lo descargado.
+    Installing,
+    /// No hay nada nuevo.
+    UpToDate,
+    /// Algo salió mal.
+    Failed {
+    /// Qué pasó, en una frase.
+        reason: &'a str,
+    },
+}
+
+/// Lo que necesita la ventana.
+pub struct UpdateWindowProps<'a> {
+    /// Nombre de tu aplicación.
+    pub app_name: &'a str,
+    /// Versión instalada.
+    pub current: &'a str,
+    /// Estado.
+    pub state: UpdateState<'a>,
+    /// Desplazamiento de las novedades.
+    pub scroll: f32,
+    /// El cursor está sobre el botón rojo de cerrar.
+    pub close_hovered: bool,
+    /// Botón del pie con el cursor encima.
+    pub hovered: Option<FooterControl>,
+    /// Botón del pie que se está pulsando.
+    pub pressed: Option<FooterControl>,
+}
+
+/// Medida de la ventana.
+pub fn update_window_size() -> Size
+
+/// Botones del pie del estado actual, para saber qué se pulsa con
+/// `window_footer_hit`.
+pub fn update_window_footer<'a>(props: &UpdateWindowProps<'a>) -> FooterProps<'a>
+
+/// La ventana con su esquina en (`x`, `y`).
+pub fn update_window(theme: &Theme, x: f32, y: f32, props: &UpdateWindowProps<'_>) -> Scene
+```
+
+### Control Gallery
+
+Ventana para elegir los controles del centro de control.
+
+Galería de controles del modo editar, estilo Tahoe.
+
+Ventana flotante de cristal claro con la columna de categorías a la
+izquierda y las secciones a la derecha, cada control dibujado igual que
+en el centro (mismo tamaño y mismo dibujo) con su nombre debajo. Abajo
+queda fijo el aviso con el botón "Aceptar". No sabe de la isla: recibe
+qué dibujar y dice qué zona se pulsa.
+
+- Módulo: `crate::components::control_gallery`
+- Página con demo: /catalogo/control_gallery
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_gallery/src/lib.rs
+
+```bash
+dokka add control_gallery
+```
+
+```rust
+/// Control colocado con su etiqueta debajo.
+pub struct PlacedItem {
+    pub item: ControlItem,
+    pub tile: Rect,
+    /// Centro vertical del nombre bajo la pieza.
+    pub label_y: f32,
+    pub category: usize,
+}
+
+/// Sección con su título y sus controles ya colocados.
+pub struct PlacedSection {
+    pub category: usize,
+    pub title: Rect,
+    pub items: Vec<PlacedItem>,
+}
+
+/// Estado que pinta la galería: los datos del centro para dibujar cada
+/// control igual que allí, más la categoría elegida y lo escrito.
+pub struct ControlGalleryProps {
+    pub center: ControlCenterProps,
+    /// Índice de la categoría elegida (0: todas).
+    pub selected: usize,
+    /// Lo escrito en "Buscar controles".
+    pub query: String,
+    /// Desplazamiento de la columna de categorías y de las secciones.
+    pub list_scroll: f32,
+    pub grid_scroll: f32,
+    /// Fase del parpadeo del cursor de la casilla.
+    pub cursor_visible: bool,
+}
+
+/// Zona pulsable de la galería.
+pub enum GalleryHit {
+    /// Fila de esta categoría en la columna.
+    Category(usize),
+    /// Control para añadir al centro.
+    Control(ControlItem),
+    /// Clic en la casilla: no hace nada y no cierra.
+    Search,
+    /// Botón azul "Aceptar": cierra la galería y el modo editar.
+    Accept,
+}
+
+/// Nombre visible de cada categoría.
+pub fn category_name(index: usize) -> &'static str
+
+/// Controles de cada categoría; Pantalla solo con brillo DDC.
+pub fn category_items(index: usize, with_brightness: bool) -> Vec<ControlItem>
+
+/// Categoría a la que pertenece cada control.
+pub fn item_category(item: ControlItem) -> usize
+
+/// Nombre visible bajo cada control.
+pub fn item_name(item: ControlItem) -> &'static str
+
+/// Controles a mostrar: con búsqueda se filtra por nombre en todas las
+/// categorías; sin ella, solo la elegida (todas si es la primera).
+pub fn visible_items(selected: usize, query: &str, with_brightness: bool) -> Vec<(usize, ControlItem)>
+
+/// Categorías en el orden de la columna: primero todas.
+pub const CATEGORY_COUNT: usize;
+
+/// Zona bajo el punto, si es pulsable.
+pub fn gallery_hit(gallery: Rect, props: &ControlGalleryProps, x: f32, y: f32) -> Option<GalleryHit>
+
+/// `true` si el punto cae en la ventana (con el aire de la sombra).
+pub fn gallery_contains(gallery: Rect, x: f32, y: f32) -> bool
+
+/// Casilla "Buscar controles" dentro del panel lateral.
+pub fn search_box(gallery: Rect) -> Rect
+
+/// Caja visible de las filas de categorías (lo que sobra se recorta).
+pub fn list_view(gallery: Rect) -> Rect
+
+/// Fila de esta categoría con el desplazamiento aplicado.
+pub fn category_row(gallery: Rect, index: usize, list_scroll: f32) -> Rect
+
+/// Alto de todas las filas, para recortar el desplazamiento.
+pub fn list_height() -> f32
+
+/// Desplazamiento recortado de la columna.
+pub fn clamp_list_scroll(gallery: Rect, scroll: f32) -> f32
+
+/// Caja visible de las secciones (sobre el pie fijo).
+pub fn grid_view(gallery: Rect) -> Rect
+
+/// Línea del pie fijo, solo bajo la zona derecha.
+pub fn footer_line(gallery: Rect) -> Rect
+
+/// Botón azul "Aceptar" a la derecha del pie.
+pub fn accept_button(gallery: Rect) -> Rect
+
+/// Secciones con sus controles en flujo, con el desplazamiento y recortadas
+/// a la caja visible para que nada se salga del panel.
+pub fn place_sections(gallery: Rect, selected: usize, query: &str, with_brightness: bool, grid_scroll: f32) -> Vec<PlacedSection>
+
+/// Alto de todo el contenido derecho, para recortar el desplazamiento.
+/// Se mide sin recortar: el alto no depende del sitio ni del desplazamiento.
+pub fn grid_height(selected: usize, query: &str, with_brightness: bool) -> f32
+
+/// Desplazamiento recortado de la zona derecha.
+pub fn clamp_grid_scroll(gallery: Rect, selected: usize, query: &str, with_brightness: bool, scroll: f32) -> f32
+
+/// Ventana de la galería sobre el cristal claro del tema.
+pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<Drawing>, badges: &[Arc<Drawing>], gallery: Rect, props: &ControlGalleryProps) -> Overlay
+```
+
 ## Controles básicos
 
 Las piezas pequeñas con las que se construye lo demás.
@@ -1860,7 +2425,7 @@ La barra de apps y las piezas que la forman.
 
 ### Dock
 
-Barra de apps con lupa, puntos, separador y etiquetas.
+Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse.
 
 No guarda estado ni anima: tu aplicación le da los iconos, dónde está el cursor y, si
 quiere el salto al abrir, cuánto sube cada uno.
@@ -1911,75 +2476,20 @@ pub struct DockLayout {
     pub separator: Option<Rect>,
 }
 
+/// Zona de la línea dentro de `screen`, centrada en el borde elegido.
+pub fn home_line_bounds(screen: Rect, position: DockPosition) -> Rect
+
+/// La cápsula de la línea.
+pub fn home_line(theme: &Theme, bounds: Rect) -> Panel
+
+pub fn home_line_touch(screen: Rect, position: DockPosition) -> Rect
+
 pub fn dock_layout(screen: Rect, props: &DockProps<'_>) -> DockLayout
 
 /// Número del icono bajo el punto.
 pub fn dock_hit(layout: &DockLayout, x: f32, y: f32) -> Option<usize>
 
 pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
-```
-
-### Dock Icon
-
-Icono de una app en el dock.
-
-
-
-- Módulo: `crate::components::dock_icon`
-- Página con demo: /catalogo/dock_icon
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dock_icon/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/dock_icon/src/lib.rs
-
-```bash
-dokka add dock_icon
-```
-
-```rust
-pub fn dock_icon_side() -> f32
-
-/// El icono dentro de su hueco cuadrado.
-pub fn dock_icon(theme: &Theme, slot: Rect, image: Option<IconImage>, scale: f32) -> Icon
-```
-
-### Running Dot
-
-Punto de app abierta.
-
-
-
-- Módulo: `crate::components::running_dot`
-- Página con demo: /catalogo/running_dot
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/running_dot/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/running_dot/src/lib.rs
-
-```bash
-dokka add running_dot
-```
-
-```rust
-pub fn running_dot(theme: &Theme, bar: Rect, slot: Rect, position: DockPosition, scale: f32) -> Dot
-```
-
-### Dock Separator
-
-Línea que separa grupos en el dock.
-
-
-
-- Módulo: `crate::components::dock_separator`
-- Página con demo: /catalogo/dock_separator
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dock_separator/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/dock_separator/src/lib.rs
-
-```bash
-dokka add dock_separator
-```
-
-```rust
-pub fn dock_separator_size(scale: f32) -> Size
-
-/// La línea en su zona.
-pub fn dock_separator(theme: &Theme, bounds: Rect) -> Divider
 ```
 
 ### Window Thumbnail
@@ -2003,32 +2513,9 @@ dokka add window_thumbnail
 pub fn window_thumbnail(window: u64, slot: Rect) -> (Thumbnail, Rect)
 ```
 
-### Home Line
-
-Línea que queda al ocultarse el dock.
-
-
-
-- Módulo: `crate::components::home_line`
-- Página con demo: /catalogo/home_line
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/home_line/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/home_line/src/lib.rs
-
-```bash
-dokka add home_line
-```
-
-```rust
-/// Zona de la línea dentro de `screen`, centrada en el borde elegido.
-pub fn home_line_bounds(screen: Rect, position: DockPosition) -> Rect
-
-/// La cápsula de la línea.
-pub fn home_line(theme: &Theme, bounds: Rect) -> Panel
-```
-
 ## Barra superior
 
-La franja de arriba y las piezas que la forman.
+La franja de arriba y lo que se despliega al pulsar sus iconos.
 
 ### Menubar
 
@@ -2106,151 +2593,6 @@ pub fn menubar_hit(width: f32, props: &MenubarProps<'_>, x: f32, y: f32) -> Opti
 /// La escena de la barra.
 pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
 ```
-
-### Menubar Menu
-
-Logo del menú y nombre de la app.
-
-Lado izquierdo de la barra superior: el logo del menú y el nombre de la app.
-
-- Módulo: `crate::components::menubar_menu`
-- Página con demo: /catalogo/menubar_menu
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar_menu/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar_menu/src/lib.rs
-
-```bash
-dokka add menubar_menu
-```
-
-```rust
-/// `true` si el punto cae sobre el logo.
-pub fn menubar_menu_hit(bar: Rect, x: f32, y: f32) -> bool
-
-/// El resaltado, el logo y el nombre de la app (si no está vacío).
-pub fn menubar_menu(theme: &Theme, bar: Rect, mark: Option<IconImage>, app_name: &str, active: bool) -> (Panel, Icon, Option<Text>)
-```
-
-### Menubar Item
-
-Icono de estado de la barra superior.
-
-Icono de estado de la barra superior, con su resaltado al pasar o al abrir.
-
-- Módulo: `crate::components::menubar_item`
-- Página con demo: /catalogo/menubar_item
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar_item/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar_item/src/lib.rs
-
-```bash
-dokka add menubar_item
-```
-
-```rust
-/// Hueco pulsable de un icono.
-pub fn menubar_item_size() -> Size
-
-/// Cápsula translúcida centrada en `cell`, de `width` por el alto del resaltado.
-/// Sin `active` mide cero, así no hay que reconstruir capas al pasar el cursor.
-pub fn menubar_hover(theme: &Theme, cell: Rect, width: f32, active: bool) -> Panel
-
-/// El resaltado y el icono dentro de su hueco. `active`: el cursor está encima
-/// o su panel está abierto.
-pub fn menubar_item(theme: &Theme, cell: Rect, image: Option<IconImage>, active: bool) -> (Panel, Icon)
-```
-
-### Menubar Clock
-
-Hora de la barra superior.
-
-Hora de la barra superior, con su resaltado.
-
-- Módulo: `crate::components::menubar_clock`
-- Página con demo: /catalogo/menubar_clock
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar_clock/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar_clock/src/lib.rs
-
-```bash
-dokka add menubar_clock
-```
-
-```rust
-/// Hueco reservado a la hora.
-pub fn menubar_clock_size() -> Size
-
-/// El resaltado y la hora (`time`, ya formateada) centrada en su hueco.
-pub fn menubar_clock(theme: &Theme, cell: Rect, time: &str, active: bool) -> (Panel, Text)
-```
-
-### Menubar Language
-
-Código del idioma en la barra superior.
-
-Código del idioma en la barra superior, en un recuadro como una tecla.
-
-- Módulo: `crate::components::menubar_language`
-- Página con demo: /catalogo/menubar_language
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar_language/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar_language/src/lib.rs
-
-```bash
-dokka add menubar_language
-```
-
-```rust
-/// Hueco pulsable del idioma.
-pub fn menubar_language_size() -> Size
-
-/// El resaltado, el recuadro (sobre el resaltado) y el código, como "ES".
-pub fn menubar_language(theme: &Theme, cell: Rect, code: &str, active: bool) -> ([Panel; 2], Text)
-```
-
-### Menubar Battery
-
-Batería de la barra, con porcentaje.
-
-Batería de la barra superior: el icono solo o con su porcentaje.
-
-- Módulo: `crate::components::menubar_battery`
-- Página con demo: /catalogo/menubar_battery
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar_battery/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar_battery/src/lib.rs
-
-```bash
-dokka add menubar_battery
-```
-
-```rust
-/// Hueco pulsable: más ancho cuando muestra el porcentaje.
-pub fn menubar_battery_size(with_percent: bool) -> Size
-
-/// El resaltado, el icono y, si hay `percent`, el texto a su lado.
-pub fn menubar_battery(theme: &Theme, cell: Rect, image: Option<IconImage>, percent: Option<u8>, active: bool) -> (Panel, Icon, Option<Text>)
-```
-
-### Menubar Update
-
-Aviso de actualización en la barra.
-
-Aviso de actualización en la barra superior: icono de descarga con un punto.
-
-- Módulo: `crate::components::menubar_update`
-- Página con demo: /catalogo/menubar_update
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar_update/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar_update/src/lib.rs
-
-```bash
-dokka add menubar_update
-```
-
-```rust
-/// El resaltado, el icono y el punto naranja sobre su esquina. El hueco mide
-/// lo mismo que el de un icono de estado.
-pub fn menubar_update(theme: &Theme, cell: Rect, image: Option<IconImage>, active: bool) -> (Panel, Icon, Dot)
-```
-
-## Paneles de la barra superior
-
-Lo que se despliega al pulsar un icono de la barra de arriba.
 
 ### Battery Panel
 
@@ -2849,135 +3191,6 @@ pub fn control_center_size(cells: ControlCells, hidden: HiddenControls, brightne
 pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, editing: bool) -> Overlay
 ```
 
-### Control Gallery
-
-Ventana para elegir los controles del centro de control.
-
-Galería de controles del modo editar, estilo Tahoe.
-
-Ventana flotante de cristal claro con la columna de categorías a la
-izquierda y las secciones a la derecha, cada control dibujado igual que
-en el centro (mismo tamaño y mismo dibujo) con su nombre debajo. Abajo
-queda fijo el aviso con el botón "Aceptar". No sabe de la isla: recibe
-qué dibujar y dice qué zona se pulsa.
-
-- Módulo: `crate::components::control_gallery`
-- Página con demo: /catalogo/control_gallery
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_gallery/src/lib.rs
-
-```bash
-dokka add control_gallery
-```
-
-```rust
-/// Control colocado con su etiqueta debajo.
-pub struct PlacedItem {
-    pub item: ControlItem,
-    pub tile: Rect,
-    /// Centro vertical del nombre bajo la pieza.
-    pub label_y: f32,
-    pub category: usize,
-}
-
-/// Sección con su título y sus controles ya colocados.
-pub struct PlacedSection {
-    pub category: usize,
-    pub title: Rect,
-    pub items: Vec<PlacedItem>,
-}
-
-/// Estado que pinta la galería: los datos del centro para dibujar cada
-/// control igual que allí, más la categoría elegida y lo escrito.
-pub struct ControlGalleryProps {
-    pub center: ControlCenterProps,
-    /// Índice de la categoría elegida (0: todas).
-    pub selected: usize,
-    /// Lo escrito en "Buscar controles".
-    pub query: String,
-    /// Desplazamiento de la columna de categorías y de las secciones.
-    pub list_scroll: f32,
-    pub grid_scroll: f32,
-    /// Fase del parpadeo del cursor de la casilla.
-    pub cursor_visible: bool,
-}
-
-/// Zona pulsable de la galería.
-pub enum GalleryHit {
-    /// Fila de esta categoría en la columna.
-    Category(usize),
-    /// Control para añadir al centro.
-    Control(ControlItem),
-    /// Clic en la casilla: no hace nada y no cierra.
-    Search,
-    /// Botón azul "Aceptar": cierra la galería y el modo editar.
-    Accept,
-}
-
-/// Nombre visible de cada categoría.
-pub fn category_name(index: usize) -> &'static str
-
-/// Controles de cada categoría; Pantalla solo con brillo DDC.
-pub fn category_items(index: usize, with_brightness: bool) -> Vec<ControlItem>
-
-/// Categoría a la que pertenece cada control.
-pub fn item_category(item: ControlItem) -> usize
-
-/// Nombre visible bajo cada control.
-pub fn item_name(item: ControlItem) -> &'static str
-
-/// Controles a mostrar: con búsqueda se filtra por nombre en todas las
-/// categorías; sin ella, solo la elegida (todas si es la primera).
-pub fn visible_items(selected: usize, query: &str, with_brightness: bool) -> Vec<(usize, ControlItem)>
-
-/// Categorías en el orden de la columna: primero todas.
-pub const CATEGORY_COUNT: usize;
-
-/// Zona bajo el punto, si es pulsable.
-pub fn gallery_hit(gallery: Rect, props: &ControlGalleryProps, x: f32, y: f32) -> Option<GalleryHit>
-
-/// `true` si el punto cae en la ventana (con el aire de la sombra).
-pub fn gallery_contains(gallery: Rect, x: f32, y: f32) -> bool
-
-/// Casilla "Buscar controles" dentro del panel lateral.
-pub fn search_box(gallery: Rect) -> Rect
-
-/// Caja visible de las filas de categorías (lo que sobra se recorta).
-pub fn list_view(gallery: Rect) -> Rect
-
-/// Fila de esta categoría con el desplazamiento aplicado.
-pub fn category_row(gallery: Rect, index: usize, list_scroll: f32) -> Rect
-
-/// Alto de todas las filas, para recortar el desplazamiento.
-pub fn list_height() -> f32
-
-/// Desplazamiento recortado de la columna.
-pub fn clamp_list_scroll(gallery: Rect, scroll: f32) -> f32
-
-/// Caja visible de las secciones (sobre el pie fijo).
-pub fn grid_view(gallery: Rect) -> Rect
-
-/// Línea del pie fijo, solo bajo la zona derecha.
-pub fn footer_line(gallery: Rect) -> Rect
-
-/// Botón azul "Aceptar" a la derecha del pie.
-pub fn accept_button(gallery: Rect) -> Rect
-
-/// Secciones con sus controles en flujo, con el desplazamiento y recortadas
-/// a la caja visible para que nada se salga del panel.
-pub fn place_sections(gallery: Rect, selected: usize, query: &str, with_brightness: bool, grid_scroll: f32) -> Vec<PlacedSection>
-
-/// Alto de todo el contenido derecho, para recortar el desplazamiento.
-/// Se mide sin recortar: el alto no depende del sitio ni del desplazamiento.
-pub fn grid_height(selected: usize, query: &str, with_brightness: bool) -> f32
-
-/// Desplazamiento recortado de la zona derecha.
-pub fn clamp_grid_scroll(gallery: Rect, selected: usize, query: &str, with_brightness: bool, scroll: f32) -> f32
-
-/// Ventana de la galería sobre el cristal claro del tema.
-pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<Drawing>, badges: &[Arc<Drawing>], gallery: Rect, props: &ControlGalleryProps) -> Overlay
-```
-
 ### Calendar Panel
 
 Calendario del mes con navegación.
@@ -3394,270 +3607,9 @@ pub fn popup_panel(theme: &Theme, bounds: Rect) -> Panel
 pub fn text(theme: &Theme, content: String, center: (f32, f32), size: f32, is_bold: bool) -> Text
 ```
 
-## Ventanas y ajustes
+## Piezas de ventanas
 
-Para construir una pantalla de preferencias.
-
-### Settings Window
-
-Ventana de ajustes completa: lista lateral, buscador y ocho páginas.
-
-No guarda estado ni cambia nada en el equipo: recibe los valores, devuelve la escena y
-dice qué control hay en cada punto.
-
-- Módulo: `crate::components::settings_window`
-- Página con demo: /catalogo/settings_window
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_window/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_window/src/lib.rs
-
-```bash
-dokka add settings_window
-```
-
-```rust
-/// Página que se muestra.
-pub enum SettingsPage {
-    /// Lista de apartados generales.
-    General,
-    /// Ficha del equipo.
-    About,
-    /// Actualizaciones.
-    Update,
-    /// Almacenamiento.
-    Storage,
-    /// Fecha y hora.
-    DateTime,
-    /// Idioma y región.
-    Language,
-    Dock,
-    /// Orden de la barra superior.
-    Menubar,
-    /// Un apartado de la lista lateral que aún no tiene contenido.
-    Empty(usize),
-}
-
-/// Una categoría de almacenamiento.
-pub struct StorageItem {
-    /// Nombre.
-    pub name: String,
-    /// Tamaño ya formateado.
-    pub size: String,
-    /// Parte del disco, de 0 a 1.
-    pub fraction: f32,
-}
-
-/// Los valores que enseñan las páginas. Todos viven en tu aplicación.
-pub struct SettingsValues {
-    pub dock: DockPreferences,
-    /// Elementos de la barra superior en su orden: nombre y si se ve.
-    pub menubar: Vec<(String, bool)>,
-    /// Fila de la barra que se arrastra y altura del cursor.
-    pub drag: Option<(usize, f32)>,
-    /// Batería de la barra: 0 solo icono, 1 con porcentaje.
-    pub battery_style: usize,
-    /// Fecha y hora automáticas.
-    pub auto_time: bool,
-    /// Formato de 24 horas.
-    pub hour_24: bool,
-    /// Zona horaria automática.
-    pub auto_zone: bool,
-    /// Servidor de hora.
-    pub server: String,
-    /// Se está editando el servidor: texto escrito.
-    pub server_draft: Option<String>,
-    /// Fecha y hora actuales, ya formateadas.
-    pub now: String,
-    /// Fecha que se edita a mano: día, mes, año, hora y minuto.
-    pub manual: Option<[u16; 5]>,
-    /// Zonas horarias.
-    pub zones: Vec<String>,
-    /// Zona elegida.
-    pub zone: usize,
-    /// La lista de zonas está abierta.
-    pub zone_open: bool,
-    /// Primera zona visible.
-    pub zone_first: usize,
-    /// Idiomas del usuario; el primero es el principal.
-    pub languages: Vec<String>,
-    /// Línea de ejemplo: fecha larga, corta y un número.
-    pub language_example: String,
-    /// Formatos de solo lectura: nombre y valor.
-    pub formats: Vec<(String, String)>,
-    /// La semana empieza el lunes.
-    pub monday: bool,
-    /// No se puede cambiar la fecha sin permisos de administrador.
-    pub needs_admin: bool,
-    /// Disco del sistema, como "Disco del sistema (C:)".
-    pub drive: String,
-    /// Capacidad del disco, ya formateada.
-    pub drive_total: String,
-    /// Uso en una frase, como "212 GB usados de 512 GB".
-    pub storage_summary: String,
-    /// Categorías de almacenamiento.
-    pub storage: Vec<StorageItem>,
-    /// Otros discos: nombre y espacio libre.
-    pub other_disks: Vec<(String, String)>,
-    /// Nombre del equipo.
-    pub device: String,
-    /// Es un portátil.
-    pub portable: bool,
-    /// Datos del equipo: nombre y valor.
-    pub specs: Vec<(String, String)>,
-    /// Nombre del sistema operativo.
-    pub os_name: String,
-    /// Versión del sistema operativo.
-    pub os_version: String,
-    /// Nombre de la pantalla.
-    pub display_name: String,
-    /// Resolución de la pantalla.
-    pub resolution: String,
-    /// Espacio libre del disco del sistema, en una frase.
-    pub disk_free: String,
-    /// Versión de tu aplicación.
-    pub version: String,
-    /// Situación de las actualizaciones, como "Al día".
-    pub update_status: String,
-    /// Hay una versión nueva: aparece "Ver".
-    pub new_version: bool,
-    /// Buscar actualizaciones automáticamente.
-    pub auto_update: bool,
-    /// Recibir versiones de prueba.
-    pub test_versions: bool,
-    /// Se puede desinstalar.
-    pub can_uninstall: bool,
-}
-
-/// Lo que necesita la ventana.
-pub struct SettingsWindowProps<'a> {
-    /// Nombre de tu aplicación.
-    pub app_name: &'a str,
-    /// Página actual.
-    pub page: SettingsPage,
-    /// Valores de las páginas.
-    pub values: &'a SettingsValues,
-    /// Texto del buscador.
-    pub query: &'a str,
-    /// El buscador tiene el cursor.
-    pub search_focused: bool,
-    /// Desplazamiento del contenido.
-    pub scroll: f32,
-    /// Control bajo el cursor.
-    pub hovered: Option<SettingsControl>,
-    /// Hay una página anterior.
-    pub can_back: bool,
-    /// Hay una página siguiente.
-    pub can_forward: bool,
-}
-
-/// Control que se puede pulsar.
-pub enum SettingsControl {
-    /// Semáforos de la ventana.
-    Traffic(TrafficButton),
-    /// El buscador.
-    Search,
-    /// Una fila de la lista lateral.
-    Section(usize),
-    /// Página anterior.
-    Back,
-    /// Página siguiente.
-    Forward,
-    /// Abrir una página desde General.
-    Open(SettingsPage),
-    IconScale,
-    Magnification,
-    /// Deslizador de la cantidad de lupa.
-    Strength,
-    Position(usize),
-    AutoHide,
-    /// Animar al abrir apps.
-    AnimateLaunch,
-    /// Puntos de apps abiertas.
-    Indicators,
-    /// Vistas previas de ventanas.
-    Previews,
-    /// Fila de la barra superior, para arrastrarla.
-    MenubarRow(usize),
-    /// Interruptor de una fila de la barra superior.
-    MenubarSwitch(usize),
-    /// Estilo de la batería de la barra.
-    BatteryStyle(usize),
-    /// Fecha y hora automáticas.
-    AutoTime,
-    /// Cambiar el servidor de hora.
-    EditServer,
-    /// Guardar el servidor.
-    ApplyServer,
-    /// Descartar el servidor.
-    CancelServer,
-    /// Cambiar la fecha a mano.
-    EditDate,
-    /// Sumar o restar en un campo de la fecha.
-    DateStep(usize, i8),
-    /// Formato de 24 horas.
-    Hour24,
-    /// Zona horaria automática.
-    AutoZone,
-    /// Abrir o cerrar la lista de zonas.
-    ZoneList,
-    /// Elegir una zona.
-    Zone(usize),
-    /// Primer día de la semana: 0 domingo, 1 lunes.
-    WeekStart(usize),
-    /// Abrir los ajustes de idioma del sistema.
-    LanguageSettings,
-    /// Abrir los ajustes de fecha del sistema.
-    DateSettings,
-    /// Abrir los ajustes de pantalla.
-    DisplaySettings,
-    /// Abrir los ajustes de almacenamiento.
-    StorageSettings,
-    /// Abrir el informe del sistema.
-    SystemReport,
-    /// Vaciar la papelera.
-    EmptyTrash,
-    /// Ver la versión nueva.
-    ViewUpdate,
-    /// Buscar ahora.
-    CheckUpdates,
-    /// Buscar actualizaciones automáticamente.
-    AutoUpdate,
-    /// Recibir versiones de prueba.
-    TestVersions,
-    /// Desinstalar tu aplicación.
-    Uninstall,
-}
-
-/// La ventana ya colocada: la escena y lo que se puede pulsar.
-pub struct SettingsWindow {
-    /// Lo que hay que pintar. Recórtalo a `bounds`.
-    pub scene: Scene,
-    /// Zona de la ventana.
-    pub bounds: Rect,
-    /// Mayor desplazamiento con sentido en esta página; 0 si cabe entera.
-    pub max_scroll: f32,
-    // …campos privados
-}
-
-impl SettingsPage {
-    /// Fila de la lista lateral a la que pertenece.
-    pub fn section(self) -> usize
-    /// Página que abre una fila de la lista lateral.
-    pub fn from_section(section: usize) -> Self
-}
-
-impl SettingsWindow {
-    /// Control que hay en el punto.
-    pub fn hit(&self, x: f32, y: f32) -> Option<SettingsControl>
-    /// Zona de un control visible; sirve para arrastrar los deslizadores.
-    pub fn bounds_of(&self, control: SettingsControl) -> Option<Rect>
-}
-
-/// Medida de la ventana.
-pub fn settings_window_size() -> Size
-
-/// La ventana con su esquina en (`x`, `y`).
-pub fn settings_window(theme: &Theme, x: f32, y: f32, props: &SettingsWindowProps<'_>) -> SettingsWindow
-```
+Para construir ventanas de ajustes, instalación y actualización.
 
 ### Page Header
 
@@ -4047,177 +3999,6 @@ pub fn computer_art_side() -> f32
 
 /// El dibujo con su esquina en (`x`, `y`). `portable` elige el portátil.
 pub fn computer_art(theme: &Theme, x: f32, y: f32, side: f32, portable: bool) -> Icon
-```
-
-### Update Window
-
-Ventana de actualización: novedades, descarga, al día y error.
-
-Ventana de actualización: buscando, novedades, descarga, instalación, al día
-y error.
-
-Recibe el estado y el nombre de tu aplicación; no busca ni descarga nada.
-
-- Módulo: `crate::components::update_window`
-- Página con demo: /catalogo/update_window
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_window/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/update_window/src/lib.rs
-
-```bash
-dokka add update_window
-```
-
-```rust
-/// Qué está pasando con la actualización.
-pub enum UpdateState<'a> {
-    /// Preguntando si hay una versión nueva.
-    Checking,
-    /// Hay una versión lista para instalar.
-    Available {
-    /// Versión nueva.
-        version: &'a str,
-    /// Tamaño ya formateado, como "8,8 MB".
-        size: &'a str,
-    /// Novedades.
-        notes: &'a [NoteLine],
-    /// Es una versión de prueba.
-        is_test: bool,
-    },
-    /// Bajando la versión nueva.
-    Downloading {
-    /// Versión nueva.
-        version: &'a str,
-    /// Avance en texto, como "3,1 MB de 8,8 MB".
-        detail: &'a str,
-    /// Avance de 0 a 1.
-        fraction: f32,
-    },
-    /// Instalando lo descargado.
-    Installing,
-    /// No hay nada nuevo.
-    UpToDate,
-    /// Algo salió mal.
-    Failed {
-    /// Qué pasó, en una frase.
-        reason: &'a str,
-    },
-}
-
-/// Lo que necesita la ventana.
-pub struct UpdateWindowProps<'a> {
-    /// Nombre de tu aplicación.
-    pub app_name: &'a str,
-    /// Versión instalada.
-    pub current: &'a str,
-    /// Estado.
-    pub state: UpdateState<'a>,
-    /// Desplazamiento de las novedades.
-    pub scroll: f32,
-    /// El cursor está sobre el botón rojo de cerrar.
-    pub close_hovered: bool,
-    /// Botón del pie con el cursor encima.
-    pub hovered: Option<FooterControl>,
-    /// Botón del pie que se está pulsando.
-    pub pressed: Option<FooterControl>,
-}
-
-/// Medida de la ventana.
-pub fn update_window_size() -> Size
-
-/// Botones del pie del estado actual, para saber qué se pulsa con
-/// `window_footer_hit`.
-pub fn update_window_footer<'a>(props: &UpdateWindowProps<'a>) -> FooterProps<'a>
-
-/// La ventana con su esquina en (`x`, `y`).
-pub fn update_window(theme: &Theme, x: f32, y: f32, props: &UpdateWindowProps<'_>) -> Scene
-```
-
-### Setup Wizard
-
-Asistente de instalación: bienvenida, opciones, progreso y final.
-
-Asistente de instalación: bienvenida, opciones, progreso, final, error y
-desinstalación.
-
-Recibe la pantalla y el nombre de tu aplicación; no instala nada. El fondo
-de la ventana es transparente: pon detrás tu imagen o tu color.
-
-- Módulo: `crate::components::setup_wizard`
-- Página con demo: /catalogo/setup_wizard
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setup_wizard/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/setup_wizard/src/lib.rs
-
-```bash
-dokka add setup_wizard
-```
-
-```rust
-/// Pantalla del asistente.
-pub enum SetupScreen<'a> {
-    /// Logo, nombre y botón de instalar.
-    Welcome,
-    /// Opciones antes de instalar.
-    Options {
-    /// Hasta dos filas con interruptor.
-        rows: &'a [OptionRow<'a>],
-    },
-    /// Instalando.
-    Installing {
-    /// Avance de 0 a 1.
-        fraction: f32,
-    /// Qué se está haciendo.
-        step: &'a str,
-    },
-    /// Terminó bien.
-    Done,
-    /// Algo salió mal.
-    Error {
-    /// Qué pasó, en una frase.
-        detail: &'a str,
-    },
-    /// Confirmación antes de desinstalar.
-    ConfirmUninstall {
-    /// La casilla de borrar también los ajustes.
-        remove_settings: bool,
-    },
-}
-
-/// Control que se puede pulsar.
-pub enum SetupControl {
-    /// Botón redondo de cerrar o volver.
-    Round,
-    /// Botón grande.
-    Primary,
-    /// Enlace bajo el botón.
-    Link,
-    /// Interruptor de una fila de opciones.
-    Option(usize),
-    /// Casilla de borrar los ajustes.
-    Check,
-}
-
-/// Lo que necesita el asistente.
-pub struct SetupWizardProps<'a> {
-    /// Nombre de tu aplicación.
-    pub app_name: &'a str,
-    /// Frase bajo el nombre en la bienvenida.
-    pub tagline: &'a str,
-    /// Pantalla actual.
-    pub screen: SetupScreen<'a>,
-    /// Control con el cursor encima.
-    pub hovered: Option<SetupControl>,
-    /// Control que se está pulsando.
-    pub pressed: Option<SetupControl>,
-}
-
-/// Medida de la ventana.
-pub fn setup_wizard_size() -> Size
-
-/// Control que hay en el punto, con la ventana en (`left`, `top`).
-pub fn setup_wizard_hit(left: f32, top: f32, props: &SetupWizardProps<'_>, x: f32, y: f32) -> Option<SetupControl>
-
-/// La ventana con su esquina en (`x`, `y`).
-pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>) -> Scene
 ```
 
 ### Window Footer

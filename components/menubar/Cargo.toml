@@ -7,12 +7,6 @@ publish.workspace = true
 [dependencies]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-menubar-item = { path = "../menubar_item" }
-dokka-menubar-clock = { path = "../menubar_clock" }
-dokka-menubar-language = { path = "../menubar_language" }
-dokka-menubar-battery = { path = "../menubar_battery" }
-dokka-menubar-update = { path = "../menubar_update" }
-dokka-menubar-menu = { path = "../menubar_menu" }
 
 [lints]
 workspace = true

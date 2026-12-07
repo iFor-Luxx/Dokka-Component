@@ -1,13 +1,13 @@
-use dokka_dock_icon::dock_icon;
-use dokka_dock_separator::dock_separator;
 use dokka_model::DockPosition;
-use dokka_running_dot::running_dot;
 use dokka_scene::{Panel, Rect, Scene};
 use dokka_theme::{Theme, dock as measures};
 use dokka_tooltip::{tooltip, tooltip_side};
 use dokka_window_thumbnail::window_thumbnail;
 
+use crate::dot::running_dot;
+use crate::icon::dock_icon;
 use crate::magnifier::Magnifier;
+use crate::separator::dock_separator;
 use crate::{DockLayout, DockProps};
 
 /// Coloca el dock contra el borde de `screen` que digan sus propiedades.

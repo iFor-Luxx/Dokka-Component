@@ -318,31 +318,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-dock-icon"
-version = "0.0.2"
-dependencies = [
- "dokka-dock-icon",
- "dokka-icons",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-dock-separator"
-version = "0.0.2"
-dependencies = [
- "dokka-dock-separator",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-dropdown-list"
 version = "0.0.2"
 dependencies = [
@@ -359,19 +334,6 @@ name = "dokka-demo-gradual-blur"
 version = "0.0.2"
 dependencies = [
  "dokka-gradual-blur",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-home-line"
-version = "0.0.2"
-dependencies = [
- "dokka-home-line",
- "dokka-model",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -446,82 +408,6 @@ dependencies = [
  "dokka-battery-panel",
  "dokka-icons",
  "dokka-menubar",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-menubar-battery"
-version = "0.0.2"
-dependencies = [
- "dokka-battery-panel",
- "dokka-menubar-battery",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-menubar-clock"
-version = "0.0.2"
-dependencies = [
- "dokka-menubar-clock",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-menubar-item"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-menubar-item",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-menubar-language"
-version = "0.0.2"
-dependencies = [
- "dokka-menubar-language",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-menubar-menu"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-menubar-menu",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-menubar-update"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-menubar-update",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -690,19 +576,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-running-dot"
-version = "0.0.2"
-dependencies = [
- "dokka-model",
- "dokka-running-dot",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-search-field"
 version = "0.0.2"
 dependencies = [
@@ -758,9 +631,11 @@ version = "0.0.2"
 dependencies = [
  "dokka-icons",
  "dokka-scene",
+ "dokka-search-field",
  "dokka-settings-list",
  "dokka-theme",
  "dokka-web-canvas",
+ "dokka-window-controls",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -972,30 +847,11 @@ dependencies = [
 name = "dokka-dock"
 version = "0.0.2"
 dependencies = [
- "dokka-dock-icon",
- "dokka-dock-separator",
  "dokka-model",
- "dokka-running-dot",
  "dokka-scene",
  "dokka-theme",
  "dokka-tooltip",
  "dokka-window-thumbnail",
-]
-
-[[package]]
-name = "dokka-dock-icon"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-dock-separator"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
 ]
 
 [[package]]
@@ -1011,15 +867,6 @@ dependencies = [
 name = "dokka-gradual-blur"
 version = "0.0.2"
 dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-home-line"
-version = "0.0.2"
-dependencies = [
- "dokka-model",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1080,64 +927,6 @@ dependencies = [
 name = "dokka-menubar"
 version = "0.0.2"
 dependencies = [
- "dokka-menubar-battery",
- "dokka-menubar-clock",
- "dokka-menubar-item",
- "dokka-menubar-language",
- "dokka-menubar-menu",
- "dokka-menubar-update",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-menubar-battery"
-version = "0.0.2"
-dependencies = [
- "dokka-menubar-item",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-menubar-clock"
-version = "0.0.2"
-dependencies = [
- "dokka-menubar-item",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-menubar-item"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-menubar-language"
-version = "0.0.2"
-dependencies = [
- "dokka-menubar-item",
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-menubar-menu"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-menubar-update"
-version = "0.0.2"
-dependencies = [
- "dokka-menubar-item",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1258,15 +1047,6 @@ dependencies = [
 name = "dokka-round-button"
 version = "0.0.2"
 dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-running-dot"
-version = "0.0.2"
-dependencies = [
- "dokka-model",
  "dokka-scene",
  "dokka-theme",
 ]

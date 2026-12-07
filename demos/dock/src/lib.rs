@@ -1,16 +1,20 @@
 //! Demo del dock: pasa el cursor para la lupa y la etiqueta, y pulsa para que salte.
+//! El otro estilo es el dock oculto: queda una línea y, al acercar el cursor, sube.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use dokka_dock::{DockItem, DockProps, dock, dock_hit, dock_layout};
+use dokka_dock::{
+    DockItem, DockProps, dock, dock_hit, dock_layout, home_line, home_line_bounds, home_line_touch,
+};
 use dokka_icons::trash_icon;
 use dokka_model::DockPosition;
 use dokka_scene::{Bitmap, Color, IconImage, Rect};
-use dokka_theme::Theme;
+use dokka_theme::{Theme, dock as measures};
 use dokka_web_canvas::{
-    Demo, Input, Response, backdrop_color, load_bitmap, paint_backdrop, paint_scene, run,
+    Demo, Input, Response, backdrop_color, load_bitmap, paint_backdrop, paint_panel, paint_scene,
+    run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -47,9 +51,66 @@ type Images = Rc<RefCell<Vec<Option<Arc<Bitmap>>>>>;
 struct DockDemo {
     images: Images,
     cursor: Option<(f32, f32)>,
-    /// Icono que salta, cuándo empezó y cuánto lleva subido.
-    bounce: Option<(usize, f64)>,
+    /// Icono que salta y cuándo empezó (`None` hasta el primer fotograma).
+    bounce: Option<(usize, Option<f64>)>,
     now: f64,
+    hide: Hide,
+}
+
+/// Ocultado con línea, como en la app: sube al acercarse y, al salir, espera un
+/// momento antes de bajar.
+#[derive(Default)]
+struct Hide {
+    enabled: bool,
+    /// El cursor está en la zona que lo mantiene arriba.
+    inside: bool,
+    /// 0 a la vista, 1 escondido.
+    progress: f32,
+    /// Segundos que lleva fuera esperando para bajar.
+    away: f32,
+    /// Fotograma anterior, mientras haya movimiento.
+    last: Option<f64>,
+}
+
+impl Hide {
+    fn hidden(&self) -> bool {
+        self.enabled && self.progress >= 0.999
+    }
+
+    /// Avanza la espera y el deslizamiento; `true` si queda movimiento.
+    fn advance(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0).min(0.05) as f32);
+        let target: f32 = if self.enabled && !self.inside {
+            1.0
+        } else {
+            0.0
+        };
+        let waiting =
+            target > 0.5 && self.progress < 0.5 && self.away < measures::HIDE_DELAY_SECONDS;
+        if waiting {
+            self.away += seconds;
+        } else if target > 0.5 {
+            self.progress = (self.progress + seconds / measures::HIDE_MOVE_SECONDS).min(1.0);
+        } else {
+            self.away = 0.0;
+            self.progress = (self.progress - seconds / measures::SHOW_MOVE_SECONDS).max(0.0);
+        }
+        let moving = (self.progress - target).abs() > 0.001;
+        self.last = moving.then_some(now_ms);
+        moving
+    }
+
+    /// Cuánto baja, de 0 a 1, suavizado dos veces como en la app.
+    fn eased(&self) -> f32 {
+        let smooth = |t: f32| t * t * (3.0 - 2.0 * t);
+        smooth(smooth(self.progress.clamp(0.0, 1.0)))
+    }
+}
+
+fn contains(area: Rect, x: f32, y: f32) -> bool {
+    x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height
 }
 
 impl DockDemo {
@@ -67,7 +128,7 @@ impl DockDemo {
                 running: *running,
                 minimized: None,
                 lift: match self.bounce {
-                    Some((bouncing, start)) if bouncing == index => {
+                    Some((bouncing, Some(start))) if bouncing == index => {
                         let progress = ((self.now - start) / BOUNCE_MS).clamp(0.0, 1.0);
                         (progress * std::f64::consts::PI).sin() as f32 * BOUNCE_HEIGHT
                     }
@@ -105,18 +166,55 @@ impl DockDemo {
         }
     }
 
-    fn screen(size: (f32, f32)) -> Rect {
+    /// Pantalla del dock. Oculto, su borde inferior es el de la demo.
+    fn screen(&self, size: (f32, f32)) -> Rect {
         Rect {
             x: 0.0,
             y: 0.0,
             width: size.0,
-            height: size.1 - 24.0,
+            height: if self.hide.enabled {
+                size.1
+            } else {
+                size.1 - 24.0
+            },
         }
     }
 
-    fn under(&self, size: (f32, f32), x: f32, y: f32) -> Option<usize> {
+    /// La pantalla desplazada lo que el dock lleve bajado.
+    fn shifted_screen(&self, items: &[DockItem], size: (f32, f32)) -> Rect {
+        let mut screen = self.screen(size);
+        if self.hide.enabled {
+            let bar = dock_layout(screen, &self.props(items, size)).bar;
+            // Baja hasta dejar solo la zona sensible a la vista.
+            let travel = size.1 - measures::HOME_LINE_TOUCH_THICKNESS - bar.y;
+            screen.y += travel.max(0.0) * self.hide.eased();
+        }
+        screen
+    }
+
+    /// Si el cursor en ese punto mantiene arriba el dock oculto.
+    fn holds(&self, size: (f32, f32), x: f32, y: f32) -> bool {
+        let screen = self.screen(size);
+        let touch = home_line_touch(screen, DockPosition::Bottom);
+        if self.hide.hidden() {
+            return contains(touch, x, y);
+        }
+        // Mientras sube, toda la franja del borde a la barra.
+        if self.hide.inside && self.hide.progress > 0.001 {
+            return x >= touch.x && x <= touch.x + touch.width;
+        }
         let items = self.items();
-        let layout = dock_layout(Self::screen(size), &self.props(&items, size));
+        let bar = dock_layout(screen, &self.props(&items, size)).bar;
+        x >= bar.x && x <= bar.x + bar.width && y >= bar.y - 40.0
+    }
+
+    fn under(&self, size: (f32, f32), x: f32, y: f32) -> Option<usize> {
+        if self.hide.hidden() {
+            return None;
+        }
+        let items = self.items();
+        let screen = self.shifted_screen(&items, size);
+        let layout = dock_layout(screen, &self.props(&items, size));
         dock_hit(&layout, x, y)
     }
 }
@@ -128,17 +226,50 @@ impl Demo for DockDemo {
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
+        if self.hide.hidden() {
+            let bounds = home_line_bounds(self.screen(size), DockPosition::Bottom);
+            return paint_panel(ctx, &home_line(&demo_theme(), bounds));
+        }
         let items = self.items();
         let props = self.props(&items, size);
-        let layout = dock_layout(Self::screen(size), &props);
+        let layout = dock_layout(self.shifted_screen(&items, size), &props);
         paint_scene(ctx, &dock(&demo_theme(), &props, &layout))
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
+        if self.hide.enabled {
+            match input {
+                Input::Move { x, y } | Input::Down { x, y } => {
+                    let inside = self.holds(size, x, y);
+                    let changed = inside != self.hide.inside;
+                    self.hide.inside = inside;
+                    if changed && !inside {
+                        self.cursor = None;
+                    }
+                    // Un cambio arranca la animación; escondido no hay más que atender.
+                    if changed || self.hide.hidden() {
+                        return Response {
+                            redraw: changed,
+                            pointer: false,
+                        };
+                    }
+                }
+                Input::Leave => {
+                    self.hide.inside = false;
+                    self.cursor = None;
+                    return Response {
+                        redraw: true,
+                        pointer: false,
+                    };
+                }
+                _ => {}
+            }
+        }
         match input {
             Input::Move { x, y } => {
                 let items = self.items();
-                let bar = dock_layout(Self::screen(size), &self.props(&items, size)).bar;
+                let screen = self.shifted_screen(&items, size);
+                let bar = dock_layout(screen, &self.props(&items, size)).bar;
                 // Un margen por arriba: los iconos ampliados sobresalen de la barra.
                 let over = x >= bar.x && x <= bar.x + bar.width && y >= bar.y - 40.0;
                 let before = self.cursor;
@@ -150,7 +281,7 @@ impl Demo for DockDemo {
             }
             Input::Down { x, y } => {
                 let hit = self.under(size, x, y);
-                self.bounce = hit.map(|index| (index, self.now));
+                self.bounce = hit.map(|index| (index, None));
                 Response {
                     redraw: hit.is_some(),
                     pointer: hit.is_some(),
@@ -164,15 +295,33 @@ impl Demo for DockDemo {
         }
     }
 
+    fn set_variant(&mut self, id: &str) -> bool {
+        let enabled = match id {
+            "dock" => false,
+            "linea" => true,
+            _ => return false,
+        };
+        self.hide = Hide {
+            enabled,
+            progress: if enabled { 1.0 } else { 0.0 },
+            ..Hide::default()
+        };
+        self.cursor = None;
+        self.bounce = None;
+        true
+    }
+
     fn tick(&mut self, now_ms: f64) -> bool {
         self.now = now_ms;
-        if let Some((_, start)) = self.bounce
-            && now_ms - start > BOUNCE_MS
+        // El reloj se para en reposo: el salto empieza en el primer fotograma.
+        if let Some((_, start)) = &mut self.bounce
+            && now_ms - *start.get_or_insert(now_ms) > BOUNCE_MS
         {
             self.bounce = None;
         }
-        // Sigue pintando mientras salta o faltan imágenes.
-        self.bounce.is_some() || self.images.borrow().iter().any(Option::is_none)
+        let sliding = self.hide.advance(now_ms);
+        // Sigue pintando mientras salta, se desliza o faltan imágenes.
+        sliding || self.bounce.is_some() || self.images.borrow().iter().any(Option::is_none)
     }
 }
 
@@ -192,5 +341,6 @@ pub fn start() -> Result<(), JsValue> {
         cursor: None,
         bounce: None,
         now: 0.0,
+        hide: Hide::default(),
     })
 }

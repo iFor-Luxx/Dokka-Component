@@ -275,24 +275,6 @@ impl Demo for SettingsDemo {
             pointer: self.hovered.is_some(),
         }
     }
-
-    fn set_variant(&mut self, id: &str) -> bool {
-        let page = match id {
-            "general" => SettingsPage::General,
-            "dock" => SettingsPage::Dock,
-            "barra" => SettingsPage::Menubar,
-            "acerca" => SettingsPage::About,
-            "actualizacion" => SettingsPage::Update,
-            "almacenamiento" => SettingsPage::Storage,
-            "fecha" => SettingsPage::DateTime,
-            "idioma" => SettingsPage::Language,
-            _ => return false,
-        };
-        self.back.clear();
-        self.forward.clear();
-        self.show(page);
-        true
-    }
 }
 
 fn sample() -> SettingsValues {

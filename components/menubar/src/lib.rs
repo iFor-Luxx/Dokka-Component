@@ -4,7 +4,13 @@
 //! No guarda estado ni abre paneles: tu aplicación le dice qué hay bajo el
 //! cursor y decide qué colgar de cada icono.
 
+mod battery;
+mod clock;
+mod item;
+mod language;
+mod menu;
 mod props;
+mod update;
 mod view;
 
 pub use props::{MenubarEntry, MenubarHit, MenubarProps};

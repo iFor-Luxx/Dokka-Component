@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 66 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 56 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -25,6 +25,13 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Adaptación](/#accesibilidad)
 - [Repositorio](https://github.com/iFor-Luxx/Dokka-Component)
 
+## Pantallas
+
+- [Settings Window](/catalogo/settings_window): Ventana de ajustes completa: lista lateral, buscador y ocho páginas. `dokka add settings_window`
+- [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. `dokka add setup_wizard`
+- [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. `dokka add update_window`
+- [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. `dokka add control_gallery`
+
 ## Controles básicos
 
 - [Button](/catalogo/button): Botón en forma de píldora: principal, secundario o destructivo. `dokka add button`
@@ -48,25 +55,12 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Dock
 
-- [Dock](/catalogo/dock): Barra de apps con lupa, puntos, separador y etiquetas. `dokka add dock`
-- [Dock Icon](/catalogo/dock_icon): Icono de una app en el dock. `dokka add dock_icon`
-- [Running Dot](/catalogo/running_dot): Punto de app abierta. `dokka add running_dot`
-- [Dock Separator](/catalogo/dock_separator): Línea que separa grupos en el dock. `dokka add dock_separator`
+- [Dock](/catalogo/dock): Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse. `dokka add dock`
 - [Window Thumbnail](/catalogo/window_thumbnail): Miniatura de una ventana minimizada. `dokka add window_thumbnail`
-- [Home Line](/catalogo/home_line): Línea que queda al ocultarse el dock. `dokka add home_line`
 
 ## Barra superior
 
 - [Menubar](/catalogo/menubar): Barra superior con menú, iconos de estado y hora. `dokka add menubar`
-- [Menubar Menu](/catalogo/menubar_menu): Logo del menú y nombre de la app. `dokka add menubar_menu`
-- [Menubar Item](/catalogo/menubar_item): Icono de estado de la barra superior. `dokka add menubar_item`
-- [Menubar Clock](/catalogo/menubar_clock): Hora de la barra superior. `dokka add menubar_clock`
-- [Menubar Language](/catalogo/menubar_language): Código del idioma en la barra superior. `dokka add menubar_language`
-- [Menubar Battery](/catalogo/menubar_battery): Batería de la barra, con porcentaje. `dokka add menubar_battery`
-- [Menubar Update](/catalogo/menubar_update): Aviso de actualización en la barra. `dokka add menubar_update`
-
-## Paneles de la barra superior
-
 - [Battery Panel](/catalogo/battery_panel): Batería de tus dispositivos, en lista o en anillos. `dokka add battery_panel`
 - [Network Panel](/catalogo/network_panel): Estado de la conexión, VPN y acceso a los ajustes. `dokka add network_panel`
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
@@ -75,7 +69,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. `dokka add update_card`
 - [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano. `dokka add background_panel`
 - [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. `dokka add control_center_panel`
-- [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. `dokka add control_gallery`
 - [Calendar Panel](/catalogo/calendar_panel): Calendario del mes con navegación. `dokka add calendar_panel`
 
 ## Apps y búsqueda
@@ -91,9 +84,8 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Preview Card](/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app. `dokka add preview_card`
 - [Popup Panel](/catalogo/popup_panel): Fondo de los paneles flotantes y su colocación. `dokka add popup_panel`
 
-## Ventanas y ajustes
+## Piezas de ventanas
 
-- [Settings Window](/catalogo/settings_window): Ventana de ajustes completa: lista lateral, buscador y ocho páginas. `dokka add settings_window`
 - [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda. `dokka add page_header`
 - [Navigation List](/catalogo/navigation_list): Filas con icono y flecha que abren otra página. `dokka add navigation_list`
 - [Value List](/catalogo/value_list): Filas con nombre y valor, con icono opcional. `dokka add value_list`
@@ -103,8 +95,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Reorder List](/catalogo/reorder_list): Lista que se ordena arrastrando, con interruptores. `dokka add reorder_list`
 - [Action Button](/catalogo/action_button): Botón discreto de una página de ajustes. `dokka add action_button`
 - [Computer Art](/catalogo/computer_art): Dibujo de un equipo de sobremesa o portátil. `dokka add computer_art`
-- [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. `dokka add update_window`
-- [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. `dokka add setup_wizard`
 - [Window Footer](/catalogo/window_footer): Pie de ventana con aviso y botones. `dokka add window_footer`
 - [Release Notes](/catalogo/release_notes): Tarjeta de novedades con desplazamiento. `dokka add release_notes`
 - [Option Card](/catalogo/option_card): Tarjeta de opciones con interruptores. `dokka add option_card`

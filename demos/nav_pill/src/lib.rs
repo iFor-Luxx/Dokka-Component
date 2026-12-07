@@ -4,7 +4,7 @@ use dokka_nav_pill::{
     NavHalf, NavPillIcons, NavPillProps, nav_pill_at, nav_pill_divider, nav_pill_highlight,
     nav_pill_icons, nav_pill_panel,
 };
-use dokka_scene::{Rect, Text, TextAlign};
+use dokka_scene::{Panel, Rect, Text, TextAlign};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
     Demo, Input, Response, paint_divider, paint_glass, paint_icon, paint_panel, paint_text, run,
@@ -15,6 +15,10 @@ use web_sys::CanvasRenderingContext2d;
 const PILL_WIDTH: f32 = 84.0;
 const PILL_HEIGHT: f32 = 36.0;
 const PAGES: usize = 5;
+/// Tarjeta clara bajo la píldora y su texto, para que se lean en los dos temas.
+const CARD_WIDTH: f32 = 200.0;
+const CARD_HEIGHT: f32 = 112.0;
+const CARD_RADIUS: f32 = 20.0;
 
 struct PillDemo {
     theme: Theme,
@@ -43,6 +47,21 @@ impl Demo for PillDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let props = self.props(size);
+        paint_panel(
+            ctx,
+            &Panel {
+                bounds: Rect {
+                    x: (size.0 - CARD_WIDTH) / 2.0,
+                    y: props.bounds.y - 20.0,
+                    width: CARD_WIDTH,
+                    height: CARD_HEIGHT,
+                },
+                corner_radius: CARD_RADIUS,
+                border_width: 1.0,
+                tint: self.theme.settings.window,
+                border: self.theme.settings.window_border,
+            },
+        )?;
         paint_glass(ctx, &nav_pill_panel(&self.theme, &props))?;
         let highlight = nav_pill_highlight(&self.theme, &props);
         if highlight.bounds.width > 0.0 {
@@ -60,7 +79,7 @@ impl Demo for PillDemo {
                 content: format!("Página {} de {PAGES}", self.page + 1),
                 size: 14.0,
                 is_bold: false,
-                color: self.theme.menubar.text,
+                color: self.theme.settings.title,
                 align: TextAlign::Center,
             },
         )

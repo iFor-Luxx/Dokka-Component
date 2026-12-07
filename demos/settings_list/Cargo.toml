@@ -13,6 +13,8 @@ dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-settings-list = { path = "../../components/settings_list" }
 dokka-icons.workspace = true
+dokka-search-field = { path = "../../components/search_field" }
+dokka-window-controls = { path = "../../components/window_controls" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 
