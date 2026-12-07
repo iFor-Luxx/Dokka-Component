@@ -42,6 +42,17 @@ pub trait Demo {
     fn tick(&mut self, _now_ms: f64) -> bool {
         false
     }
+
+    /// Alto que necesita la demo para verse completa, en píxeles lógicos. El sitio ajusta el
+    /// marco a este valor; con `None` se queda con su alto por defecto.
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        None
+    }
+
+    /// El sitio pide otro estilo (`id`) de los que ofrece la demo. Devuelve `true` si lo aplicó.
+    fn set_variant(&mut self, _id: &str) -> bool {
+        false
+    }
 }
 
 /// `true` si el punto está dentro del rectángulo.

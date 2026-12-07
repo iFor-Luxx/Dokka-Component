@@ -8,6 +8,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { Button } from "@/components/ui/button"
 import type { Componente } from "@/data/componentes"
 
 interface Props {
@@ -20,6 +21,21 @@ const { componente: c } = Astro.props
 <section class="flex flex-col gap-5">
   <h1 class="font-serif text-5xl leading-none tracking-tight">{c.nombre}</h1>
   <p class="max-w-[480px] text-base text-muted-foreground">{c.descripcion}</p>
+  {c.estilos && (
+    <div class="-mb-2 flex w-fit items-center gap-0.5 self-end rounded-full border bg-background/70 p-0.5 shadow-sm" role="group" aria-label="Estilo del componente">
+      {c.estilos.map((e, i) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          data-estilo={e.id}
+          aria-pressed={i === 0 ? "true" : "false"}
+          className="h-7 rounded-full px-3 text-xs aria-pressed:bg-secondary aria-pressed:text-secondary-foreground aria-pressed:hover:bg-secondary"
+        >
+          {e.nombre}
+        </Button>
+      ))}
+    </div>
+  )}
   {c.demo ? (
     <iframe
       id="demo"
@@ -43,3 +59,30 @@ const { componente: c } = Astro.props
     </div>
   )}
 </section>
+
+<script>
+  // La demo avisa del alto que necesita; el marco se ajusta a él (sin tamaño fijo por componente).
+  // Un solo oyente: sigue valiendo cuando se navega a otro componente sin recargar.
+  window.addEventListener("message", (e: MessageEvent) => {
+    if (e.origin !== location.origin || e.data?.tipo !== "tamano") return
+    const marco = Array.from(document.querySelectorAll<HTMLIFrameElement>("iframe")).find(
+      (f) => f.contentWindow === e.source,
+    )
+    const alto = Number(e.data.alto)
+    if (marco && Number.isFinite(alto) && alto > 0) marco.style.height = `${Math.ceil(alto)}px`
+  })
+</script>
+
+<script>
+  // Botones de estilo: avisan a la demo del que se eligió. Un solo oyente por página.
+  document.addEventListener("click", (e) => {
+    const boton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-estilo]")
+    if (!boton) return
+    for (const otro of document.querySelectorAll<HTMLButtonElement>("[data-estilo]")) {
+      otro.setAttribute("aria-pressed", otro === boton ? "true" : "false")
+    }
+    document
+      .querySelector<HTMLIFrameElement>("#demo")
+      ?.contentWindow?.postMessage({ tipo: "estilo", id: boton.dataset.estilo }, location.origin)
+  })
+</script>

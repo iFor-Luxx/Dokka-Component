@@ -59,6 +59,10 @@ impl PanelDemo {
 }
 
 impl Demo for PanelDemo {
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        Some(search_panel_size(&self.props()).height + 72.0)
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let props = self.props();

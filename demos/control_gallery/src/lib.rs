@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use dokka_control_center_panel::{ControlCenterIcons, ControlCenterProps, ControlMotionRects};
 use dokka_control_gallery::{
-    CATEGORY_COUNT, ControlGalleryProps, GalleryHit, gallery_hit, gallery_panel,
+    CATEGORY_COUNT, ControlGalleryProps, GalleryHit, clamp_grid_scroll, gallery_hit, gallery_panel,
 };
 use dokka_icons::{
     control_center_calculator_icon, control_center_clock_icon, control_center_desktop_icon,
@@ -73,6 +73,12 @@ impl GalleryDemo {
 }
 
 impl Demo for GalleryDemo {
+    fn preferred_height(&self, width: f32) -> Option<f32> {
+        // Con el marco más estrecho que la galería se escala; el alto sigue a esa escala.
+        let scale = ((width - 16.0) / measures::WIDTH).clamp(0.1, 1.0);
+        Some(measures::HEIGHT * scale + 32.0)
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let (scale, _) = Self::fit(size);
@@ -108,9 +114,19 @@ impl Demo for GalleryDemo {
                 _ => Response::default(),
             },
             Input::Wheel { delta, .. } => {
-                self.grid_scroll = (self.grid_scroll + delta).max(0.0);
+                // Solo se consume la rueda si la galería aún puede desplazarse: en el límite
+                // la página sigue su camino.
+                let next = clamp_grid_scroll(
+                    rect,
+                    self.selected,
+                    &self.query,
+                    self.center.brightness.is_some(),
+                    self.grid_scroll + delta,
+                );
+                let moved = (next - self.grid_scroll).abs() > f32::EPSILON;
+                self.grid_scroll = next;
                 Response {
-                    redraw: true,
+                    redraw: moved,
                     pointer: false,
                 }
             }

@@ -7,6 +7,7 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, KeyboardEvent, MouseE
 
 use crate::demo::{Demo, Input};
 use crate::fonts::load_icon_font;
+use crate::site_messages::listen_to_site;
 use crate::site_theme::watch_site_theme;
 
 fn fail(message: &str) -> JsValue {
@@ -129,6 +130,7 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
         frame: RefCell::new(None),
     });
     stage.fit()?;
+    announce_height(&stage);
 
     let frame = {
         let stage = Rc::clone(&stage);
@@ -212,6 +214,49 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
         let stage = Rc::clone(&stage);
         watch_site_theme(move || schedule(&stage))?;
     }
+    {
+        let stage = Rc::clone(&stage);
+        listen_to_site(move |id| {
+            let applied = stage
+                .demo
+                .try_borrow_mut()
+                .is_ok_and(|mut demo| demo.set_variant(id));
+            if applied {
+                schedule(&stage);
+            }
+        })?;
+    }
     schedule(&stage);
     Ok(())
+}
+
+/// Avisa a la página que contiene el iframe del alto que necesita la demo
+/// (`{ tipo: "tamano", alto }`), para que ajuste el marco sin un tamaño fijo.
+fn announce_height(stage: &Stage) {
+    let Ok(demo) = stage.demo.try_borrow() else {
+        return;
+    };
+    let Some(height) = demo.preferred_height(stage.size.get().0) else {
+        return;
+    };
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Ok(Some(parent)) = window.parent() else {
+        return;
+    };
+    let message = js_sys::Object::new();
+    let _ = js_sys::Reflect::set(
+        &message,
+        &JsValue::from_str("tipo"),
+        &JsValue::from_str("tamano"),
+    );
+    let _ = js_sys::Reflect::set(
+        &message,
+        &JsValue::from_str("alto"),
+        &JsValue::from_f64(f64::from(height)),
+    );
+    if let Ok(origin) = window.location().origin() {
+        let _ = parent.post_message(&message, &origin);
+    }
 }

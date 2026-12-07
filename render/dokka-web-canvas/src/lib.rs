@@ -21,6 +21,7 @@ mod paint_text;
 mod paint_thumbnail;
 mod paint_tile;
 mod rounded_rect;
+mod site_messages;
 mod site_theme;
 mod stage;
 

@@ -57,6 +57,10 @@ impl MenuDemo {
 }
 
 impl Demo for MenuDemo {
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        Some(menu_size(&self.rows()).height + 120.0)
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let menu = self.bounds(size);

@@ -40,6 +40,16 @@ impl CenterDemo {
 }
 
 impl Demo for CenterDemo {
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        let panel = control_center_size(
+            self.props.cells,
+            self.props.hidden,
+            self.props.brightness,
+            false,
+        );
+        Some(panel.height + 96.0)
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let overlay = control_center_panel(

@@ -16,6 +16,8 @@ export type Componente = {
   disponible: boolean
   /** Ruta de la demo interactiva (el componente real en WASM), si ya existe. */
   demo?: string
+  /** Estilos que ofrece la demo, si tiene más de uno (el primero es el inicial). */
+  estilos?: { id: string; nombre: string }[]
   props: Prop[]
 }
 
@@ -29,7 +31,7 @@ export const componentes: Componente[] = [
   { slug: "nav_pill", nombre: "Nav Pill", descripcion: "Píldora de navegación anterior / siguiente.", disponible: true, demo: demo("nav_pill"), props: [] },
   { slug: "window_controls", nombre: "Window Controls", descripcion: "Semáforos de la ventana.", disponible: true, demo: demo("window_controls"), props: [] },
   { slug: "tooltip", nombre: "Tooltip", descripcion: "Etiqueta flotante de cristal con punta.", disponible: true, demo: demo("tooltip"), props: [] },
-  { slug: "battery_panel", nombre: "Battery Panel", descripcion: "Panel de batería en lista o anillos.", disponible: true, demo: demo("battery_panel"), props: [] },
+  { slug: "battery_panel", nombre: "Battery Panel", descripcion: "Panel de batería en lista o anillos.", disponible: true, demo: demo("battery_panel"), estilos: [{ id: "lista", nombre: "Lista" }, { id: "anillos", nombre: "Anillos" }], props: [] },
   { slug: "network_panel", nombre: "Network Panel", descripcion: "Panel de red con VPN y ajustes.", disponible: true, demo: demo("network_panel"), props: [] },
   { slug: "language_panel", nombre: "Language Panel", descripcion: "Panel para elegir el idioma.", disponible: true, demo: demo("language_panel"), props: [] },
   { slug: "music_panel", nombre: "Music Panel", descripcion: "Reproductor con anterior, pausa y siguiente.", disponible: true, demo: demo("music_panel"), props: [] },

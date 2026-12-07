@@ -1,4 +1,4 @@
-//! Demo del panel de batería: pulsa el panel para alternar entre lista y anillos.
+//! Demo del panel de batería: el sitio alterna entre lista y anillos.
 
 use dokka_battery_panel::{
     BatteryPanelIcons, BatteryPanelProps, battery_panel, battery_panel_size,
@@ -44,19 +44,18 @@ impl Demo for BatteryDemo {
         paint_overlay(ctx, &overlay)
     }
 
+    fn set_variant(&mut self, id: &str) -> bool {
+        self.style = match id {
+            "anillos" => BatteryPanelStyle::Rings,
+            "lista" => BatteryPanelStyle::List,
+            _ => return false,
+        };
+        true
+    }
+
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
         let bounds = self.bounds(size);
         match input {
-            Input::Down { x, y } if contains(&bounds, x, y) => {
-                self.style = match self.style {
-                    BatteryPanelStyle::List => BatteryPanelStyle::Rings,
-                    BatteryPanelStyle::Rings => BatteryPanelStyle::List,
-                };
-                Response {
-                    redraw: true,
-                    pointer: true,
-                }
-            }
             Input::Move { x, y } => Response {
                 redraw: false,
                 pointer: contains(&bounds, x, y),

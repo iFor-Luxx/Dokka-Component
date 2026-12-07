@@ -31,6 +31,10 @@ impl PreviewDemo {
 }
 
 impl Demo for PreviewDemo {
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        Some(preview_size(self.windows.len(), true).height + 96.0)
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
         let playing = NowPlaying {
