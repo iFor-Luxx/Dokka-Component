@@ -1,0 +1,74 @@
+//! Demo de la tarjeta de actualización: "Más tarde" e "Instalar".
+
+use dokka_model::Version;
+use dokka_theme::Theme;
+use dokka_update_card::{
+    UpdateCardHit, UpdateCardIcons, UpdateCardProps, update_card_hit, update_card_panel,
+    update_card_size,
+};
+use dokka_web_canvas::{Demo, Input, Response, centered, paint_overlay, run};
+use wasm_bindgen::prelude::*;
+use web_sys::CanvasRenderingContext2d;
+
+struct UpdateDemo {
+    theme: Theme,
+    icons: UpdateCardIcons,
+    hovered: Option<UpdateCardHit>,
+}
+
+impl UpdateDemo {
+    fn bounds(size: (f32, f32)) -> dokka_scene::Rect {
+        centered(update_card_size(), size)
+    }
+}
+
+impl Demo for UpdateDemo {
+    fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
+        let props = UpdateCardProps {
+            version: Version {
+                major: 0,
+                minor: 0,
+                patch: 3,
+            },
+            is_test: false,
+        };
+        let overlay = update_card_panel(
+            &self.theme,
+            &self.icons,
+            Self::bounds(size),
+            &props,
+            self.hovered,
+        );
+        paint_overlay(ctx, &overlay)
+    }
+
+    fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
+        match input {
+            Input::Move { x, y } => {
+                let hit = update_card_hit(Self::bounds(size), x, y);
+                let changed = hit != self.hovered;
+                self.hovered = hit;
+                Response {
+                    redraw: changed,
+                    pointer: matches!(hit, Some(UpdateCardHit::Later | UpdateCardHit::Install)),
+                }
+            }
+            Input::Leave => Response {
+                redraw: self.hovered.take().is_some(),
+                pointer: false,
+            },
+            _ => Response::default(),
+        }
+    }
+}
+
+#[wasm_bindgen(start)]
+pub fn start() -> Result<(), JsValue> {
+    let theme = dokka_theme::light();
+    run(UpdateDemo {
+        icons: UpdateCardIcons::new(&theme),
+        theme,
+        hovered: None,
+    })
+}

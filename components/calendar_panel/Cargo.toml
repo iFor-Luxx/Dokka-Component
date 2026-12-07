@@ -1,0 +1,14 @@
+[package]
+name = "dokka-calendar-panel"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-nav-pill = { path = "../nav_pill" }
+dokka-popup-panel = { path = "../popup_panel" }
+
+[lints]
+workspace = true

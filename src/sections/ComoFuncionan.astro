@@ -1,0 +1,34 @@
+---
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { incluye } from "@/data/sitio"
+---
+
+<section id="como-funcionan" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Cómo funcionan los componentes</h2>
+  <p class="max-w-[470px] text-muted-foreground">
+    Cada componente que añades trae todo lo necesario para usarlo en tu proyecto.
+  </p>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-36">Incluye</TableHead>
+        <TableHead>Qué es</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {incluye.map((i) => (
+        <TableRow>
+          <TableCell className="font-medium">{i.nombre}</TableCell>
+          <TableCell className="whitespace-normal text-muted-foreground">{i.descripcion}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</section>

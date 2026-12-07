@@ -1,0 +1,41 @@
+---
+import { Badge } from "@/components/ui/badge"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { componentes } from "@/data/componentes"
+---
+
+<section id="catalogo" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Catálogo</h2>
+  <p class="max-w-[470px] text-muted-foreground">Los componentes disponibles.</p>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-36">Componente</TableHead>
+        <TableHead>Descripción</TableHead>
+        <TableHead className="w-32">Estado</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {componentes.map((c) => (
+        <TableRow>
+          <TableCell className="font-mono font-medium">
+            <a href={`/catalogo/${c.slug}`} class="underline-offset-4 hover:underline">{c.nombre}</a>
+          </TableCell>
+          <TableCell className="text-muted-foreground">{c.descripcion}</TableCell>
+          <TableCell>
+            <Badge variant={c.disponible ? "default" : "secondary"}>
+              {c.disponible ? "Disponible" : "Próximamente"}
+            </Badge>
+          </TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+</section>

@@ -1,0 +1,20 @@
+[package]
+name = "dokka-demo-battery-panel"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-web-canvas.workspace = true
+dokka-battery-panel = { path = "../../components/battery_panel" }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,46 @@
+---
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { componentes, type Componente } from "@/data/componentes"
+
+interface Props {
+  componente?: Componente
+}
+
+// Sin componente indicado, muestra el primero de la lista en la página principal.
+const c = Astro.props.componente ?? componentes[0]
+---
+
+{c && c.props.length > 0 && (
+  <section id="props" class="flex scroll-mt-24 flex-col gap-5">
+    <h2 class="font-serif text-3xl tracking-tight">Props y valores</h2>
+    <p class="max-w-[470px] text-muted-foreground">Opciones del componente {c.nombre}. Todas son opcionales.</p>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-40">Prop</TableHead>
+          <TableHead className="w-28">Por defecto</TableHead>
+          <TableHead>Descripción</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {c.props.map((p) => (
+          <TableRow>
+            <TableCell>
+              <div class="font-mono font-medium">{p.nombre}</div>
+              <div class="font-mono text-xs text-muted-foreground">{p.tipo}</div>
+            </TableCell>
+            <TableCell className="font-mono">{p.porDefecto}</TableCell>
+            <TableCell className="whitespace-normal text-muted-foreground">{p.descripcion}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </section>
+)}

@@ -1,0 +1,15 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { comandos } from "@/data/instalacion"
+---
+
+<section id="instalacion" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
+  <p class="max-w-[470px] text-muted-foreground">
+    Instala el CLI, prepara tu proyecto una sola vez y añade los componentes que necesites. Cada uno se copia como un archivo dentro de tu código.
+  </p>
+  <InstallCommand client:load comandos={comandos} />
+  <p class="max-w-[520px] text-sm text-muted-foreground">
+    Los componentes usan Tailwind. Tu proyecto Leptos debe tenerlo instalado para que se vean bien.
+  </p>
+</section>

@@ -1,0 +1,15 @@
+[package]
+name = "dokka-control-gallery"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-control-center-panel = { path = "../control_center_panel" }
+dokka-search-field = { path = "../search_field" }
+
+[lints]
+workspace = true

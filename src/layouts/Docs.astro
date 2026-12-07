@@ -1,0 +1,104 @@
+---
+import { MoonIcon, SunIcon } from "lucide-react"
+
+import GradualBlur from "@/components/GradualBlur"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import { navegacion } from "@/data/navegacion"
+import { creditos } from "@/data/sitio"
+import Layout from "@/layouts/Layout.astro"
+import { cn } from "@/lib/utils"
+
+interface Props {
+  title: string
+  description?: string
+}
+
+const { title, description } = Astro.props
+
+const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
+---
+
+<Layout title={title} description={description}>
+  <nav aria-label="Principal" class="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-6">
+    <div class="pointer-events-auto flex items-center gap-1 rounded-full border bg-background/70 p-1 shadow-sm backdrop-blur">
+      <a href="/#resumen" class={cn(buttonVariants({ variant: "secondary", size: "lg" }), "h-9 rounded-full px-4")}>Docs</a>
+      <a href="/#catalogo" class={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-9 rounded-full px-4")}>Componentes</a>
+      <Separator orientation="vertical" className="mx-1" />
+      <Button id="tema" variant="ghost" size="icon-lg" className="rounded-full" aria-label="Cambiar entre tema claro y oscuro">
+        <SunIcon className="hidden dark:block" />
+        <MoonIcon className="dark:hidden" />
+      </Button>
+    </div>
+  </nav>
+
+  <div class="mx-auto grid max-w-[1120px] gap-10 px-6 pt-28 lg:grid-cols-[170px_minmax(0,1fr)_160px]">
+    <aside class="sticky top-28 hidden max-h-[calc(100vh-8rem)] self-start overflow-y-auto lg:block">
+      <nav aria-label="Documentación" data-nav class="flex flex-col gap-6 text-sm">
+        {navegacion.map((g) => (
+          <div class="flex flex-col gap-1">
+            <p class="px-3 text-muted-foreground">{g.grupo}</p>
+            {g.enlaces.map((e) => (
+              <a
+                href={e.href}
+                aria-current={ruta === e.href ? "true" : undefined}
+                class="border-l-2 border-transparent px-3 py-1.5 text-muted-foreground hover:text-foreground aria-[current=true]:border-foreground aria-[current=true]:font-medium aria-[current=true]:text-foreground"
+              >
+                {e.texto}
+              </a>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </aside>
+
+    <main class="flex min-h-[calc(100vh-7rem)] min-w-0 max-w-[660px] flex-col gap-20 pb-24">
+      <slot />
+
+      <footer class="relative z-50 mt-auto flex flex-wrap justify-between gap-x-8 gap-y-2 pt-6 text-[13px] text-muted-foreground">
+        {creditos.map((c) => (
+          <p>
+            {c.texto}{" "}
+            <a href={c.href} target="_blank" rel="noreferrer" class="text-foreground underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-foreground">{c.nombre}</a>.
+          </p>
+        ))}
+      </footer>
+    </main>
+
+    <aside class="sticky top-28 hidden self-start text-sm lg:block">
+      <p class="text-muted-foreground">Para agentes</p>
+      <a href="/llms.txt" class="mt-2 block py-1 hover:underline">llms.txt <span aria-hidden="true">↗</span></a>
+      <a href="/llms-full.txt" class="block py-1 hover:underline">llms-full.txt <span aria-hidden="true">↗</span></a>
+    </aside>
+  </div>
+
+  <GradualBlur client:load target="page" position="top" height="6rem" strength={4} layers={8} zIndex={40} />
+  <GradualBlur client:load target="page" position="bottom" height="6rem" strength={4} layers={8} zIndex={40} />
+</Layout>
+
+<script>
+  // Marca en la barra lateral la sección que se está viendo.
+  // Solo en la página principal (las páginas de componente se marcan por ruta).
+  const enlaces = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav] a[href^='/#']"))
+  const idDe = (a: HTMLAnchorElement) => a.getAttribute("href")?.slice(2) ?? ""
+  const secciones = document.getElementById("resumen")
+    ? enlaces.map((a) => document.getElementById(idDe(a))).filter((s): s is HTMLElement => s !== null)
+    : []
+
+  function actualizar() {
+    if (secciones.length === 0) return
+    const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+    let actual = secciones[0]
+    for (const s of secciones) {
+      if (s.getBoundingClientRect().top <= 140) actual = s
+    }
+    if (alFinal) actual = secciones[secciones.length - 1]
+    for (const a of enlaces) {
+      a.setAttribute("aria-current", idDe(a) === actual.id ? "true" : "false")
+    }
+  }
+
+  window.addEventListener("scroll", actualizar, { passive: true })
+  window.addEventListener("resize", actualizar)
+  actualizar()
+</script>

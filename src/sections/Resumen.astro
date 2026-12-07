@@ -1,0 +1,36 @@
+---
+import { BoxIcon } from "lucide-react"
+
+import { buttonVariants } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { cn } from "@/lib/utils"
+---
+
+<section id="resumen" class="scroll-mt-24">
+  <h1 class="font-serif text-6xl leading-none tracking-tight">Dokka</h1>
+  <p class="mt-5 max-w-[480px] text-base text-muted-foreground">
+    Componentes de interfaz hechos en Rust con Leptos. Elige uno, míralo funcionar y copia su código para usarlo en tu proyecto.
+  </p>
+  <a href="#catalogo" class={cn(buttonVariants({ size: "lg" }), "mt-6 h-10 rounded-full px-5")}>
+    Explorar componentes
+  </a>
+  <div class="mt-10 flex h-72 items-center justify-center rounded-xl border">
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <BoxIcon />
+        </EmptyMedia>
+        <EmptyTitle>Vista previa en camino</EmptyTitle>
+        <EmptyDescription>
+          Aquí se mostrará el componente real en Rust, compilado a WASM, cuando exista su demo.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  </div>
+</section>

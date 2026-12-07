@@ -1,0 +1,15 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { comandoAnadir } from "@/data/instalacion"
+
+interface Props {
+  slug: string
+}
+
+const { slug } = Astro.props
+---
+
+<section class="flex flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
+  <InstallCommand client:load comandos={comandoAnadir(slug)} />
+</section>

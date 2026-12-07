@@ -1,0 +1,42 @@
+//! Pintor web: dibuja en un `<canvas>` lo que describe una `Scene`.
+//!
+//! Es el equivalente en el navegador de `dokka-win-composition`: recibe datos
+//! de `dokka-scene` y los pinta. No decide qué dibujar ni conoce ningún componente.
+
+mod css_color;
+mod demo;
+mod device_scale;
+mod fonts;
+mod material;
+mod paint_backdrop;
+mod paint_drawing;
+mod paint_glass;
+mod paint_label;
+mod paint_marks;
+mod paint_panel;
+mod paint_pointer;
+mod paint_scene;
+mod paint_shadow;
+mod paint_text;
+mod paint_tile;
+mod rounded_rect;
+mod site_messages;
+mod site_theme;
+mod stage;
+
+pub use css_color::css_color;
+pub use demo::{Demo, Input, Response, centered, contains};
+pub use fonts::load_icon_font;
+pub use material::{DEFAULT_MATERIAL, Material, material, set_material};
+pub use paint_backdrop::paint_backdrop;
+pub use paint_drawing::{paint_drawing, paint_icon};
+pub use paint_glass::paint_glass;
+pub use paint_label::paint_label;
+pub use paint_marks::{paint_cursor, paint_divider, paint_dot};
+pub use paint_panel::paint_panel;
+pub use paint_pointer::paint_pointer;
+pub use paint_scene::{paint_overlay, paint_scene};
+pub use paint_shadow::paint_shadow;
+pub use paint_text::paint_text;
+pub use paint_tile::paint_tile;
+pub use stage::run;
