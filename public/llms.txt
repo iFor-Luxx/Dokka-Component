@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 56 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 55 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -34,8 +34,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Controles básicos
 
-- [Button](/catalogo/button): Botón en forma de píldora: principal, secundario o destructivo. `dokka add button`
-- [Round Button](/catalogo/round_button): Botón redondo para cerrar o volver. `dokka add round_button`
+- [Button](/catalogo/button): Botón compacto (principal, secundario o destructivo) y botón redondo para cerrar o volver. `dokka add button`
 - [Link](/catalogo/link): Enlace discreto para la acción menos importante. `dokka add link`
 - [Progress Bar](/catalogo/progress_bar): Barra de progreso fina. `dokka add progress_bar`
 - [Status Badge](/catalogo/status_badge): Insignia de correcto o de aviso. `dokka add status_badge`

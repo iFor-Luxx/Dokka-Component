@@ -66,6 +66,10 @@ pub(crate) const MACBOOK_LIP: Color = Color::rgba(38, 38, 38, 255);
 
 /// Azul de selección tipo macOS para el menú.
 pub(crate) const MACOS_BLUE: Color = Color::rgba(10, 100, 215, 255);
+/// Azul de los botones principales y la barra de avance, con sus dos estados.
+pub(crate) const BUTTON_BLUE: Color = Color::rgba(0, 122, 255, 255);
+pub(crate) const BUTTON_BLUE_HOVER: Color = Color::rgba(38, 142, 255, 255);
+pub(crate) const BUTTON_BLUE_PRESSED: Color = Color::rgba(0, 98, 204, 255);
 
 /// Fondo translúcido del menú del clic derecho, como el calendario.
 pub(crate) const MENU_BACKGROUND: Color = Color::rgba(242, 242, 242, 175);

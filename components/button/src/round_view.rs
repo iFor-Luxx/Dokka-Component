@@ -4,7 +4,7 @@ use dokka_scene::{Icon, IconImage, Panel, Rect};
 use dokka_theme::{Theme, installer as measures};
 
 use crate::RoundButtonProps;
-use crate::glyphs::glyph;
+use crate::round_glyphs::glyph;
 
 /// Lado del botón.
 pub fn round_button_side() -> f32 {

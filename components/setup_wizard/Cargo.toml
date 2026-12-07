@@ -12,7 +12,6 @@ dokka-logo-slot = { path = "../logo_slot" }
 dokka-checkbox = { path = "../checkbox" }
 dokka-option-card = { path = "../option_card" }
 dokka-button = { path = "../button" }
-dokka-round-button = { path = "../round_button" }
 dokka-link = { path = "../link" }
 dokka-progress-bar = { path = "../progress_bar" }
 dokka-status-badge = { path = "../status_badge" }

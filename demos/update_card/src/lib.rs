@@ -36,6 +36,7 @@ impl Demo for UpdateDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let props = UpdateCardProps {
+            app_name: "Mi app",
             version: Version {
                 major: 0,
                 minor: 0,

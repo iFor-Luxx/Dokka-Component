@@ -25,8 +25,7 @@ export type Componente = {
 const demo = (slug: string) => `/demos/${slug}/index.html`
 
 export const componentes: Componente[] = [
-  { slug: "button", nombre: "Button", descripcion: "Botón en forma de píldora: principal, secundario o destructivo.", disponible: true, nuevo: true, demo: demo("button"), estilos: [{ id: "principal", nombre: "Principal" }, { id: "secundario", nombre: "Secundario" }, { id: "peligro", nombre: "Peligro" }], props: [] },
-  { slug: "round_button", nombre: "Round Button", descripcion: "Botón redondo para cerrar o volver.", disponible: true, nuevo: true, demo: demo("round_button"), props: [] },
+  { slug: "button", nombre: "Button", descripcion: "Botón compacto (principal, secundario o destructivo) y botón redondo para cerrar o volver.", disponible: true, nuevo: true, demo: demo("button"), estilos: [{ id: "button", nombre: "Button" }, { id: "round", nombre: "Round Button" }], props: [] },
   { slug: "link", nombre: "Link", descripcion: "Enlace discreto para la acción menos importante.", disponible: true, nuevo: true, demo: demo("link"), props: [] },
   { slug: "progress_bar", nombre: "Progress Bar", descripcion: "Barra de progreso fina.", disponible: true, nuevo: true, demo: demo("progress_bar"), props: [] },
   { slug: "status_badge", nombre: "Status Badge", descripcion: "Insignia de correcto o de aviso.", disponible: true, nuevo: true, demo: demo("status_badge"), props: [] },

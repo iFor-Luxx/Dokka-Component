@@ -9,6 +9,7 @@ dokka-icons.workspace = true
 dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
+dokka-button = { path = "../button" }
 
 [lints]
 workspace = true

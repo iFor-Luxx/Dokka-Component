@@ -21,7 +21,7 @@ pub const DOT_OVERHANG_Y: f32 = 2.0;
 /// Ancho de la tarjeta, como las notificaciones de referencia.
 pub const PANEL_WIDTH: f32 = 360.0;
 /// Alto: aire más textos más botones con su aire.
-pub const PANEL_HEIGHT: f32 = 136.0;
+pub const PANEL_HEIGHT: f32 = 134.0;
 /// Aire dentro de la tarjeta; también separa la tarjeta de los botones.
 pub const PADDING: f32 = 16.0;
 /// Esquinas muy redondeadas de la tarjeta.
@@ -44,8 +44,8 @@ pub const BUTTON_GAP: f32 = 8.0;
 pub const TITLE_SIZE: f32 = 13.0;
 pub const BODY_SIZE: f32 = 13.0;
 pub const BUTTON_TEXT_SIZE: f32 = 13.0;
-/// Alto de los botones grises de abajo.
-pub const BUTTON_HEIGHT: f32 = 32.0;
+/// Alto de los botones de abajo, el de un botón normal.
+pub const BUTTON_HEIGHT: f32 = 30.0;
 /// Radio concéntrico con la tarjeta: exterior menos la separación.
 pub const BUTTON_RADIUS: f32 = PANEL_RADIUS - PADDING;
 /// Del centro del título a los centros de cada línea.

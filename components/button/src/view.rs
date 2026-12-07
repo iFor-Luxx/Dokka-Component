@@ -11,7 +11,7 @@ pub fn button_height(size: ButtonSize) -> f32 {
     }
 }
 
-/// La píldora y su etiqueta.
+/// El fondo y su etiqueta.
 pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, Text) {
     let [idle, hover, press] = match props.style {
         ButtonStyle::Accent => [
@@ -39,7 +39,10 @@ pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, T
     };
     let panel = Panel {
         bounds,
-        corner_radius: bounds.height / 2.0,
+        corner_radius: match props.size {
+            ButtonSize::Regular => updates::BUTTON_RADIUS,
+            ButtonSize::Large => installer::BUTTON_RADIUS,
+        },
         border_width: 0.0,
         tint,
         border: tint,

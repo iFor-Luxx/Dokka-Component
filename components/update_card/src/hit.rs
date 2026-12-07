@@ -7,9 +7,9 @@ use super::layout::{install_rect, later_rect};
 /// Lo tocado de la tarjeta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpdateCardHit {
-    /// El botón gris de la izquierda.
+    /// El botón secundario de la izquierda.
     Later,
-    /// El botón gris de la derecha ("Instalar" o "Probar").
+    /// El botón principal de la derecha ("Instalar" o "Probar").
     Install,
     /// Dentro de la tarjeta pero fuera de los botones: nada.
     Inside,

@@ -564,18 +564,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-round-button"
-version = "0.0.2"
-dependencies = [
- "dokka-round-button",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-search-field"
 version = "0.0.2"
 dependencies = [
@@ -1044,14 +1032,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-round-button"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-scene"
 version = "0.0.2"
 
@@ -1136,7 +1116,6 @@ dependencies = [
  "dokka-logo-slot",
  "dokka-option-card",
  "dokka-progress-bar",
- "dokka-round-button",
  "dokka-scene",
  "dokka-status-badge",
  "dokka-theme",
@@ -1210,6 +1189,7 @@ dependencies = [
 name = "dokka-update-card"
 version = "0.0.2"
 dependencies = [
+ "dokka-button",
  "dokka-icons",
  "dokka-model",
  "dokka-scene",

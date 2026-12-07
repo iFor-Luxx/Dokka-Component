@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 56 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 55 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -1670,12 +1670,13 @@ Las piezas pequeñas con las que se construye lo demás.
 
 ### Button
 
-Botón en forma de píldora: principal, secundario o destructivo.
+Botón compacto (principal, secundario o destructivo) y botón redondo para cerrar o volver.
 
-Botón en forma de píldora: principal, secundario o destructivo.
+Botón de esquinas suaves (principal, secundario o destructivo) y botón
+redondo translúcido para cerrar o volver (`round_button`).
 
 Recibe su zona y si el cursor está encima o pulsando; devuelve la píldora y su
-etiqueta. No guarda estado ni sabe qué hace al pulsarlo.
+etiqueta, o el círculo y su dibujo. No guarda estado ni sabe qué hace al pulsarlo.
 
 - Módulo: `crate::components::button`
 - Página con demo: /catalogo/button
@@ -1719,35 +1720,6 @@ pub struct ButtonProps<'a> {
     pub pressed: bool,
 }
 
-/// Alto que le corresponde a cada tamaño; el ancho lo eliges tú.
-pub fn button_height(size: ButtonSize) -> f32
-
-/// La píldora y su etiqueta.
-pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, Text)
-
-/// `true` si el punto cae dentro del botón.
-pub fn button_hit(bounds: Rect, x: f32, y: f32) -> bool
-```
-
-### Round Button
-
-Botón redondo para cerrar o volver.
-
-Botón redondo translúcido para cerrar o volver.
-
-Recibe su zona y si el cursor está encima o pulsando; devuelve el círculo y su
-dibujo. No sabe qué cierra ni a dónde vuelve.
-
-- Módulo: `crate::components::round_button`
-- Página con demo: /catalogo/round_button
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/round_button/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/round_button/src/lib.rs
-
-```bash
-dokka add round_button
-```
-
-```rust
 /// Qué dibujo lleva dentro.
 pub enum RoundGlyph {
     /// Una X para cerrar.
@@ -1774,6 +1746,15 @@ pub fn round_button(theme: &Theme, bounds: Rect, props: &RoundButtonProps) -> (P
 
 /// `true` si el punto cae dentro del círculo.
 pub fn round_button_hit(bounds: Rect, x: f32, y: f32) -> bool
+
+/// Alto que le corresponde a cada tamaño; el ancho lo eliges tú.
+pub fn button_height(size: ButtonSize) -> f32
+
+/// El fondo y su etiqueta.
+pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, Text)
+
+/// `true` si el punto cae dentro del botón.
+pub fn button_hit(bounds: Rect, x: f32, y: f32) -> bool
 ```
 
 ### Link
@@ -2939,8 +2920,9 @@ Aviso de una nueva versión, para instalar o dejar para luego.
 Tarjeta de actualización que cuelga del icono de la barra.
 
 Un solo cristal claro con la insignia azul, el título con la versión,
-la descripción en dos líneas y dos botones abajo del mismo ancho:
-"Más tarde" y "Instalar" ("Probar" con versión de prueba).
+la descripción en dos líneas y abajo dos `button` del mismo ancho:
+"Más tarde" (secundario) e "Instalar" (principal; "Probar" con versión de
+prueba).
 
 - Módulo: `crate::components::update_card`
 - Página con demo: /catalogo/update_card
@@ -2954,9 +2936,9 @@ dokka add update_card
 ```rust
 /// Lo tocado de la tarjeta.
 pub enum UpdateCardHit {
-    /// El botón gris de la izquierda.
+    /// El botón secundario de la izquierda.
     Later,
-    /// El botón gris de la derecha ("Instalar" o "Probar").
+    /// El botón principal de la derecha ("Instalar" o "Probar").
     Install,
     /// Dentro de la tarjeta pero fuera de los botones: nada.
     Inside,
@@ -2967,9 +2949,13 @@ pub struct UpdateCardIcons {
     // …campos privados
 }
 
-/// Lo que pinta la tarjeta: la versión avisada y si es de prueba.
-pub struct UpdateCardProps {
+/// Lo que pinta la tarjeta: la app, la versión avisada y si es de prueba.
+pub struct UpdateCardProps<'a> {
+    /// Nombre de tu app, para el título.
+    pub app_name: &'a str,
+    /// Versión avisada.
     pub version: Version,
+    /// Es una versión de prueba.
     pub is_test: bool,
 }
 
@@ -2983,7 +2969,7 @@ impl UpdateCardIcons {
 pub fn update_card_hit(bounds: Rect, x: f32, y: f32) -> Option<UpdateCardHit>
 
 /// Tamaño fijo de la tarjeta, como en la maqueta.
-pub fn update_card_panel(theme: &Theme, icons: &UpdateCardIcons, bounds: Rect, props: &UpdateCardProps, hovered: Option<UpdateCardHit>) -> Overlay
+pub fn update_card_panel(theme: &Theme, icons: &UpdateCardIcons, bounds: Rect, props: &UpdateCardProps<'_>, hovered: Option<UpdateCardHit>) -> Overlay
 
 /// Tamaño fijo de la tarjeta, como en la maqueta.
 pub fn update_card_size() -> Size

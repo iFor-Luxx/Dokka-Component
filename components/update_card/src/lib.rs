@@ -1,8 +1,9 @@
 //! Tarjeta de actualización que cuelga del icono de la barra.
 //!
 //! Un solo cristal claro con la insignia azul, el título con la versión,
-//! la descripción en dos líneas y dos botones abajo del mismo ancho:
-//! "Más tarde" y "Instalar" ("Probar" con versión de prueba).
+//! la descripción en dos líneas y abajo dos `button` del mismo ancho:
+//! "Más tarde" (secundario) e "Instalar" (principal; "Probar" con versión de
+//! prueba).
 
 mod hit;
 mod icons;

@@ -81,16 +81,17 @@ pub const SCROLL_STEP: f32 = 48.0;
 /// Pie con el aviso a la izquierda y los botones a la derecha.
 pub const FOOTER_HEIGHT: f32 = 74.0;
 pub const FOOTER_MARGIN: f32 = 16.0;
-pub const FOOTER_GAP: f32 = 14.0;
-/// Botón píldora del pie.
-pub const BUTTON_HEIGHT: f32 = 44.0;
-pub const BUTTON_RADIUS: f32 = BUTTON_HEIGHT / 2.0;
-pub const BUTTON_TEXT_SIZE: f32 = 14.0;
-pub const BUTTON_GAP: f32 = 10.0;
+/// Aire sobre los botones: los deja centrados en el pie.
+pub const FOOTER_GAP: f32 = (FOOTER_HEIGHT - BUTTON_HEIGHT) / 2.0;
+/// Botón normal: compacto y con esquinas suaves.
+pub const BUTTON_HEIGHT: f32 = 30.0;
+pub const BUTTON_RADIUS: f32 = 7.0;
+pub const BUTTON_TEXT_SIZE: f32 = 13.0;
+pub const BUTTON_GAP: f32 = 8.0;
 /// Ancho fijo del botón principal ("Actualizar ahora", "Reintentar").
-pub const PRIMARY_WIDTH: f32 = 176.0;
+pub const PRIMARY_WIDTH: f32 = 152.0;
 /// Ancho fijo del botón secundario ("Más tarde", "Cerrar", "Cancelar").
-pub const SECONDARY_WIDTH: f32 = 140.0;
+pub const SECONDARY_WIDTH: f32 = 112.0;
 /// Aviso pequeño a la izquierda del pie.
 pub const HINT_SIZE: f32 = 12.0;
 

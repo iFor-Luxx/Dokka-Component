@@ -1,10 +1,10 @@
 use dokka_button::{ButtonProps, ButtonSize, ButtonStyle, button, button_hit};
+use dokka_button::{RoundButtonProps, RoundGlyph, round_button, round_button_hit};
 use dokka_checkbox::checkbox;
 use dokka_link::link;
 use dokka_logo_slot::logo_slot;
 use dokka_option_card::{option_card, option_card_hit};
 use dokka_progress_bar::progress_bar;
-use dokka_round_button::{RoundButtonProps, RoundGlyph, round_button, round_button_hit};
 use dokka_scene::{Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
 use dokka_status_badge::{StatusKind, status_badge, status_badge_side};
 use dokka_theme::{Theme, installer as measures};
@@ -257,7 +257,7 @@ fn controls(theme: &Theme, window: Rect, props: &SetupWizardProps<'_>, scene: &m
     if let Some(label) = primary_label(screen, props.app_name) {
         let (hovered, pressed) = state(SetupControl::Primary);
         let danger = matches!(screen, SetupScreen::ConfirmUninstall { .. });
-        let (mut panel, text) = button(
+        let (panel, text) = button(
             theme,
             rect(window, measures::button_rect()),
             &ButtonProps {
@@ -272,10 +272,6 @@ fn controls(theme: &Theme, window: Rect, props: &SetupWizardProps<'_>, scene: &m
                 pressed,
             },
         );
-        // El asistente tiene su propio azul en reposo.
-        if !danger && !hovered && !pressed {
-            (panel.tint, panel.border) = (theme.installer.accent, theme.installer.accent);
-        }
         scene.flat_panels.push(panel);
         scene.texts.push(text);
     }
