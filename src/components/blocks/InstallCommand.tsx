@@ -27,7 +27,8 @@ export function InstallCommand({ comandos, language = "bash" }: { comandos: Coma
       onExpandedChange={setExpandido}
     >
       <CodeBlockHeader>
-        <Tabs value={activo} onValueChange={(v) => setActivo(String(v))}>
+        {/* Con muchos archivos, las pestañas se desplazan en vez de ensanchar la página. */}
+        <Tabs className="min-w-0 overflow-x-auto overflow-y-hidden [scrollbar-width:thin]" value={activo} onValueChange={(v) => setActivo(String(v))}>
           <TabsList variant="line">
             {comandos.map((c) => (
               <TabsTrigger key={c.id} value={c.id}>

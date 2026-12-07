@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 50 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 51 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -363,6 +363,13 @@ pub struct Swell {
     // …campos privados
 }
 
+/// Estado del despliegue. La app guarda uno por tarjeta.
+pub struct Unfold {
+    /// Con `true` se abre y se cierra de golpe.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
 impl Bud {
     /// Ya abierto del todo.
     pub fn opened() -> Self
@@ -450,6 +457,19 @@ impl Swell {
     /// Cuánto es ya lente: 0 sólido, 1 del todo.
     pub fn lift(&self) -> f32
     /// Avanza `seconds`; `true` mientras siga cambiando.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl Unfold {
+    pub fn set(&mut self, open: bool)
+    pub fn is_open(&self) -> bool
+    /// `true` si hay algo que dibujar: abierta o todavía plegándose.
+    pub fn is_visible(&self) -> bool
+    /// Cuánto se ve el contenido, de 0 a 1.
+    pub fn content(&self) -> f32
+    /// Zona y radio de la tarjeta ahora, entre el botón y su forma final.
+    pub fn frame(&self, from: Rect, to: Rect, to_radius: f32) -> (Rect, f32)
+    /// Avanza el tiempo. `true` mientras haga falta otro fotograma.
     pub fn tick(&mut self, seconds: f32) -> bool
 }
 
@@ -1455,6 +1475,8 @@ pub struct SettingsValues {
     pub now: String,
     /// Fecha que se edita a mano: día, mes, año, hora y minuto.
     pub manual: Option<[u16; 5]>,
+    /// Edición de esa fecha: campo elegido y flecha que se mantiene.
+    pub date_editor: DateEditor,
     /// Zonas horarias.
     pub zones: Vec<String>,
     /// Zona elegida.
@@ -1537,6 +1559,8 @@ pub struct SettingsWindowProps<'a> {
     pub swells: [Swell; 2],
     /// Movimiento de la píldora de atrás y adelante.
     pub nav: Liquid,
+    /// Movimiento de las flechas de la fecha.
+    pub date_press: Liquid,
 }
 
 /// Control que se puede pulsar.
@@ -1581,8 +1605,10 @@ pub enum SettingsControl {
     CancelServer,
     /// Cambiar la fecha a mano.
     EditDate,
-    /// Sumar o restar en un campo de la fecha.
-    DateStep(usize, i8),
+    /// Elegir un número de la fecha.
+    DateField(usize),
+    /// Flecha de la fecha: 1 sube, -1 baja.
+    DateStep(i8),
     /// Formato de 24 horas.
     Hour24,
     /// Zona horaria automática.
@@ -2742,24 +2768,271 @@ pub fn logo_slot_side() -> f32
 pub fn logo_slot(theme: &Theme, bounds: Rect, label: &str) -> (Panel, Text)
 ```
 
-### App Mark
+## Widgets
 
-Azulejo grande de la aplicación.
+Información a la vista sobre el escritorio.
 
-Azulejo de la aplicación: el icono grande de las ventanas de actualización.
+### Widgets
 
-- Módulo: `crate::components::app_mark`
-- Página con demo: /catalogo/app_mark
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_mark/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_mark/src/lib.rs
+Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos.
+
+Widgets de escritorio: calendario, reloj, baterías, tiempo, música y
+recordatorios, en tres tamaños y tres estilos (a todo color, transparente y
+teñido), en claro y en oscuro.
+
+Todos se dibujan sobre la misma tarjeta: [`widget_card`] da el fondo y
+[`widget_palette`] los colores, también para hacer widgets propios.
+
+- Módulo: `crate::components::widgets`
+- Página con demo: /catalogo/widgets
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/widgets/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/widgets/src/lib.rs
 
 ```bash
-dokka add app_mark
+dokka add widgets
 ```
 
 ```rust
-/// El azulejo con su esquina superior izquierda en (`x`, `y`).
-pub fn app_mark(theme: &Theme, x: f32, y: f32, side: f32) -> Icon
+/// Un evento del calendario.
+pub struct CalendarEvent<'a> {
+    /// Nombre.
+    pub title: &'a str,
+    /// Lugar; vacío si no tiene.
+    pub place: &'a str,
+    /// Hora (de 0 a 23) y minuto de inicio.
+    pub start: (u16, u16),
+    /// Hora y minuto de fin.
+    pub end: (u16, u16),
+}
+
+/// Lo que muestra el widget.
+pub struct CalendarWidgetProps<'a> {
+    /// Día de la semana de hoy, como "Lunes".
+    pub weekday: &'a str,
+    /// Día del mes.
+    pub day: u16,
+    /// Eventos de hoy, por hora.
+    pub today: &'a [CalendarEvent<'a>],
+    /// Eventos de mañana.
+    pub tomorrow: &'a [CalendarEvent<'a>],
+    /// Hora y minuto actuales.
+    pub now: (u16, u16),
+}
+
+/// Una ciudad y la hora que es en ella.
+pub struct ClockCity<'a> {
+    /// Nombre.
+    pub name: &'a str,
+    /// Diferencia con la hora local, como "+6 h".
+    pub offset: &'a str,
+    /// Su hora.
+    pub time: ClockTime,
+}
+
+/// Hora que marcan las agujas. Los segundos admiten decimales para que la aguja
+/// avance sin saltos.
+pub struct ClockTime {
+    /// De 0 a 23.
+    pub hour: u16,
+    /// De 0 a 59.
+    pub minute: u16,
+    /// De 0 a 60.
+    pub second: f32,
+}
+
+/// Lo que muestra el widget.
+pub struct MusicWidgetProps<'a> {
+    /// Canción.
+    pub title: &'a str,
+    /// Artista.
+    pub artist: &'a str,
+    /// Está sonando.
+    pub playing: bool,
+    /// Avance de la canción, de 0 a 1.
+    pub progress: f32,
+    /// Colores de la carátula: fondo, sol y lomas.
+    pub art: [Color; 3],
+}
+
+/// Botón pulsado.
+pub enum MusicHit {
+    /// Canción anterior.
+    Previous,
+    /// Reproducir o pausar.
+    PlayPause,
+    /// Canción siguiente.
+    Next,
+}
+
+/// Estilo con el que se ve un widget.
+pub enum WidgetStyle {
+    /// A todo color, con fondo opaco.
+    FullColor,
+    /// Cristal: se ve el escritorio desenfocado y el contenido va en blanco.
+    Clear,
+    /// Cristal del color que elija la persona.
+    Tinted,
+}
+
+/// Cómo se ve un widget.
+pub struct WidgetLook {
+    /// Estilo.
+    pub style: WidgetStyle,
+    /// Modo oscuro.
+    pub dark: bool,
+    /// Color del estilo teñido.
+    pub tint: Color,
+    /// Cuánto cuerpo tiene el cristal, de 0 (muy transparente) a 1 (denso).
+    pub glass: f32,
+}
+
+/// Colores con los que se dibuja el contenido.
+pub struct WidgetPalette {
+    /// Fondo de la tarjeta.
+    pub background: Color,
+    /// Filo de la tarjeta.
+    pub border: Color,
+    /// Texto principal.
+    pub primary: Color,
+    /// Texto secundario.
+    pub secondary: Color,
+    /// Líneas finas.
+    pub line: Color,
+    /// `true` si el fondo deja pasar el escritorio y hay que desenfocarlo.
+    pub blurs: bool,
+    /// `true` si se usan los colores propios del contenido. En los estilos de
+    /// cristal se cambian por el principal.
+    pub colorful: bool,
+}
+
+/// Lo que se dibuja dentro de la tarjeta, en este orden.
+pub struct WidgetParts {
+    /// Fondos y líneas.
+    pub panels: Vec<Panel>,
+    /// Dibujos.
+    pub icons: Vec<Icon>,
+    /// Textos, pensados para centrarse por su altura de mayúsculas.
+    pub texts: Vec<Text>,
+}
+
+/// Una tarea.
+pub struct Reminder<'a> {
+    /// Qué hay que hacer.
+    pub title: &'a str,
+    /// Recién marcada como hecha.
+    pub done: bool,
+}
+
+/// Tamaño de un widget.
+pub enum WidgetSize {
+    /// Cuadrado pequeño.
+    Small,
+    /// Alto del pequeño y el doble de ancho.
+    Medium,
+    /// Cuadrado grande.
+    Large,
+}
+
+/// El tiempo a una hora.
+pub struct HourForecast<'a> {
+    /// Como "14 h".
+    pub label: &'a str,
+    /// Cielo.
+    pub sky: Sky,
+    /// Grados.
+    pub temperature: i16,
+}
+
+/// El tiempo de un día.
+pub struct DayForecast<'a> {
+    /// Como "Mar".
+    pub label: &'a str,
+    /// Cielo.
+    pub sky: Sky,
+    /// Mínima.
+    pub low: i16,
+    /// Máxima.
+    pub high: i16,
+}
+
+/// Lo que muestra el widget.
+pub struct WeatherWidgetProps<'a> {
+    /// Lugar.
+    pub city: &'a str,
+    /// Grados ahora.
+    pub temperature: i16,
+    /// Cielo ahora.
+    pub sky: Sky,
+    /// El cielo en palabras.
+    pub summary: &'a str,
+    /// Máxima de hoy.
+    pub high: i16,
+    /// Mínima de hoy.
+    pub low: i16,
+    /// Próximas horas; caben seis.
+    pub hours: &'a [HourForecast<'a>],
+    /// Próximos días; caben cinco.
+    pub days: &'a [DayForecast<'a>],
+}
+
+/// Cómo está el cielo.
+pub enum Sky {
+    /// Despejado.
+    Sunny,
+    /// Sol con nubes.
+    PartlyCloudy,
+    /// Nublado.
+    Cloudy,
+    /// Lluvia.
+    Rain,
+}
+
+impl ClockTime {
+    /// Vueltas desde las doce de las agujas de hora, minuto y segundo.
+    pub fn turns(self) -> [f32; 3]
+}
+
+/// El contenido del widget. `reveal` va de 0 a 1 y llena los anillos.
+pub fn battery_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, devices: &[DeviceBattery], reveal: f32) -> WidgetParts
+
+/// El contenido del widget dentro de `bounds`, que mide lo que
+/// `widget_size(size)`.
+pub fn calendar_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: &CalendarWidgetProps<'_>) -> WidgetParts
+
+/// El contenido del widget dentro de `bounds`. El pequeño usa la primera
+/// ciudad; el mediano y el grande, hasta cuatro.
+pub fn clock_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, cities: &[ClockCity<'_>]) -> WidgetParts
+
+/// El contenido del widget dentro de `bounds`.
+pub fn music_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: &MusicWidgetProps<'_>) -> WidgetParts
+
+/// El botón que hay en (`x`, `y`), si lo hay.
+pub fn music_widget_hit(bounds: Rect, size: WidgetSize, x: f32, y: f32) -> Option<MusicHit>
+
+/// Los colores de un widget con ese aspecto.
+pub fn widget_palette(look: &WidgetLook) -> WidgetPalette
+
+/// La tarea cuya fila está en (`x`, `y`), entre las `count` que hay.
+pub fn reminders_widget_hit(bounds: Rect, size: WidgetSize, count: usize, x: f32, y: f32) -> Option<usize>
+
+/// El contenido del widget. `list` es el nombre de la lista.
+pub fn reminders_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, list: &str, reminders: &[Reminder<'_>]) -> WidgetParts
+
+/// Medidas de cada tamaño.
+pub fn widget_size(size: WidgetSize) -> Size
+
+/// El fondo del widget en `bounds`. Si `widget_palette(look).blurs` es `true`,
+/// se pinta desenfocando lo que tenga detrás.
+pub fn widget_card(look: &WidgetLook, bounds: Rect) -> Panel
+
+/// Margen del contenido hasta el borde.
+pub const WIDGET_MARGIN: f32;
+
+/// Radio de las esquinas.
+pub const WIDGET_RADIUS: f32;
+
+/// El contenido del widget dentro de `bounds`.
+pub fn weather_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: &WeatherWidgetProps<'_>) -> WidgetParts
 ```
 
 ## Dock
@@ -4283,10 +4556,11 @@ pub fn inline_editor(theme: &Theme, x: f32, y: f32, width: f32, draft: &str) -> 
 
 ### Date Stepper
 
-Fecha y hora editables con botones de más y menos.
+Fecha y hora al estilo macOS: se elige un número y se cambia con las flechas o el teclado.
 
-Fecha y hora editables en una fila: día, mes, año, hora y minuto, cada uno
-con sus botones de más y menos.
+Fecha y hora al estilo macOS: se leen de corrido, se toca el número que se
+quiere cambiar y un solo par de flechas lo sube o lo baja. También con el
+teclado: flechas y números. Las flechas son de Liquid Glass.
 
 - Módulo: `crate::components::date_stepper`
 - Página con demo: /catalogo/date_stepper
@@ -4298,15 +4572,261 @@ dokka add date_stepper
 ```
 
 ```rust
-/// Botones de menos (arriba) y más (abajo) del campo `field`, de 0 a 4.
-pub fn date_stepper_buttons(row: Rect, field: usize) -> [Rect; 2]
+/// Estado de la edición. La app guarda uno.
+pub struct DateEditor {
+    /// Campo elegido, de 0 (día) a 4 (minuto).
+    pub field: usize,
+    // …campos privados
+}
 
-/// Los botones y textos dentro de `row`. `values`: día, mes, año (dos cifras),
-/// hora y minuto.
-pub fn date_stepper(theme: &Theme, row: Rect, values: [u16; 5]) -> (Vec<Icon>, Vec<Text>)
+/// Lo que necesita el control.
+pub struct DateStepperProps {
+    /// Día, mes, año (dos cifras), hora y minuto.
+    pub values: [u16; 5],
+    /// Campo resaltado, si el control tiene el foco.
+    pub selected: Option<usize>,
+    /// Flecha que se mantiene: 1 la de subir, -1 la de bajar.
+    pub held: Option<i8>,
+    /// Movimiento de la cápsula de flechas; `Liquid::default()` la deja quieta.
+    pub liquid: Liquid,
+}
 
-/// Campo pulsado y cuánto cambia (-1 o 1).
-pub fn date_stepper_hit(row: Rect, x: f32, y: f32) -> Option<(usize, i8)>
+/// Lo que se dibuja, en este orden.
+pub struct DateStepper {
+    /// Caja, resaltado del campo, cápsula de flechas y flecha pulsada. La
+    /// cápsula es la tercera: quien quiera darle sombra la tiene ahí.
+    pub panels: [Panel; 4],
+    pub divider: Divider,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+}
+
+/// Qué hay en un punto.
+pub enum DateHit {
+    /// Un número: día, mes, año, hora o minuto.
+    Field(usize),
+    /// Una flecha: 1 sube, -1 baja.
+    Step(i8),
+}
+
+impl DateEditor {
+    /// Elige el campo.
+    pub fn select(&mut self, field: usize)
+    /// Se pulsa una flecha: da un paso y, si se mantiene, `tick` lo repite.
+    pub fn press(&mut self, values: &mut [u16; 5], step: i8)
+    /// Se suelta la flecha.
+    pub fn release(&mut self)
+    /// Flecha que se mantiene: 1 la de subir, -1 la de bajar.
+    pub fn held(&self) -> Option<i8>
+    /// Avanza el tiempo. `true` si ha cambiado la fecha.
+    pub fn tick(&mut self, seconds: f32, values: &mut [u16; 5]) -> bool
+    /// Una tecla: arriba y abajo cambian, izquierda y derecha cambian de campo
+    /// y los números se escriben. `true` si la usó.
+    pub fn key(&mut self, values: &mut [u16; 5], key: &str) -> bool
+}
+
+/// Suma o resta uno al campo; al pasar de un extremo se vuelve por el otro.
+pub fn date_stepper_step(mut values: [u16; 5], field: usize, step: i8) -> [u16; 5]
+
+/// Cápsula de flechas en reposo, a la derecha de `row`.
+pub fn date_stepper_control(row: Rect) -> Rect
+
+/// Mitades de la cápsula: subir y bajar.
+pub fn date_stepper_arrows(row: Rect) -> [Rect; 2]
+
+/// Zona de un número, de 0 (día) a 4 (minuto).
+pub fn date_stepper_field(row: Rect, field: usize) -> Rect
+
+/// Número o flecha que hay en el punto.
+pub fn date_stepper_hit(row: Rect, x: f32, y: f32) -> Option<DateHit>
+
+/// El control, alineado a la derecha de `row`.
+pub fn date_stepper(theme: &Theme, row: Rect, props: &DateStepperProps) -> DateStepper
+```
+
+### Date Picker
+
+Fecha y hora: calendario que se despliega, calendario en la fila o ruedas.
+
+Selector de fecha y hora con las tres formas de Apple y Liquid Glass:
+
+- **Compacto**: una fila con la fecha en una cápsula; al tocarla se
+  despliega ([`Unfold`]) en un calendario flotante.
+- **En línea**: un interruptor abre el calendario dentro de la propia fila.
+- **Ruedas**: la hora se gira en columnas ([`Wheel`]).
+
+Tocar el título del calendario cambia los días por ruedas de mes y año.
+
+- Módulo: `crate::components::date_picker`
+- Página con demo: /catalogo/date_picker
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/date_picker/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/date_picker/src/lib.rs
+
+```bash
+dokka add date_picker
+```
+
+```rust
+/// Lo que necesita el calendario.
+pub struct CalendarProps<'a> {
+    /// Año y mes a la vista.
+    pub shown: (u16, u16),
+    pub selected: Date,
+    pub today: Date,
+    pub monday_first: bool,
+    /// Ruedas de mes y de año, si están en lugar de los días, y los textos de
+    /// la de año.
+    pub wheels: Option<(&'a Wheel, &'a Wheel, &'a [String])>,
+    /// Cuánto se ve, de 0 a 1, para aparecer con la tarjeta.
+    pub opacity: f32,
+}
+
+/// Qué hay en un punto del calendario.
+pub enum CalendarHit {
+    /// Mes y año: abre o cierra sus ruedas.
+    Title,
+    Previous,
+    Next,
+    Day(u16),
+}
+
+/// Lo que se dibuja, en este orden: formas, textos e iconos.
+pub struct Parts {
+    pub panels: Vec<Panel>,
+    pub texts: Vec<Text>,
+    pub icons: Vec<Icon>,
+    /// Ruedas, si las hay: van antes que lo demás y sus textos se aplastan.
+    pub wheel: Option<WheelParts>,
+}
+
+/// Alto del calendario: el de las semanas que tiene el mes a la vista.
+pub fn calendar_height(props: &CalendarProps<'_>) -> f32
+
+/// Centro de las ruedas de mes y año, para el calendario en (`x`, `y`).
+pub fn calendar_wheels_center(x: f32, y: f32) -> (f32, f32)
+
+/// Qué hay en el punto (`px`, `py`) del calendario en (`x`, `y`).
+pub fn calendar_hit(x: f32, y: f32, props: &CalendarProps<'_>, px: f32, py: f32) -> Option<CalendarHit>
+
+/// El calendario con su esquina en (`x`, `y`), sin fondo.
+pub fn calendar(theme: &Theme, x: f32, y: f32, props: &CalendarProps<'_>) -> Parts
+
+/// Ancho del selector: de la fila y del calendario.
+pub const DATE_PICKER_WIDTH: f32;
+
+/// Anchos de las ruedas de mes y año.
+pub const MONTH_WIDTHS: [f32; 2];
+
+/// Nombres completos de los meses, para las ruedas.
+pub fn month_names() -> Vec<String>
+
+/// Año y mes que quedan `by` meses más allá.
+pub fn month_shift((year, month): (u16, u16), by: i32) -> (u16, u16)
+
+/// La fecha `days` días después (o antes, si es negativo).
+pub fn date_add((year, month, day): Date, days: i32) -> Date
+
+/// Como `7 dic 2026`.
+pub fn date_label((year, month, day): Date) -> String
+
+/// Como `8:00 PM`, a partir de una hora de 0 a 23.
+pub fn time_label(hour: u16, minute: u16) -> String
+
+/// Tarjeta clara de la fila, o de la fila y lo que se abre debajo.
+pub fn date_picker_card(theme: &Theme, bounds: Rect) -> Panel
+
+/// Cápsula del valor, a la derecha de la fila y a la medida de `value`.
+pub fn date_picker_pill(row: Rect, value: &str) -> Rect
+
+/// Nombre de la fila y, si lleva valor, su cápsula; el valor va en azul
+/// mientras `active`.
+pub fn date_picker_row(theme: &Theme, row: Rect, label: &str, value: Option<&str>, active: bool) -> Parts
+
+pub const ROW_HEIGHT: f32;
+```
+
+### Wheel Picker
+
+Ruedas que se arrastran, se lanzan y caen en una opción.
+
+Ruedas para elegir, como un tambor: se arrastran, se lanzan y caen justo en
+una opción. Las que se acaban se estiran como goma y vuelven.
+
+No sabe qué elige: recibe las columnas con sus textos y un [`Wheel`] por
+columna, que la aplicación guarda y hace avanzar.
+
+- Módulo: `crate::components::wheel_picker`
+- Página con demo: /catalogo/wheel_picker
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/wheel_picker/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/wheel_picker/src/lib.rs
+
+```bash
+dokka add wheel_picker
+```
+
+```rust
+/// Una columna: sus textos, su estado y su ancho.
+pub struct WheelColumn<'a> {
+    pub items: &'a [String],
+    pub wheel: &'a Wheel,
+    pub width: f32,
+}
+
+/// Lo que se dibuja, en este orden.
+pub struct WheelParts {
+    /// Franja plana sobre la que queda la opción elegida.
+    pub band: Panel,
+    pub texts: Vec<Text>,
+    /// Alto de cada texto, de 0 a 1: se aplastan al girar con el tambor.
+    pub squash: Vec<f32>,
+}
+
+/// Estado de una columna. La app guarda uno por columna.
+pub struct Wheel {
+    /// Con `true` salta a la opción sin girar.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
+impl Wheel {
+    /// Columna de `len` opciones; con `loops`, tras la última vuelve la primera.
+    pub fn new(len: usize, loops: bool, index: usize) -> Self
+    pub fn len(&self) -> usize
+    pub fn is_empty(&self) -> bool
+    pub fn loops(&self) -> bool
+    /// Dónde está dibujada ahora.
+    pub fn position(&self) -> f32
+    /// Opción elegida: en la que está o va a caer.
+    pub fn index(&self) -> usize
+    /// Cambia el número de opciones, como los días de un mes.
+    pub fn resize(&mut self, len: usize)
+    /// Gira `rows` opciones.
+    pub fn step(&mut self, rows: i32)
+    /// Se pulsa a la altura `y`.
+    pub fn press(&mut self, y: f32)
+    pub fn drag(&mut self, y: f32)
+    /// Se suelta. `offset` son las filas desde el centro hasta el cursor: un
+    /// toque sin arrastrar gira hasta la opción tocada.
+    pub fn release(&mut self, offset: f32)
+    pub fn is_dragging(&self) -> bool
+    /// Avanza el tiempo. `true` mientras haga falta otro fotograma.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+/// Las columnas, centradas en (`center_x`, `center_y`).
+pub fn wheel_columns(theme: &Theme, center_x: f32, center_y: f32, columns: &[WheelColumn<'_>]) -> WheelParts
+
+/// Columna bajo `x`, con las columnas de esos anchos centradas en `center_x`.
+pub fn wheel_column_at(center_x: f32, widths: &[f32], x: f32) -> Option<usize>
+
+/// Filas que separan `y` del centro, para [`Wheel::release`].
+pub fn wheel_offset(center_y: f32, y: f32) -> f32
+
+/// Alto de una opción en el centro del tambor.
+pub const WHEEL_ROW: f32;
+
+/// Alto que ocupan las ruedas.
+pub const WHEEL_HEIGHT: f32;
 ```
 
 ### Reorder List
@@ -4372,32 +4892,6 @@ pub fn reorder_list_hit(x: f32, y: f32, width: f32, rows: usize, px: f32, py: f3
 
 /// La lista con su esquina en (`x`, `y`).
 pub fn reorder_list(theme: &Theme, x: f32, y: f32, width: f32, rows: &[ReorderRow<'_>], drag: Option<ReorderDrag>) -> ReorderParts
-```
-
-### Action Button
-
-Botón discreto de una página de ajustes.
-
-Botón discreto de una página de ajustes, como "Más información…".
-
-- Módulo: `crate::components::action_button`
-- Página con demo: /catalogo/action_button
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/action_button/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/action_button/src/lib.rs
-
-```bash
-dokka add action_button
-```
-
-```rust
-/// Medida del botón.
-pub fn action_button_size() -> Size
-
-/// `true` si el punto cae dentro del botón.
-pub fn action_button_hit(bounds: Rect, x: f32, y: f32) -> bool
-
-/// El fondo (con el resaltado si `hovered`) y la etiqueta.
-pub fn action_button(theme: &Theme, bounds: Rect, label: &str, hovered: bool) -> (Vec<Panel>, Text)
 ```
 
 ### Computer Art

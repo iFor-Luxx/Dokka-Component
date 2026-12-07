@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use dokka_action_button::{action_button, action_button_size};
+use dokka_button::{ButtonProps, ButtonStyle, button, button_height};
 use dokka_computer_art::{computer_art, computer_art_side};
 use dokka_date_stepper::{DateStepperProps, date_stepper, date_stepper_arrows, date_stepper_field};
 use dokka_dropdown_list::{
@@ -17,25 +17,31 @@ use dokka_value_list::{ValueRow, value_list, value_list_height};
 use crate::builder::Builder;
 use crate::{SettingsControl, SettingsWindowProps};
 
-fn button(
+fn page_button(
     builder: &mut Builder<'_>,
     props: &SettingsWindowProps<'_>,
     label: &str,
     control: SettingsControl,
 ) {
-    let size = action_button_size();
-    let bounds = Rect {
-        x: builder.x + (builder.width - size.width) / 2.0,
-        y: builder.y,
-        width: size.width,
-        height: size.height,
+    let look = ButtonProps {
+        label,
+        style: ButtonStyle::Muted,
+        hovered: props.hovered == Some(control),
+        ..ButtonProps::default()
     };
-    let (panels, text) =
-        action_button(builder.theme, bounds, label, props.hovered == Some(control));
-    builder.panels.extend(panels);
+    let width = measures::ABOUT_BUTTON_WIDTH;
+    let height = button_height(look.size);
+    let bounds = Rect {
+        x: builder.x + (builder.width - width) / 2.0,
+        y: builder.y,
+        width,
+        height,
+    };
+    let (panel, text) = button(builder.theme, bounds, &look);
+    builder.panels.push(panel);
     builder.texts.push(text);
     builder.hits.push((bounds, control));
-    builder.y += size.height;
+    builder.y += height;
 }
 
 fn values(builder: &mut Builder<'_>, rows: &[ValueRow<'_>]) {
@@ -186,7 +192,7 @@ pub(crate) fn about(builder: &mut Builder<'_>, props: &SettingsWindowProps<'_>) 
         ],
     );
     builder.y += measures::ABOUT_BUTTON_GAP;
-    button(
+    page_button(
         builder,
         props,
         "Ajustes de pantalla…",
@@ -204,14 +210,14 @@ pub(crate) fn about(builder: &mut Builder<'_>, props: &SettingsWindowProps<'_>) 
         }],
     );
     builder.y += measures::ABOUT_BUTTON_GAP;
-    button(
+    page_button(
         builder,
         props,
         "Ajustes de almacenamiento…",
         SettingsControl::StorageSettings,
     );
     builder.gap();
-    button(
+    page_button(
         builder,
         props,
         "Informe del sistema…",
@@ -425,14 +431,14 @@ pub(crate) fn storage(builder: &mut Builder<'_>, props: &SettingsWindowProps<'_>
         values(builder, &pairs(&values_of.other_disks));
     }
     builder.gap();
-    button(
+    page_button(
         builder,
         props,
         "Vaciar papelera",
         SettingsControl::EmptyTrash,
     );
     builder.y += measures::ABOUT_BUTTON_GAP;
-    button(
+    page_button(
         builder,
         props,
         "Ajustes de almacenamiento…",
@@ -574,7 +580,7 @@ pub(crate) fn date_time(builder: &mut Builder<'_>, props: &SettingsWindowProps<'
         builder.note("Requiere permisos de administrador");
     }
     builder.y += measures::ABOUT_BUTTON_GAP;
-    button(
+    page_button(
         builder,
         props,
         "Ajustes de fecha y hora…",
@@ -620,7 +626,7 @@ pub(crate) fn language(builder: &mut Builder<'_>, props: &SettingsWindowProps<'_
         SettingsControl::WeekStart,
     );
     builder.y += measures::ABOUT_BUTTON_GAP;
-    button(
+    page_button(
         builder,
         props,
         "Ajustes de idioma y región…",

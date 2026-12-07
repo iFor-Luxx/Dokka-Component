@@ -17,6 +17,16 @@ interface Props {
 }
 
 const { componente: c } = Astro.props
+
+const grupos = [
+  ...(c.estilos ? [{ nombre: "Estilo del componente", opciones: c.estilos, visibleCon: undefined, ocultoCon: undefined }] : []),
+  ...(c.ajustes ?? []),
+]
+
+// El primer botón de cada grupo empieza elegido: de ahí qué grupos se ven.
+const iniciales = grupos.map((g) => g.opciones[0].id)
+const oculto = (g: (typeof grupos)[number]) =>
+  (g.visibleCon !== undefined && !iniciales.includes(g.visibleCon)) || (g.ocultoCon !== undefined && iniciales.includes(g.ocultoCon))
 ---
 
 <section class="flex flex-col gap-5">
@@ -25,18 +35,22 @@ const { componente: c } = Astro.props
     {c.nuevo && <Badge variant="secondary">Nuevo</Badge>}
   </div>
   <p class="max-w-[480px] text-base text-muted-foreground">{c.descripcion}</p>
-  {c.estilos && (
-    <div class="-mb-2 flex w-fit max-w-full flex-wrap items-center justify-center gap-0.5 self-end rounded-[1.125rem] border bg-background/70 p-0.5 shadow-sm" role="group" aria-label="Estilo del componente">
-      {c.estilos.map((e, i) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          data-estilo={e.id}
-          aria-pressed={i === 0 ? "true" : "false"}
-          className="h-7 rounded-full px-3 text-xs aria-pressed:bg-secondary aria-pressed:text-secondary-foreground aria-pressed:hover:bg-secondary"
-        >
-          {e.nombre}
-        </Button>
+  {grupos.length > 0 && (
+    <div class="-mb-2 flex max-w-full flex-wrap justify-end gap-2 self-end">
+      {grupos.map((grupo) => (
+        <div class:list={["flex w-fit max-w-full flex-wrap items-center justify-center gap-0.5 rounded-[1.125rem] border bg-background/70 p-0.5 shadow-sm", oculto(grupo) && "hidden"]} role="group" aria-label={grupo.nombre} data-visible-con={grupo.visibleCon} data-oculto-con={grupo.ocultoCon}>
+          {grupo.opciones.map((e, i) => (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-estilo={e.id}
+              aria-pressed={i === 0 ? "true" : "false"}
+              className="h-7 rounded-full px-3 text-xs aria-pressed:bg-secondary aria-pressed:text-secondary-foreground aria-pressed:hover:bg-secondary"
+            >
+              {e.nombre}
+            </Button>
+          ))}
+        </div>
       ))}
     </div>
   )}
@@ -82,8 +96,15 @@ const { componente: c } = Astro.props
   document.addEventListener("click", (e) => {
     const boton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-estilo]")
     if (!boton) return
-    for (const otro of document.querySelectorAll<HTMLButtonElement>("[data-estilo]")) {
+    // Cada grupo marca el suyo.
+    for (const otro of boton.closest("[role=group]")?.querySelectorAll<HTMLButtonElement>("[data-estilo]") ?? []) {
       otro.setAttribute("aria-pressed", otro === boton ? "true" : "false")
+    }
+    // Grupos que dependen de lo elegido en otro (el tinte, el tamaño).
+    const elegido = (id: string) => document.querySelector(`[data-estilo="${id}"][aria-pressed="true"]`) !== null
+    for (const grupo of document.querySelectorAll<HTMLElement>("[data-visible-con], [data-oculto-con]")) {
+      const { visibleCon, ocultoCon } = grupo.dataset
+      grupo.classList.toggle("hidden", Boolean((visibleCon && !elegido(visibleCon)) || (ocultoCon && elegido(ocultoCon))))
     }
     document
       .querySelector<HTMLIFrameElement>("#demo")

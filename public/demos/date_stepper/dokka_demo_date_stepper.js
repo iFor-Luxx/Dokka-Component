@@ -35,6 +35,10 @@ function __wbg_get_imports() {
         __wbg__wbg_cb_unref_09736879a3f67559: function(arg0) {
             arg0._wbg_cb_unref();
         },
+        __wbg_a_f3aa67d162711147: function(arg0) {
+            const ret = arg0.a;
+            return ret;
+        },
         __wbg_addEventListener_847fd86b8c33ec43: function() { return handleError(function (arg0, arg1, arg2, arg3) {
             arg0.addEventListener(getStringFromWasm0(arg1, arg2), arg3);
         }, arguments); },
@@ -64,6 +68,9 @@ function __wbg_get_imports() {
         },
         __wbg_clearRect_428f96a6ba73b2f4: function(arg0, arg1, arg2, arg3, arg4) {
             arg0.clearRect(arg1, arg2, arg3, arg4);
+        },
+        __wbg_clip_826908b05d5995d1: function(arg0, arg1) {
+            arg0.clip(__wbindgen_enum_CanvasWindingRule[arg1]);
         },
         __wbg_closePath_e9e11e034c5d75a3: function(arg0) {
             arg0.closePath();
@@ -118,6 +125,10 @@ function __wbg_get_imports() {
         __wbg_getContext_d93f904b714852ae: function() { return handleError(function (arg0, arg1, arg2) {
             const ret = arg0.getContext(getStringFromWasm0(arg1, arg2));
             return isLikeNone(ret) ? 0 : addToExternrefTable0(ret);
+        }, arguments); },
+        __wbg_getTransform_c84e94d162af9fc6: function() { return handleError(function (arg0) {
+            const ret = arg0.getTransform();
+            return ret;
         }, arguments); },
         __wbg_get_2080c49015e35254: function() { return handleError(function (arg0, arg1) {
             const ret = Reflect.get(arg0, arg1);
@@ -285,6 +296,18 @@ function __wbg_get_imports() {
         __wbg_set_lineWidth_12f039d09cd36dad: function(arg0, arg1) {
             arg0.lineWidth = arg1;
         },
+        __wbg_set_shadowBlur_85cdec581d1dc1d5: function(arg0, arg1) {
+            arg0.shadowBlur = arg1;
+        },
+        __wbg_set_shadowColor_b938633d4fa98064: function(arg0, arg1, arg2) {
+            arg0.shadowColor = getStringFromWasm0(arg1, arg2);
+        },
+        __wbg_set_shadowOffsetX_d90df5fa6efe0d44: function(arg0, arg1) {
+            arg0.shadowOffsetX = arg1;
+        },
+        __wbg_set_shadowOffsetY_244217183c1e23d9: function(arg0, arg1) {
+            arg0.shadowOffsetY = arg1;
+        },
         __wbg_set_strokeStyle_b90c8a6e0d37c80d: function(arg0, arg1, arg2) {
             arg0.strokeStyle = getStringFromWasm0(arg1, arg2);
         },
@@ -426,6 +449,9 @@ function wasm_bindgen_9492e1c468abafab___convert__closures_____invoke___js_sys_f
 function wasm_bindgen_9492e1c468abafab___convert__closures_____invoke___f64______true_(arg0, arg1, arg2) {
     wasm.wasm_bindgen_9492e1c468abafab___convert__closures_____invoke___f64______true_(arg0, arg1, arg2);
 }
+
+
+const __wbindgen_enum_CanvasWindingRule = ["nonzero", "evenodd"];
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();

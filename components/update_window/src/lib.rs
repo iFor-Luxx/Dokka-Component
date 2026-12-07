@@ -3,6 +3,7 @@
 //!
 //! Recibe el estado y el nombre de tu aplicación; no busca ni descarga nada.
 
+mod app_mark;
 mod footer;
 mod notes;
 mod props;

@@ -1,0 +1,308 @@
+//! El calendario: mes y año con su flecha, flechas de mes y los días.
+
+use std::sync::Arc;
+
+use dokka_calendar_panel::calendar_month;
+use dokka_scene::{Color, Drawing, Icon, IconImage, Panel, Rect, Shape, Text, TextAlign};
+use dokka_theme::Theme;
+use dokka_wheel_picker::{Wheel, WheelColumn, wheel_columns};
+
+use crate::dates::{Date, month_names};
+use crate::parts::{Parts, faded};
+
+/// Ancho del selector: de la fila y del calendario.
+pub const DATE_PICKER_WIDTH: f32 = 370.0;
+const SIDE: f32 = 16.0;
+const CELL_WIDTH: f32 = (DATE_PICKER_WIDTH - SIDE * 2.0) / 7.0;
+const CELL_HEIGHT: f32 = 51.0;
+/// Alturas del centro del título, de los días de la semana y de la primera.
+const TITLE_Y: f32 = 26.0;
+const WEEKDAY_Y: f32 = 58.0;
+const FIRST_DAY_Y: f32 = 92.0;
+/// Del centro de la última semana al borde de abajo.
+const BOTTOM: f32 = 30.0;
+const HEADER: f32 = 48.0;
+/// Alto con las ruedas de mes y año, que no cambia al girarlas.
+const WHEELS_CALENDAR_HEIGHT: f32 = FIRST_DAY_Y + CELL_HEIGHT * 4.0 + BOTTOM;
+/// Anchos de las ruedas de mes y año.
+pub const MONTH_WIDTHS: [f32; 2] = [150.0, 90.0];
+
+const TITLE_SIZE: f32 = 17.0;
+const DAY_SIZE: f32 = 20.0;
+const SELECTED_SIZE: f32 = 24.0;
+const WEEKDAY_SIZE: f32 = 11.5;
+const DAY_CIRCLE: f32 = 44.0;
+/// Fondo del día elegido: el azul, muy suave.
+const CIRCLE_STRENGTH: f32 = 0.14;
+/// Gris de los días de la semana.
+const WEEKDAY_COLOR: Color = Color::rgba(60, 60, 67, 94);
+/// Los números van en negro, más marcados que el texto de las filas.
+const DAY_COLOR: Color = Color::rgba(0, 0, 0, 240);
+/// Centros de las flechas de mes, desde la derecha, y su zona pulsable.
+const ARROWS_FROM_RIGHT: [f32; 2] = [66.0, 20.0];
+const ARROW_TOUCH: f32 = 40.0;
+const SUNDAY_FIRST: [&str; 7] = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+const MONDAY_FIRST: [&str; 7] = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
+
+/// Lo que necesita el calendario.
+#[derive(Debug, Clone, Copy)]
+pub struct CalendarProps<'a> {
+    /// Año y mes a la vista.
+    pub shown: (u16, u16),
+    pub selected: Date,
+    pub today: Date,
+    pub monday_first: bool,
+    /// Ruedas de mes y de año, si están en lugar de los días, y los textos de
+    /// la de año.
+    pub wheels: Option<(&'a Wheel, &'a Wheel, &'a [String])>,
+    /// Cuánto se ve, de 0 a 1, para aparecer con la tarjeta.
+    pub opacity: f32,
+}
+
+/// Qué hay en un punto del calendario.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CalendarHit {
+    /// Mes y año: abre o cierra sus ruedas.
+    Title,
+    Previous,
+    Next,
+    Day(u16),
+}
+
+/// Columna del día 1, número de días y título del mes.
+fn month_layout(shown: (u16, u16), monday_first: bool) -> (u16, u16, String) {
+    let month = calendar_month((shown.0, shown.1, 1), 0, monday_first);
+    let first = if monday_first {
+        (month.first_column + 6) % 7
+    } else {
+        month.first_column
+    };
+    (first, month.days, month.title)
+}
+
+fn day_center(x: f32, y: f32, first: u16, day: u16) -> (f32, f32) {
+    let cell = first + day - 1;
+    (
+        x + SIDE + (f32::from(cell % 7) + 0.5) * CELL_WIDTH,
+        y + FIRST_DAY_Y + f32::from(cell / 7) * CELL_HEIGHT,
+    )
+}
+
+fn arrows(x: f32, y: f32) -> [Rect; 2] {
+    ARROWS_FROM_RIGHT.map(|from_right| Rect {
+        x: x + DATE_PICKER_WIDTH - from_right - ARROW_TOUCH / 2.0,
+        y: y + TITLE_Y - ARROW_TOUCH / 2.0,
+        width: ARROW_TOUCH,
+        height: ARROW_TOUCH,
+    })
+}
+
+/// Ancho aproximado del título, para colocar su flecha justo detrás.
+fn title_width(title: &str) -> f32 {
+    title
+        .chars()
+        .map(|letter| match letter {
+            'i' | 'l' | 'j' => 4.3,
+            ' ' => 4.6,
+            'r' | 't' | 'f' => 6.2,
+            'm' => 14.4,
+            'M' => 15.0,
+            '0'..='9' => 9.2,
+            letter if letter.is_uppercase() => 11.2,
+            _ => 9.4,
+        })
+        .sum()
+}
+
+fn contains(area: Rect, x: f32, y: f32) -> bool {
+    x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+}
+
+/// Alto del calendario: el de las semanas que tiene el mes a la vista.
+pub fn calendar_height(props: &CalendarProps<'_>) -> f32 {
+    if props.wheels.is_some() {
+        return WHEELS_CALENDAR_HEIGHT;
+    }
+    let (first, days, _) = month_layout(props.shown, props.monday_first);
+    let weeks = (first + days).div_ceil(7);
+    FIRST_DAY_Y + CELL_HEIGHT * f32::from(weeks.saturating_sub(1)) + BOTTOM
+}
+
+/// Centro de las ruedas de mes y año, para el calendario en (`x`, `y`).
+pub fn calendar_wheels_center(x: f32, y: f32) -> (f32, f32) {
+    (
+        x + DATE_PICKER_WIDTH / 2.0,
+        y + HEADER + (WHEELS_CALENDAR_HEIGHT - HEADER) / 2.0,
+    )
+}
+
+/// Qué hay en el punto (`px`, `py`) del calendario en (`x`, `y`).
+pub fn calendar_hit(
+    x: f32,
+    y: f32,
+    props: &CalendarProps<'_>,
+    px: f32,
+    py: f32,
+) -> Option<CalendarHit> {
+    let title = Rect {
+        x: x + SIDE,
+        y,
+        width: 190.0,
+        height: HEADER,
+    };
+    if contains(title, px, py) {
+        return Some(CalendarHit::Title);
+    }
+    if props.wheels.is_some() {
+        return None;
+    }
+    let [previous, next] = arrows(x, y);
+    if contains(previous, px, py) {
+        return Some(CalendarHit::Previous);
+    }
+    if contains(next, px, py) {
+        return Some(CalendarHit::Next);
+    }
+    let (first, days, _) = month_layout(props.shown, props.monday_first);
+    (1..=days)
+        .find(|day| {
+            let (cx, cy) = day_center(x, y, first, *day);
+            (px - cx).abs() < CELL_WIDTH / 2.0 && (py - cy).abs() < CELL_HEIGHT / 2.0
+        })
+        .map(CalendarHit::Day)
+}
+
+/// Punta de flecha girada: 0 grados mira a la derecha, 90 hacia abajo.
+fn arrow_icon(center: (f32, f32), side: f32, color: Color, degrees: f32) -> Icon {
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    let turn = |x: f32, y: f32| (50.0 + x * cos - y * sin, 50.0 + x * sin + y * cos);
+    let line = |from, to| Shape::Line {
+        from,
+        to,
+        width: 8.2,
+        color,
+    };
+    let tip = turn(16.0, 0.0);
+    let drawing = Drawing {
+        shapes: vec![line(turn(-14.0, -30.0), tip), line(tip, turn(-14.0, 30.0))],
+    };
+    Icon {
+        x: center.0 - side / 2.0,
+        y: center.1 - side / 2.0,
+        side,
+        image: Some(IconImage::Drawing(Arc::new(drawing))),
+        placeholder: color,
+        placeholder_radius: 0.0,
+    }
+}
+
+fn text(center: (f32, f32), content: String, size: f32, is_bold: bool, color: Color) -> Text {
+    Text {
+        x: center.0,
+        center_y: center.1,
+        content,
+        size,
+        is_bold,
+        color,
+        align: TextAlign::Center,
+    }
+}
+
+/// El calendario con su esquina en (`x`, `y`), sin fondo.
+pub fn calendar(theme: &Theme, x: f32, y: f32, props: &CalendarProps<'_>) -> Parts {
+    let alpha = props.opacity;
+    let blue = faded(theme.settings.slider_fill, alpha);
+    let ink = faded(DAY_COLOR, alpha);
+    let muted = faded(WEEKDAY_COLOR, alpha);
+    let mut parts = Parts::default();
+    let (first, days, title) = month_layout(props.shown, props.monday_first);
+    let middle = y + TITLE_Y;
+    let open = props.wheels.is_some();
+    let after = x + SIDE + title_width(&title) + 13.0;
+    parts.texts.push(Text {
+        align: TextAlign::Left,
+        ..text(
+            (x + SIDE, middle),
+            title,
+            TITLE_SIZE,
+            true,
+            if open { blue } else { ink },
+        )
+    });
+    let turn = if open { 90.0 } else { 0.0 };
+    parts
+        .icons
+        .push(arrow_icon((after, middle), 21.0, blue, turn));
+
+    if let Some((month, year, years)) = props.wheels {
+        let (cx, cy) = calendar_wheels_center(x, y);
+        let names = month_names();
+        let [month_width, year_width] = MONTH_WIDTHS;
+        let columns = [
+            WheelColumn {
+                items: &names,
+                wheel: month,
+                width: month_width,
+            },
+            WheelColumn {
+                items: years,
+                wheel: year,
+                width: year_width,
+            },
+        ];
+        let wheels = wheel_columns(theme, cx, cy, &columns);
+        parts.wheel = Some(wheels);
+        return parts;
+    }
+
+    for (area, degrees) in arrows(x, y).into_iter().zip([180.0, 0.0]) {
+        let center = (area.x + area.width / 2.0, area.y + area.height / 2.0);
+        parts.icons.push(arrow_icon(center, 28.0, blue, degrees));
+    }
+    let weekdays = if props.monday_first {
+        MONDAY_FIRST
+    } else {
+        SUNDAY_FIRST
+    };
+    for (column, name) in weekdays.into_iter().enumerate() {
+        let center = (x + SIDE + (column as f32 + 0.5) * CELL_WIDTH, y + WEEKDAY_Y);
+        parts
+            .texts
+            .push(text(center, name.to_owned(), WEEKDAY_SIZE, true, muted));
+    }
+    for day in 1..=days {
+        let center = day_center(x, y, first, day);
+        let date = (props.shown.0, props.shown.1, day);
+        let (is_selected, is_today) = (date == props.selected, date == props.today);
+        if is_selected {
+            // Hoy elegido va relleno; otro día, en un círculo azul claro.
+            let tint = if is_today {
+                blue
+            } else {
+                faded(theme.settings.slider_fill, alpha * CIRCLE_STRENGTH)
+            };
+            parts.panels.push(Panel {
+                bounds: Rect {
+                    x: center.0 - DAY_CIRCLE / 2.0,
+                    y: center.1 - DAY_CIRCLE / 2.0,
+                    width: DAY_CIRCLE,
+                    height: DAY_CIRCLE,
+                },
+                corner_radius: DAY_CIRCLE / 2.0,
+                border_width: 0.0,
+                tint,
+                border: tint,
+            });
+        }
+        let color = match (is_selected, is_today) {
+            (true, true) => faded(theme.settings.row_text_selected, alpha),
+            (true, false) | (false, true) => blue,
+            _ => ink,
+        };
+        let size = if is_selected { SELECTED_SIZE } else { DAY_SIZE };
+        parts
+            .texts
+            .push(text(center, day.to_string(), size, is_selected, color));
+    }
+    parts
+}

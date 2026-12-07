@@ -27,6 +27,41 @@ pub fn paint_text(ctx: &CanvasRenderingContext2d, text: &Text) -> Result<(), JsV
     ctx.fill_text(&text.content, f64::from(text.x), f64::from(text.center_y))
 }
 
+/// Como `paint_text`, pero lo que queda centrado en `center_y` es la altura de
+/// las mayúsculas y las cifras, como hace Apple, no la caja de la letra.
+pub fn paint_text_optical(ctx: &CanvasRenderingContext2d, text: &Text) -> Result<(), JsValue> {
+    let mut moved = text.clone();
+    moved.center_y += optical_shift(ctx, text.size, text.is_bold)?;
+    paint_text(ctx, &moved)
+}
+
+/// Cuánto hay que bajar un texto para centrar sus cifras.
+fn optical_shift(ctx: &CanvasRenderingContext2d, size: f32, is_bold: bool) -> Result<f32, JsValue> {
+    set_font(ctx, size, is_bold);
+    let digit = ctx.measure_text("0")?;
+    let above = digit.actual_bounding_box_ascent();
+    let below = digit.actual_bounding_box_descent();
+    Ok(((above - below) / 2.0) as f32)
+}
+
+/// Como `paint_text`, con las letras reducidas en alto a `squash` (de 0 a 1)
+/// sin moverse de su centro.
+pub fn paint_text_squashed(
+    ctx: &CanvasRenderingContext2d,
+    text: &Text,
+    squash: f32,
+) -> Result<(), JsValue> {
+    let middle = f64::from(text.center_y);
+    ctx.save();
+    let painted = ctx
+        .translate(0.0, middle)
+        .and_then(|()| ctx.scale(1.0, f64::from(squash)))
+        .and_then(|()| ctx.translate(0.0, -middle))
+        .and_then(|()| paint_text_optical(ctx, text));
+    ctx.restore();
+    painted
+}
+
 /// Ancho que ocupará un texto, para colocar algo justo detrás.
 pub fn text_width(
     ctx: &CanvasRenderingContext2d,

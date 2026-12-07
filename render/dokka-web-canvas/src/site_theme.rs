@@ -12,7 +12,7 @@ fn host() -> Option<Window> {
 
 /// `true` si el sitio está en modo oscuro (clase `dark` en `<html>` de la página
 /// que contiene el iframe); abierta sola, sigue la preferencia del sistema.
-pub(crate) fn site_is_dark() -> bool {
+pub fn site_is_dark() -> bool {
     let (Some(host), Some(own)) = (host(), web_sys::window()) else {
         return false;
     };

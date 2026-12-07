@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use crate::app_mark::app_mark;
 use crate::footer::{FooterProps, window_footer};
 use crate::notes::release_notes;
-use dokka_app_mark::app_mark;
 use dokka_progress_bar::progress_bar;
 use dokka_scene::{Icon, IconImage, Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
 use dokka_tag::{tag, tag_size};

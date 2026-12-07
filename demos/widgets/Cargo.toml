@@ -1,0 +1,21 @@
+[package]
+name = "dokka-demo-widgets"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-liquid.workspace = true
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-web-canvas.workspace = true
+dokka-widgets = { path = "../../components/widgets" }
+js-sys.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

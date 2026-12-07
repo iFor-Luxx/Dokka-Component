@@ -1,0 +1,26 @@
+//! Selector de fecha y hora con las tres formas de Apple y Liquid Glass:
+//!
+//! - **Compacto**: una fila con la fecha en una cápsula; al tocarla se
+//!   despliega ([`Unfold`]) en un calendario flotante.
+//! - **En línea**: un interruptor abre el calendario dentro de la propia fila.
+//! - **Ruedas**: la hora se gira en columnas ([`Wheel`]).
+//!
+//! Tocar el título del calendario cambia los días por ruedas de mes y año.
+
+mod calendar;
+mod dates;
+mod parts;
+mod row;
+
+pub use calendar::{
+    CalendarHit, CalendarProps, DATE_PICKER_WIDTH, MONTH_WIDTHS, calendar, calendar_height,
+    calendar_hit, calendar_wheels_center,
+};
+pub use dates::{Date, date_add, date_label, month_names, month_shift, time_label};
+pub use dokka_liquid::{Glide, Unfold};
+pub use dokka_switch::{Lens, switch_liquid, switch_touch};
+pub use dokka_wheel_picker::{
+    WHEEL_HEIGHT, Wheel, WheelColumn, WheelParts, wheel_column_at, wheel_columns, wheel_offset,
+};
+pub use parts::Parts;
+pub use row::{ROW_HEIGHT, date_picker_card, date_picker_pill, date_picker_row};

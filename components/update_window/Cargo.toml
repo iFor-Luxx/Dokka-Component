@@ -9,7 +9,6 @@ dokka-icons.workspace = true
 dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-app-mark = { path = "../app_mark" }
 dokka-button = { path = "../button" }
 dokka-progress-bar = { path = "../progress_bar" }
 dokka-tag = { path = "../tag" }

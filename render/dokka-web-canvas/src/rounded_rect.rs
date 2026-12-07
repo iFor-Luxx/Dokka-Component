@@ -39,3 +39,15 @@ pub(crate) fn add_rounded_rect(
     ctx.close_path();
     Ok(())
 }
+
+/// Recorta lo que se pinte después a un rectángulo redondeado. Va entre
+/// `save` y `restore`.
+pub fn clip_rounded(
+    ctx: &CanvasRenderingContext2d,
+    rect: Rect,
+    radius: f32,
+) -> Result<(), JsValue> {
+    trace_rounded_rect(ctx, rect, radius)?;
+    ctx.clip();
+    Ok(())
+}

@@ -19,26 +19,9 @@ name = "dokka"
 version = "0.0.2"
 
 [[package]]
-name = "dokka-action-button"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-app-grid"
 version = "0.0.2"
 dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-app-mark"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -129,24 +112,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-date-picker"
+version = "0.0.2"
+dependencies = [
+ "dokka-calendar-panel",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-switch",
+ "dokka-theme",
+ "dokka-wheel-picker",
+]
+
+[[package]]
 name = "dokka-date-stepper"
 version = "0.0.2"
 dependencies = [
  "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
-]
-
-[[package]]
-name = "dokka-demo-action-button"
-version = "0.0.2"
-dependencies = [
- "dokka-action-button",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
 ]
 
 [[package]]
@@ -159,19 +142,6 @@ dependencies = [
  "dokka-page-dots",
  "dokka-scene",
  "dokka-search-field",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-app-mark"
-version = "0.0.2"
-dependencies = [
- "dokka-app-mark",
- "dokka-icons",
- "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -290,6 +260,19 @@ dependencies = [
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-date-picker"
+version = "0.0.2"
+dependencies = [
+ "dokka-date-picker",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "js-sys",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -750,6 +733,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-wheel-picker"
+version = "0.0.2"
+dependencies = [
+ "dokka-date-picker",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-wheel-picker",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-widgets"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-model",
+ "dokka-scene",
+ "dokka-web-canvas",
+ "dokka-widgets",
+ "js-sys",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-window-controls"
 version = "0.0.2"
 dependencies = [
@@ -1007,7 +1017,7 @@ dependencies = [
 name = "dokka-settings-window"
 version = "0.0.2"
 dependencies = [
- "dokka-action-button",
+ "dokka-button",
  "dokka-computer-art",
  "dokka-date-stepper",
  "dokka-dropdown-list",
@@ -1118,7 +1128,6 @@ dependencies = [
 name = "dokka-update-window"
 version = "0.0.2"
 dependencies = [
- "dokka-app-mark",
  "dokka-button",
  "dokka-icons",
  "dokka-model",
@@ -1159,6 +1168,23 @@ dependencies = [
  "js-sys",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "dokka-wheel-picker"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-widgets"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-model",
+ "dokka-scene",
 ]
 
 [[package]]

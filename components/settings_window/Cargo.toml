@@ -16,7 +16,7 @@ dokka-dropdown-list = { path = "../dropdown_list" }
 dokka-inline-editor = { path = "../inline_editor" }
 dokka-date-stepper = { path = "../date_stepper" }
 dokka-reorder-list = { path = "../reorder_list" }
-dokka-action-button = { path = "../action_button" }
+dokka-button = { path = "../button" }
 dokka-computer-art = { path = "../computer_art" }
 dokka-storage-bar = { path = "../storage_bar" }
 dokka-settings-group = { path = "../settings_group" }

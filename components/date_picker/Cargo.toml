@@ -1,0 +1,16 @@
+[package]
+name = "dokka-date-picker"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-liquid.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-calendar-panel = { path = "../calendar_panel" }
+dokka-switch = { path = "../switch" }
+dokka-wheel-picker = { path = "../wheel_picker" }
+
+[lints]
+workspace = true
