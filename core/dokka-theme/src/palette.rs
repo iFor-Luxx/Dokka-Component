@@ -226,11 +226,11 @@ pub(crate) const UPDATE_CARD_BORDER: Color = Color::rgba(0, 0, 0, 28);
 /// Texto secundario de la ventana (subtítulos y avisos).
 pub(crate) const UPDATE_SECONDARY: Color = Color::rgba(85, 88, 95, 255);
 /// Botón secundario gris ("Más tarde", "Cancelar", "Cerrar").
-pub(crate) const UPDATE_MUTED: Color = Color::rgba(0, 0, 0, 20);
+pub(crate) const UPDATE_MUTED: Color = Color::rgba(209, 209, 214, 255);
 /// Botón secundario al pasar el cursor.
-pub(crate) const UPDATE_MUTED_HOVER: Color = Color::rgba(0, 0, 0, 34);
+pub(crate) const UPDATE_MUTED_HOVER: Color = Color::rgba(199, 199, 204, 255);
 /// Botón secundario al pulsar.
-pub(crate) const UPDATE_MUTED_PRESSED: Color = Color::rgba(0, 0, 0, 50);
+pub(crate) const UPDATE_MUTED_PRESSED: Color = Color::rgba(184, 184, 190, 255);
 /// Pista de la barra de descarga.
 pub(crate) const UPDATE_TRACK: Color = Color::rgba(0, 0, 0, 26);
 /// Azulejo azul de la app: punto medio del degradado de la maqueta.

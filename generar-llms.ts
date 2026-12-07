@@ -16,7 +16,7 @@ const resumen = [...read("src/sections/Resumen.astro").matchAll(/<p class="leadi
 if (resumen.length !== 2) throw new Error("párrafos de la portada: " + resumen.length)
 
 const guion = (slug: string) => `dokka-${slug.replaceAll("_", "-")}`
-const NUCLEO = ["dokka-scene", "dokka-theme", "dokka-model", "dokka-icons"]
+const NUCLEO = ["dokka-scene", "dokka-theme", "dokka-model", "dokka-icons", "dokka-liquid"]
 const carpeta = (crate: string) =>
   NUCLEO.includes(crate) ? `core/${crate}` : `components/${crate.replace("dokka-", "").replaceAll("-", "_")}`
 
@@ -177,6 +177,7 @@ ${reglas}
 - [Instalación](/#instalacion)
 - [Catálogo](/#catalogo)
 - [Cómo funcionan](/#como-funcionan)
+- [Motor líquido](/#motor-liquido)
 - [Adaptación](/#accesibilidad)
 - [Repositorio](${repo})
 
@@ -302,6 +303,16 @@ ${lineas(d.piezas.map((p: any) => `- **${p.nombre}**. Conoce: ${p.conoce} No sab
 ### El núcleo
 
 ${lista(d.nucleo)}
+
+## Motor líquido
+
+Movimiento elástico y aspecto de cristal para cualquier pieza flotante (botones redondos, controles). No es para botones de texto ni de avisos. La app guarda un \`Liquid\` por pieza.
+
+${bloque("bash", `cargo add --git ${repo} dokka-liquid`)}
+
+${bloque("rust", read("core/dokka-liquid/examples/uso.rs").trim())}
+
+${bloque("rust", unir(piezasDe("dokka-liquid")))}
 
 ## Adaptación
 

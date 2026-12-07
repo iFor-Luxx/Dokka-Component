@@ -267,7 +267,7 @@ fn controls(theme: &Theme, window: Rect, props: &SetupWizardProps<'_>, scene: &m
                 } else {
                     ButtonStyle::Accent
                 },
-                size: ButtonSize::Large,
+                size: ButtonSize::Alert,
                 hovered,
                 pressed,
             },

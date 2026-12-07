@@ -1,14 +1,16 @@
-//! Demo del botón: responde al pasar y al pulsar; el sitio elige entre el de
-//! píldora y el redondo.
+//! Demo del botón: responde al pasar y al pulsar; el sitio elige entre el
+//! normal, el redondo y el de aviso. El redondo es de cristal y se puede
+//! arrastrar un poco; su movimiento es el del propio componente.
 
 use dokka_button::{
-    ButtonProps, ButtonSize, ButtonStyle, RoundButtonProps, RoundGlyph, button, button_height,
-    button_hit, round_button, round_button_hit, round_button_side,
+    ButtonProps, ButtonSize, ButtonStyle, Liquid, RoundButtonProps, RoundGlyph, button,
+    button_height, button_hit, round_button, round_button_hit, round_button_side,
 };
-use dokka_scene::{Rect, Size};
+use dokka_scene::{Color, Rect, Shadow, Size};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Demo, Input, Response, centered, paint_backdrop, paint_icon, paint_panel, paint_text, run,
+    Demo, Input, Response, backdrop_color, centered, paint_backdrop, paint_drop, paint_icon,
+    paint_panel, paint_shadow, paint_text, run,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -21,33 +23,74 @@ const TYPES: [(ButtonStyle, &str); 3] = [
     (ButtonStyle::Muted, "Cancelar"),
     (ButtonStyle::Accent, "Continuar"),
 ];
-const ROUND_GAP: f32 = 24.0;
+const ALERT_WIDTH: f32 = 280.0;
+const ALERT_GAP: f32 = 8.0;
+/// Los dos de un aviso: la acción principal arriba.
+const ALERT: [(ButtonStyle, &str); 2] = [
+    (ButtonStyle::Accent, "Aceptar"),
+    (ButtonStyle::Muted, "Cancelar"),
+];
+const ROUND_GAP: f32 = 56.0;
+const DROP_SHADOW: Shadow = Shadow {
+    color: Color::rgba(0, 0, 0, 55),
+    blur: 18.0,
+    offset: (0.0, 5.0),
+};
 const GLYPHS: [RoundGlyph; 2] = [RoundGlyph::Back, RoundGlyph::Close];
+
+/// Qué versión del botón se muestra.
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Normal,
+    Round,
+    Alert,
+}
 
 struct ButtonDemo {
     theme: Theme,
-    /// Se muestra el botón redondo.
-    round: bool,
+    view: View,
     hovered: Option<usize>,
     pressed: Option<usize>,
+    motions: [Liquid; 2],
+    /// Momento del fotograma anterior, mientras haya movimiento.
+    last_frame: Option<f64>,
 }
 
 impl ButtonDemo {
-    /// Los tres tipos, uno encima del otro.
-    fn bounds(size: (f32, f32)) -> [Rect; 3] {
-        let height = button_height(ButtonSize::Regular);
+    /// Los botones de píldora o normales de la vista, uno encima del otro.
+    fn buttons(&self, size: (f32, f32)) -> Vec<(Rect, ButtonProps<'static>)> {
+        let (types, kind, width, gap): (&[_], _, _, _) = match self.view {
+            View::Alert => (&ALERT, ButtonSize::Alert, ALERT_WIDTH, ALERT_GAP),
+            _ => (&TYPES, ButtonSize::Regular, WIDTH, GAP),
+        };
+        let height = button_height(kind);
+        let count = types.len() as f32;
         let all = centered(
             Size {
-                width: WIDTH,
-                height: height * 3.0 + GAP * 2.0,
+                width,
+                height: height * count + gap * (count - 1.0),
             },
             size,
         );
-        [0.0, 1.0, 2.0].map(|row| Rect {
-            y: all.y + row * (height + GAP),
-            height,
-            ..all
-        })
+        types
+            .iter()
+            .enumerate()
+            .map(|(index, &(style, label))| {
+                let bounds = Rect {
+                    y: all.y + index as f32 * (height + gap),
+                    height,
+                    ..all
+                };
+                let props = ButtonProps {
+                    label,
+                    style,
+                    size: kind,
+                    hovered: self.hovered == Some(index),
+                    pressed: self.pressed == Some(index),
+                };
+                (bounds, props)
+            })
+            .collect()
     }
 
     /// Volver y cerrar, uno al lado del otro.
@@ -71,14 +114,53 @@ impl ButtonDemo {
     }
 
     fn under(&self, size: (f32, f32), x: f32, y: f32) -> Option<usize> {
-        if self.round {
+        if self.view == View::Round {
             Self::round_bounds(size)
                 .iter()
                 .position(|bounds| round_button_hit(*bounds, x, y))
         } else {
-            Self::bounds(size)
+            self.buttons(size)
                 .iter()
-                .position(|bounds| button_hit(*bounds, x, y))
+                .position(|(bounds, _)| button_hit(*bounds, x, y))
+        }
+    }
+}
+
+impl ButtonDemo {
+    /// El ratón sobre los redondos: pasar, mantener, arrastrar y soltar.
+    fn round_input(&mut self, input: Input, size: (f32, f32)) -> Response {
+        let before = self.motions;
+        let rests = Self::round_bounds(size);
+        match input {
+            Input::Move { x, y } => {
+                self.hovered = self.under(size, x, y);
+                for (index, motion) in self.motions.iter_mut().enumerate() {
+                    motion.hover(self.hovered == Some(index));
+                    motion.drag(x, y);
+                }
+            }
+            Input::Down { x, y } => {
+                if let Some(index) = self.under(size, x, y) {
+                    self.motions[index].press(x, y);
+                }
+            }
+            Input::Up { x, y } => {
+                for (motion, rest) in self.motions.iter_mut().zip(rests) {
+                    motion.release(rest, x, y);
+                }
+            }
+            Input::Leave => {
+                self.hovered = None;
+                for (motion, rest) in self.motions.iter_mut().zip(rests) {
+                    motion.release(rest, f32::MIN, f32::MIN);
+                    motion.hover(false);
+                }
+            }
+            _ => {}
+        }
+        Response {
+            redraw: before != self.motions,
+            pointer: self.hovered.is_some() || self.motions.iter().any(Liquid::is_held),
         }
     }
 }
@@ -90,28 +172,31 @@ impl Demo for ButtonDemo {
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         paint_backdrop(ctx, size.0, size.1);
-        if self.round {
-            for (index, bounds) in Self::round_bounds(size).into_iter().enumerate() {
+        if self.view == View::Round {
+            let rests = Self::round_bounds(size);
+            for (index, (rest, motion)) in rests.into_iter().zip(&self.motions).enumerate() {
                 let props = RoundButtonProps {
                     glyph: GLYPHS[index],
-                    hovered: self.hovered == Some(index),
-                    pressed: self.pressed == Some(index),
+                    ..RoundButtonProps::default()
                 };
-                let (panel, icon) = round_button(&self.theme, bounds, &props);
-                paint_panel(ctx, &panel)?;
+                // Sobre el fondo oscuro el dibujo va en blanco, salvo cuando el
+                // cristal está encendido y claro.
+                let mut theme = self.theme.clone();
+                if backdrop_color().red < 128 && motion.glow() < 0.6 {
+                    theme.installer.text = Color::rgba(255, 255, 255, 255);
+                }
+                let (mut panel, mut icon) = round_button(&theme, rest, &props);
+                motion.apply(rest, &mut panel);
+                motion.apply_icon(rest, &mut icon);
+                motion.glass(&mut panel);
+                // Sin sombra, el cristal claro se pierde sobre el fondo del sitio.
+                paint_shadow(ctx, &panel, &DROP_SHADOW)?;
+                paint_drop(ctx, &panel)?;
                 paint_icon(ctx, &icon)?;
             }
             return Ok(());
         }
-        let rows = Self::bounds(size).into_iter().zip(TYPES);
-        for (index, (bounds, (style, label))) in rows.enumerate() {
-            let props = ButtonProps {
-                label,
-                style,
-                size: ButtonSize::Regular,
-                hovered: self.hovered == Some(index),
-                pressed: self.pressed == Some(index),
-            };
+        for (bounds, props) in self.buttons(size) {
             let (panel, text) = button(&self.theme, bounds, &props);
             paint_panel(ctx, &panel)?;
             paint_text(ctx, &text)?;
@@ -120,6 +205,9 @@ impl Demo for ButtonDemo {
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
+        if self.view == View::Round {
+            return self.round_input(input, size);
+        }
         let before = (self.hovered, self.pressed);
         match input {
             Input::Move { x, y } => self.hovered = self.under(size, x, y),
@@ -134,13 +222,28 @@ impl Demo for ButtonDemo {
         }
     }
 
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32)
+            .min(0.05);
+        let mut moving = false;
+        for motion in &mut self.motions {
+            moving |= motion.tick(seconds);
+        }
+        self.last_frame = moving.then_some(now_ms);
+        moving
+    }
+
     fn set_variant(&mut self, id: &str) -> bool {
-        self.round = match id {
-            "button" => false,
-            "round" => true,
+        self.view = match id {
+            "button" => View::Normal,
+            "round" => View::Round,
+            "alerta" => View::Alert,
             _ => return false,
         };
         (self.hovered, self.pressed) = (None, None);
+        self.motions = [Liquid::default(); 2];
         true
     }
 }
@@ -149,8 +252,10 @@ impl Demo for ButtonDemo {
 pub fn start() -> Result<(), JsValue> {
     run(ButtonDemo {
         theme: dokka_theme::light(),
-        round: false,
+        view: View::Normal,
         hovered: None,
         pressed: None,
+        motions: [Liquid::default(); 2],
+        last_frame: None,
     })
 }

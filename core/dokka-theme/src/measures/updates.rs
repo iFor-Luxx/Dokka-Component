@@ -88,6 +88,9 @@ pub const BUTTON_HEIGHT: f32 = 30.0;
 pub const BUTTON_RADIUS: f32 = 7.0;
 pub const BUTTON_TEXT_SIZE: f32 = 13.0;
 pub const BUTTON_GAP: f32 = 8.0;
+/// Botón de un aviso o advertencia: ocupa el ancho del aviso y es una píldora.
+pub const ALERT_BUTTON_HEIGHT: f32 = 40.0;
+pub const ALERT_BUTTON_TEXT_SIZE: f32 = 15.0;
 /// Ancho fijo del botón principal ("Actualizar ahora", "Reintentar").
 pub const PRIMARY_WIDTH: f32 = 152.0;
 /// Ancho fijo del botón secundario ("Más tarde", "Cerrar", "Cancelar").

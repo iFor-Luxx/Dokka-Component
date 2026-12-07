@@ -3,7 +3,7 @@ use wasm_bindgen::JsValue;
 use web_sys::CanvasRenderingContext2d;
 
 use crate::css_color::css_color;
-use crate::paint_glass::blur_backdrop;
+use crate::paint_glass::{blur_backdrop, blur_drop};
 use crate::rounded_rect::trace_rounded_rect;
 
 fn scaled_alpha(alpha: u8, num: u16, den: u16) -> u8 {
@@ -19,6 +19,18 @@ fn with_alpha(color: Color, alpha: u8) -> Color {
 /// Los degradados salen de `tile_brushes.rs` de la app de Windows.
 pub fn paint_tile(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
     blur_backdrop(ctx, panel)?;
+    paint_surface(ctx, panel)
+}
+
+/// Gota de cristal: como la teja, pero deja ver lo de detrás. Equivale a
+/// `drop_layer.rs` de Windows.
+pub fn paint_drop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
+    blur_drop(ctx, panel)?;
+    paint_surface(ctx, panel)
+}
+
+/// Tinte, brillo alto y filo de luz.
+fn paint_surface(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
     let b = panel.bounds;
     let (x, y, w, h) = (
         f64::from(b.x),

@@ -189,7 +189,121 @@ Las dependencias van en un solo sentido, hacia el núcleo:
 - **dokka-scene**: Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena.
 - **dokka-theme**: Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí.
 - **dokka-model**: Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción.
+- **dokka-liquid**: El motor líquido: movimiento elástico y aspecto de cristal para cualquier pieza.
 - **dokka-icons**: Los iconos, dibujados con formas. Los de interfaz salen de Lucide.
+
+## Motor líquido
+
+Movimiento elástico y aspecto de cristal para cualquier pieza flotante (botones redondos, controles). No es para botones de texto ni de avisos. La app guarda un `Liquid` por pieza.
+
+```bash
+cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-liquid
+```
+
+```rust
+//! El motor líquido en una pieza cualquiera: tu app guarda un `Liquid` por pieza,
+//! le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
+
+use dokka_liquid::Liquid;
+use dokka_scene::{Color, Panel, Rect};
+
+struct Piece {
+    /// Zona de la pieza en reposo.
+    rest: Rect,
+    liquid: Liquid,
+}
+
+impl Piece {
+    fn pointer_down(&mut self, x: f32, y: f32) {
+        self.liquid.press(x, y);
+    }
+
+    fn pointer_move(&mut self, x: f32, y: f32, over: bool) {
+        self.liquid.hover(over);
+        self.liquid.drag(x, y);
+    }
+
+    /// `true` si fue un clic.
+    fn pointer_up(&mut self, x: f32, y: f32) -> bool {
+        self.liquid.release(self.rest, x, y)
+    }
+
+    /// Devuelve el panel de este fotograma y si hace falta otro.
+    fn frame(&mut self, seconds: f32, mut panel: Panel) -> (Panel, bool) {
+        let moving = self.liquid.tick(seconds);
+        self.liquid.apply(self.rest, &mut panel);
+        self.liquid.glass(&mut panel);
+        (panel, moving)
+    }
+}
+
+fn main() {
+    let rest = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 160.0,
+        height: 48.0,
+    };
+    // El panel de tu componente, tal como lo devuelve.
+    let panel = Panel {
+        bounds: rest,
+        corner_radius: 24.0,
+        border_width: 1.0,
+        tint: Color::rgba(255, 255, 255, 40),
+        border: Color::rgba(255, 255, 255, 220),
+    };
+    let mut piece = Piece {
+        rest,
+        liquid: Liquid::default(),
+    };
+
+    piece.pointer_down(100.0, 44.0);
+    piece.pointer_move(130.0, 44.0, true);
+    let (held, _) = piece.frame(0.1, panel);
+    println!("pulsada: {:?}", held.bounds);
+    println!("clic: {}", piece.pointer_up(130.0, 44.0));
+}
+```
+
+```rust
+/// Estado líquido de una pieza. La app guarda uno por cada pieza.
+///
+/// Todos los métodos reciben `rest`, la zona de la pieza en reposo.
+pub struct Liquid {
+    /// Sin rebote, crecimiento ni arrastre, para quien pide menos movimiento.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
+impl Liquid {
+    /// El cursor entra o sale de la pieza.
+    pub fn hover(&mut self, hovered: bool)
+    /// Se pulsa en el punto.
+    pub fn press(&mut self, x: f32, y: f32)
+    /// El cursor se mueve; solo tira de la pieza si está pulsada.
+    pub fn drag(&mut self, x: f32, y: f32)
+    /// Se suelta en el punto. `true` si cuenta como clic: se soltó sobre la
+    /// pieza, allí donde está dibujada.
+    pub fn release(&mut self, rest: Rect, x: f32, y: f32) -> bool
+    /// `true` mientras se mantiene pulsada.
+    pub fn is_held(&self) -> bool
+    /// Cuánta luz tiene, de 0 (reposo) a 1 (pulsada).
+    pub fn glow(&self) -> f32
+    /// Avanza el tiempo. `true` mientras haga falta otro fotograma.
+    pub fn tick(&mut self, seconds: f32) -> bool
+    /// Zona que ocupa ahora la pieza.
+    pub fn bounds(&self, rest: Rect) -> Rect
+    /// Mueve y deforma el panel de la pieza.
+    pub fn apply(&self, rest: Rect, panel: &mut Panel)
+    /// Lleva un icono de dentro de la pieza, que crece con ella.
+    pub fn apply_icon(&self, rest: Rect, icon: &mut Icon)
+    /// Lleva un texto de dentro de la pieza; su tamaño de letra no cambia.
+    pub fn apply_text(&self, rest: Rect, text: &mut Text)
+    /// Da al panel aspecto de cristal: tinte blanco que se aclara con la luz y
+    /// filo en el borde. El desenfoque de lo de detrás lo pone quien dibuja.
+    pub fn glass(&self, panel: &mut Panel)
+}
+```
 
 ## Adaptación
 
@@ -1670,13 +1784,16 @@ Las piezas pequeñas con las que se construye lo demás.
 
 ### Button
 
-Botón compacto (principal, secundario o destructivo) y botón redondo para cerrar o volver.
+Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver.
 
-Botón de esquinas suaves (principal, secundario o destructivo) y botón
-redondo translúcido para cerrar o volver (`round_button`).
+Botón de esquinas suaves (principal, secundario o destructivo), su versión
+en píldora para avisos (`ButtonSize::Alert`) y botón redondo translúcido
+para cerrar o volver (`round_button`).
 
 Recibe su zona y si el cursor está encima o pulsando; devuelve la píldora y su
 etiqueta, o el círculo y su dibujo. No guarda estado ni sabe qué hace al pulsarlo.
+El botón redondo puede ser de cristal y elástico con [`Liquid`], un valor que
+guarda la app (viene de `dokka-liquid`).
 
 - Módulo: `crate::components::button`
 - Página con demo: /catalogo/button
@@ -1704,6 +1821,8 @@ pub enum ButtonSize {
     Regular,
     /// El de una pantalla de bienvenida.
     Large,
+    /// El de un aviso o advertencia: píldora ancha, para apilar.
+    Alert,
 }
 
 /// Lo que necesita el botón.

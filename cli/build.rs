@@ -41,7 +41,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 /// Dependencias del `Cargo.toml` de un componente: crates del núcleo y otros componentes.
 fn dependencies(manifest: &str, name: &str) -> (Vec<String>, Vec<String>) {
-    const CORE: [&str; 4] = ["dokka-scene", "dokka-theme", "dokka-model", "dokka-icons"];
+    const CORE: [&str; 5] = [
+        "dokka-scene",
+        "dokka-theme",
+        "dokka-model",
+        "dokka-icons",
+        "dokka-liquid",
+    ];
     let (mut core, mut uses) = (Vec::new(), Vec::new());
     let mut inside = false;
     for line in manifest.lines() {

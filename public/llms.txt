@@ -22,6 +22,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Instalación](/#instalacion)
 - [Catálogo](/#catalogo)
 - [Cómo funcionan](/#como-funcionan)
+- [Motor líquido](/#motor-liquido)
 - [Adaptación](/#accesibilidad)
 - [Repositorio](https://github.com/iFor-Luxx/Dokka-Component)
 
@@ -34,7 +35,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Controles básicos
 
-- [Button](/catalogo/button): Botón compacto (principal, secundario o destructivo) y botón redondo para cerrar o volver. `dokka add button`
+- [Button](/catalogo/button): Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. `dokka add button`
 - [Link](/catalogo/link): Enlace discreto para la acción menos importante. `dokka add link`
 - [Progress Bar](/catalogo/progress_bar): Barra de progreso fina. `dokka add progress_bar`
 - [Status Badge](/catalogo/status_badge): Insignia de correcto o de aviso. `dokka add status_badge`

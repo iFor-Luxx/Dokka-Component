@@ -35,7 +35,7 @@ pub const SUBTITLE_SIZE: f32 = 17.0;
 pub const TITLE_GAP: f32 = 10.0;
 
 /// Botón píldora principal.
-pub const BUTTON_WIDTH: f32 = 248.0;
+pub const BUTTON_WIDTH: f32 = 280.0;
 pub const BUTTON_HEIGHT: f32 = 50.0;
 pub const BUTTON_TOP: f32 = 356.0;
 pub const BUTTON_RADIUS: f32 = 10.0;
@@ -118,7 +118,7 @@ pub fn button_rect() -> (f32, f32, f32, f32) {
         (WIDTH - BUTTON_WIDTH) / 2.0,
         BUTTON_TOP,
         BUTTON_WIDTH,
-        BUTTON_HEIGHT,
+        crate::updates::ALERT_BUTTON_HEIGHT,
     )
 }
 

@@ -15,14 +15,22 @@ publish = false
 
 [workspace.dependencies]
 dokka-icons = { path = "core/dokka-icons" }
+dokka-liquid = { path = "core/dokka-liquid" }
 dokka-model = { path = "core/dokka-model" }
 dokka-scene = { path = "core/dokka-scene" }
 dokka-theme = { path = "core/dokka-theme" }
 dokka-web-canvas = { path = "render/dokka-web-canvas" }
+dokka-win-surface = { path = "render/dokka-win-surface" }
+dokka-win-text = { path = "render/dokka-win-text" }
 lucide-icons = { version = "1.81", default-features = false }
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 web-sys = "0.3"
+# Pintor de Windows: las librerías oficiales de Microsoft.
+windows = "0.62"
+windows-collections = "0.3"
+windows-core = "0.62"
+windows-numerics = "0.3"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

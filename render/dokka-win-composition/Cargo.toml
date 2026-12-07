@@ -1,0 +1,44 @@
+[package]
+name = "dokka-win-composition"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-win-surface.workspace = true
+dokka-win-text.workspace = true
+windows-collections.workspace = true
+windows-core.workspace = true
+windows = { workspace = true, features = [
+    "Foundation",
+    "Graphics",
+    "Graphics_DirectX",
+    "Graphics_Effects",
+    "System",
+    "UI_Composition",
+    "UI_Composition_Desktop",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Imaging",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Composition",
+    "Win32_System_WinRT_Graphics_Direct2D",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-numerics.workspace = true
+
+[dev-dependencies]
+dokka-button = { path = "../../components/button" }
+dokka-icons.workspace = true
+dokka-theme.workspace = true
+
+[lints]
+workspace = true

@@ -8,6 +8,7 @@ pub fn button_height(size: ButtonSize) -> f32 {
     match size {
         ButtonSize::Regular => updates::BUTTON_HEIGHT,
         ButtonSize::Large => installer::BUTTON_HEIGHT,
+        ButtonSize::Alert => updates::ALERT_BUTTON_HEIGHT,
     }
 }
 
@@ -42,6 +43,7 @@ pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, T
         corner_radius: match props.size {
             ButtonSize::Regular => updates::BUTTON_RADIUS,
             ButtonSize::Large => installer::BUTTON_RADIUS,
+            ButtonSize::Alert => bounds.height / 2.0,
         },
         border_width: 0.0,
         tint,
@@ -54,8 +56,9 @@ pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, T
         size: match props.size {
             ButtonSize::Regular => updates::BUTTON_TEXT_SIZE,
             ButtonSize::Large => installer::BUTTON_TEXT_SIZE,
+            ButtonSize::Alert => updates::ALERT_BUTTON_TEXT_SIZE,
         },
-        is_bold: true,
+        is_bold: props.size != ButtonSize::Alert,
         color: match props.style {
             ButtonStyle::Muted => theme.updates.text,
             ButtonStyle::Accent | ButtonStyle::Danger => theme.menu.highlighted_text,

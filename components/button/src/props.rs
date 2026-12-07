@@ -18,6 +18,8 @@ pub enum ButtonSize {
     Regular,
     /// El de una pantalla de bienvenida.
     Large,
+    /// El de un aviso o advertencia: píldora ancha, para apilar.
+    Alert,
 }
 
 /// Lo que necesita el botón.

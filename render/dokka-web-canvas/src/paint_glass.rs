@@ -8,6 +8,8 @@ use crate::rounded_rect::trace_rounded_rect;
 
 /// Desenfoque del fondo bajo el cristal, en píxeles lógicos (aproxima el del sistema).
 const BLUR: f64 = 24.0;
+/// Desenfoque de una gota, como en `drop_layer.rs` de Windows.
+const DROP_BLUR: f64 = 7.0;
 
 /// Cristal: el fondo ya pintado se desenfoca dentro de la forma del panel y
 /// encima va el tinte con su borde, igual que `PanelLayer::add`.
@@ -18,19 +20,25 @@ pub fn paint_glass(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), 
 
 /// Solo el desenfoque del fondo, sin tinte (lo usan las tejas, que pintan el suyo).
 pub(crate) fn blur_backdrop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    blur_behind(ctx, panel, true)
+    blur_behind(ctx, panel, BLUR, true)
+}
+
+/// Desenfoque suave y sin base blanca: se sigue viendo lo de detrás.
+pub(crate) fn blur_drop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
+    blur_behind(ctx, panel, DROP_BLUR, false)
 }
 
 /// Velo sobre un fondo oscuro: el fondo se desenfoca y lleva el tinte del panel, sin la
 /// base blanca del acrílico (el texto claro del Launchpad se leería mal sobre ella).
 pub fn paint_veil(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    blur_behind(ctx, panel, false)?;
+    blur_behind(ctx, panel, BLUR, false)?;
     paint_panel(ctx, panel)
 }
 
 fn blur_behind(
     ctx: &CanvasRenderingContext2d,
     panel: &Panel,
+    blur: f64,
     luminosity_base: bool,
 ) -> Result<(), JsValue> {
     let Some(canvas) = ctx.canvas() else {
@@ -50,7 +58,7 @@ fn blur_behind(
     ctx.save();
     trace_rounded_rect(ctx, b, panel.corner_radius)?;
     ctx.clip();
-    ctx.set_filter(&format!("blur({}px)", BLUR * scale));
+    ctx.set_filter(&format!("blur({}px)", blur * scale));
     // Se dibuja sin la transformación: el origen y el destino van en píxeles de dispositivo.
     ctx.reset_transform()?;
     ctx.draw_image_with_html_canvas_element_and_sw_and_sh_and_dx_and_dy_and_dw_and_dh(

@@ -42,5 +42,5 @@ pub use paint_scene::{paint_overlay, paint_scene};
 pub use paint_shadow::paint_shadow;
 pub use paint_text::paint_text;
 pub use paint_thumbnail::paint_thumbnail;
-pub use paint_tile::paint_tile;
+pub use paint_tile::{paint_drop, paint_tile};
 pub use stage::run;

@@ -27,6 +27,7 @@ export const nucleo = [
   { nombre: "dokka-scene", descripcion: "Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena." },
   { nombre: "dokka-theme", descripcion: "Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí." },
   { nombre: "dokka-model", descripcion: "Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción." },
+  { nombre: "dokka-liquid", descripcion: "El motor líquido: movimiento elástico y aspecto de cristal para cualquier pieza." },
   { nombre: "dokka-icons", descripcion: "Los iconos, dibujados con formas. Los de interfaz salen de Lucide." },
 ]
 
@@ -200,3 +201,16 @@ impl Calendario {
         paint_overlay(ctx, &self.dibujar())
     }
 }`
+
+// Motor líquido: qué hace cada llamada.
+export const motorLiquido = [
+  { nombre: "hover", descripcion: "El cursor entra o sale: la pieza se enciende un poco." },
+  { nombre: "press", descripcion: "Se pulsa: crece y se ilumina mientras se mantiene." },
+  { nombre: "drag", descripcion: "El cursor se mueve con el botón pulsado: la pieza lo sigue unos píxeles y se estira." },
+  { nombre: "release", descripcion: "Se suelta: vuelve rebotando. Devuelve true si cuenta como clic." },
+  { nombre: "tick", descripcion: "Avanza un fotograma. Devuelve true mientras haga falta otro." },
+  { nombre: "apply", descripcion: "Mueve y deforma el panel; apply_icon y apply_text llevan lo de dentro." },
+  { nombre: "glass", descripcion: "Da al panel el tinte y el filo de luz del cristal." },
+  { nombre: "reduced_motion", descripcion: "Quita rebote, crecimiento y arrastre para quien pide menos movimiento." },
+]
+
