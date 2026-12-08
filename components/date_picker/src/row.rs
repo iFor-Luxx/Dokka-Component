@@ -3,7 +3,7 @@
 use dokka_scene::{Color, Panel, Rect, Text, TextAlign};
 use dokka_theme::Theme;
 
-use crate::parts::Parts;
+use dokka_calendar_panel::Parts;
 
 pub const ROW_HEIGHT: f32 = 52.0;
 /// Ancho aproximado de cada letra del valor y margen de la cápsula.

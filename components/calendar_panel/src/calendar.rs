@@ -1,22 +1,28 @@
-//! El calendario: mes y año con su flecha, flechas de mes y los días.
+//! El calendario: mes y año con su flecha, la píldora de mes y los días. Es
+//! el mismo en el panel del reloj y en Date Picker.
 
 use std::sync::Arc;
 
-use dokka_calendar_panel::calendar_month;
+use dokka_nav_pill::{
+    Liquid, NavHalf, NavPillIcons, nav_pill_divider, nav_pill_highlight, nav_pill_icons,
+    nav_pill_panel,
+};
 use dokka_scene::{Color, Drawing, Icon, IconImage, Panel, Rect, Shape, Text, TextAlign};
 use dokka_theme::Theme;
 use dokka_wheel_picker::{Wheel, WheelColumn, wheel_columns};
 
-use crate::dates::{Date, month_names};
+use crate::month::{calendar_month, month_names};
+use crate::navigation::calendar_pill_props;
 use crate::parts::{Parts, faded};
+use crate::props::Date;
 
-/// Ancho del selector: de la fila y del calendario.
-pub const DATE_PICKER_WIDTH: f32 = 370.0;
+/// Ancho del calendario.
+pub const CALENDAR_WIDTH: f32 = 370.0;
 const SIDE: f32 = 16.0;
-const CELL_WIDTH: f32 = (DATE_PICKER_WIDTH - SIDE * 2.0) / 7.0;
+const CELL_WIDTH: f32 = (CALENDAR_WIDTH - SIDE * 2.0) / 7.0;
 const CELL_HEIGHT: f32 = 51.0;
 /// Alturas del centro del título, de los días de la semana y de la primera.
-const TITLE_Y: f32 = 26.0;
+pub(crate) const TITLE_Y: f32 = 26.0;
 const WEEKDAY_Y: f32 = 58.0;
 const FIRST_DAY_Y: f32 = 92.0;
 /// Del centro de la última semana al borde de abajo.
@@ -38,9 +44,6 @@ const CIRCLE_STRENGTH: f32 = 0.14;
 const WEEKDAY_COLOR: Color = Color::rgba(60, 60, 67, 94);
 /// Los números van en negro, más marcados que el texto de las filas.
 const DAY_COLOR: Color = Color::rgba(0, 0, 0, 240);
-/// Centros de las flechas de mes, desde la derecha, y su zona pulsable.
-const ARROWS_FROM_RIGHT: [f32; 2] = [66.0, 20.0];
-const ARROW_TOUCH: f32 = 40.0;
 const SUNDAY_FIRST: [&str; 7] = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 const MONDAY_FIRST: [&str; 7] = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
 
@@ -57,6 +60,10 @@ pub struct CalendarProps<'a> {
     pub wheels: Option<(&'a Wheel, &'a Wheel, &'a [String])>,
     /// Cuánto se ve, de 0 a 1, para aparecer con la tarjeta.
     pub opacity: f32,
+    /// Mitad de la píldora bajo el cursor.
+    pub hovered: Option<NavHalf>,
+    /// Movimiento de la píldora; `Liquid::default()` la deja quieta.
+    pub liquid: Liquid,
 }
 
 /// Qué hay en un punto del calendario.
@@ -86,15 +93,6 @@ fn day_center(x: f32, y: f32, first: u16, day: u16) -> (f32, f32) {
         x + SIDE + (f32::from(cell % 7) + 0.5) * CELL_WIDTH,
         y + FIRST_DAY_Y + f32::from(cell / 7) * CELL_HEIGHT,
     )
-}
-
-fn arrows(x: f32, y: f32) -> [Rect; 2] {
-    ARROWS_FROM_RIGHT.map(|from_right| Rect {
-        x: x + DATE_PICKER_WIDTH - from_right - ARROW_TOUCH / 2.0,
-        y: y + TITLE_Y - ARROW_TOUCH / 2.0,
-        width: ARROW_TOUCH,
-        height: ARROW_TOUCH,
-    })
 }
 
 /// Ancho aproximado del título, para colocar su flecha justo detrás.
@@ -131,7 +129,7 @@ pub fn calendar_height(props: &CalendarProps<'_>) -> f32 {
 /// Centro de las ruedas de mes y año, para el calendario en (`x`, `y`).
 pub fn calendar_wheels_center(x: f32, y: f32) -> (f32, f32) {
     (
-        x + DATE_PICKER_WIDTH / 2.0,
+        x + CALENDAR_WIDTH / 2.0,
         y + HEADER + (WHEELS_CALENDAR_HEIGHT - HEADER) / 2.0,
     )
 }
@@ -156,12 +154,10 @@ pub fn calendar_hit(
     if props.wheels.is_some() {
         return None;
     }
-    let [previous, next] = arrows(x, y);
-    if contains(previous, px, py) {
-        return Some(CalendarHit::Previous);
-    }
-    if contains(next, px, py) {
-        return Some(CalendarHit::Next);
+    match crate::navigation::calendar_hovered(x, y, px, py) {
+        Some(NavHalf::Previous) => return Some(CalendarHit::Previous),
+        Some(NavHalf::Next) => return Some(CalendarHit::Next),
+        None => {}
     }
     let (first, days, _) = month_layout(props.shown, props.monday_first);
     (1..=days)
@@ -209,7 +205,13 @@ fn text(center: (f32, f32), content: String, size: f32, is_bold: bool, color: Co
 }
 
 /// El calendario con su esquina en (`x`, `y`), sin fondo.
-pub fn calendar(theme: &Theme, x: f32, y: f32, props: &CalendarProps<'_>) -> Parts {
+pub fn calendar(
+    theme: &Theme,
+    drawings: &NavPillIcons,
+    x: f32,
+    y: f32,
+    props: &CalendarProps<'_>,
+) -> Parts {
     let alpha = props.opacity;
     let blue = faded(theme.settings.slider_fill, alpha);
     let ink = faded(DAY_COLOR, alpha);
@@ -255,10 +257,7 @@ pub fn calendar(theme: &Theme, x: f32, y: f32, props: &CalendarProps<'_>) -> Par
         return parts;
     }
 
-    for (area, degrees) in arrows(x, y).into_iter().zip([180.0, 0.0]) {
-        let center = (area.x + area.width / 2.0, area.y + area.height / 2.0);
-        parts.icons.push(arrow_icon(center, 28.0, blue, degrees));
-    }
+    nav_pill(theme, drawings, x, y, props, &mut parts);
     let weekdays = if props.monday_first {
         MONDAY_FIRST
     } else {
@@ -305,4 +304,36 @@ pub fn calendar(theme: &Theme, x: f32, y: f32, props: &CalendarProps<'_>) -> Par
             .push(text(center, day.to_string(), size, is_selected, color));
     }
     parts
+}
+
+/// La píldora para pasar de mes, que aparece con el resto.
+fn nav_pill(
+    theme: &Theme,
+    drawings: &NavPillIcons,
+    x: f32,
+    y: f32,
+    props: &CalendarProps<'_>,
+    parts: &mut Parts,
+) {
+    let mut pill = calendar_pill_props(x, y, props.hovered);
+    pill.liquid = props.liquid;
+    let alpha = props.opacity;
+    let fade = |panel: Panel| Panel {
+        tint: faded(panel.tint, alpha),
+        border: faded(panel.border, alpha),
+        ..panel
+    };
+    parts.panels.push(fade(nav_pill_panel(theme, &pill)));
+    parts.panels.push(fade(nav_pill_highlight(theme, &pill)));
+    let line = nav_pill_divider(theme, &pill);
+    parts.panels.push(fade(Panel {
+        bounds: line.bounds,
+        corner_radius: 0.0,
+        border_width: 0.0,
+        tint: line.color,
+        border: line.color,
+    }));
+    if alpha > 0.5 {
+        parts.icons.extend(nav_pill_icons(theme, drawings, &pill));
+    }
 }

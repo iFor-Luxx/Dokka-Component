@@ -12,3 +12,6 @@ pub struct CalendarMonth {
     /// La semana empieza en lunes; si no, en domingo.
     pub monday_first: bool,
 }
+
+/// Año, mes (1 a 12) y día.
+pub type Date = (u16, u16, u16);

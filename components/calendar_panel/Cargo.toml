@@ -8,7 +8,7 @@ publish.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-nav-pill = { path = "../nav_pill" }
-dokka-popup-panel = { path = "../popup_panel" }
+dokka-wheel-picker = { path = "../wheel_picker" }
 
 [lints]
 workspace = true

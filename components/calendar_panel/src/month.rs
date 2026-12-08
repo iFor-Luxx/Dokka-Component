@@ -51,3 +51,8 @@ fn weekday_of_first(year: i32, month: usize) -> u16 {
     let year = if month < 3 { year - 1 } else { year };
     (year + year / 4 - year / 100 + year / 400 + SHIFTS[month - 1] + 1).rem_euclid(7) as u16
 }
+
+/// Los nombres de los meses, para las ruedas.
+pub fn month_names() -> Vec<String> {
+    MONTHS.map(str::to_owned).to_vec()
+}

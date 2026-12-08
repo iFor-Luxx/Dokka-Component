@@ -61,7 +61,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 ## Barra superior
 
 - [Menubar](/catalogo/menubar): Barra superior con menú, iconos de estado y hora. `dokka add menubar`
-- [Battery Panel](/catalogo/battery_panel): Batería de tus dispositivos, en lista o en anillos. `dokka add battery_panel`
+- [Battery Panel](/catalogo/battery_panel): Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. `dokka add battery_panel`
 - [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. `dokka add network_panel`
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
 - [Music Panel](/catalogo/music_panel): Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. `dokka add music_panel`
@@ -70,7 +70,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. `dokka add update_card`
 - [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano, para abrirlas o salir de ellas. `dokka add background_panel`
 - [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. `dokka add control_center_panel`
-- [Calendar Panel](/catalogo/calendar_panel): Calendario del mes con navegación. `dokka add calendar_panel`
+- [Calendar Panel](/catalogo/calendar_panel): Calendario que se abre desde el reloj, con píldora de mes y ruedas de mes y año. `dokka add calendar_panel`
 
 ## Apps y búsqueda
 

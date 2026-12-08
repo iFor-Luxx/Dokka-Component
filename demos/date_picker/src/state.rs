@@ -1,9 +1,10 @@
 //! Estado de la demo y lo que hace cada entrada.
 
 use dokka_date_picker::{
-    CalendarHit, CalendarProps, DATE_PICKER_WIDTH, Date, Glide, Lens, MONTH_WIDTHS, ROW_HEIGHT,
-    Unfold, WHEEL_HEIGHT, Wheel, calendar_height, calendar_hit, calendar_wheels_center, date_add,
-    date_picker_pill, month_shift, switch_touch, wheel_column_at, wheel_offset,
+    CalendarHit, CalendarProps, DATE_PICKER_WIDTH, Date, Glide, Lens, Liquid, MONTH_WIDTHS,
+    NavHalf, NavPillIcons, ROW_HEIGHT, Unfold, WHEEL_HEIGHT, Wheel, calendar_height, calendar_hit,
+    calendar_hovered, calendar_nav_pill, calendar_wheels_center, date_add, date_picker_pill,
+    month_shift, switch_touch, wheel_column_at, wheel_offset,
 };
 use dokka_date_picker::{date_label, time_label};
 use dokka_scene::Rect;
@@ -26,6 +27,10 @@ type Shown<'a> = (&'a mut [Wheel], (f32, f32), &'static [f32]);
 
 pub(crate) struct PickerDemo {
     pub(crate) theme: Theme,
+    pub(crate) icons: NavPillIcons,
+    /// Píldora de mes: la mitad señalada y su movimiento.
+    hovered: Option<NavHalf>,
+    nav: Liquid,
     pub(crate) today: Date,
     pub(crate) selected: Date,
     pub(crate) shown: (u16, u16),
@@ -48,8 +53,12 @@ pub(crate) struct PickerDemo {
 
 impl PickerDemo {
     pub(crate) fn new(today: Date) -> Self {
+        let theme = dokka_theme::light();
         let mut demo = Self {
-            theme: dokka_theme::light(),
+            icons: NavPillIcons::new(&theme),
+            theme,
+            hovered: None,
+            nav: Liquid::default(),
             today,
             // Empieza elegido otro día que hoy, para ver las dos marcas.
             selected: (today.0, today.1, if today.2 == 1 { 2 } else { 1 }),
@@ -134,6 +143,8 @@ impl PickerDemo {
             monday_first: false,
             wheels: self.month_open.then_some((month, year, &self.years[..])),
             opacity,
+            hovered: self.hovered,
+            liquid: self.nav,
         }
     }
 
@@ -204,7 +215,12 @@ impl PickerDemo {
         if let Some((left, top)) = self.calendar_origin(size)
             && let Some(hit) = calendar_hit(left, top, &self.calendar_props(1.0), x, y)
         {
-            self.click_calendar(hit);
+            // La píldora cambia de mes al soltar; lo demás, al tocar.
+            if matches!(hit, CalendarHit::Previous | CalendarHit::Next) {
+                self.nav.press(x, y);
+            } else {
+                self.click_calendar(hit);
+            }
             return;
         }
         match self.style {
@@ -304,16 +320,37 @@ impl PickerDemo {
         let dragging = self.all_wheels().any(|wheel| wheel.is_dragging());
         match input {
             Input::Down { x, y } => self.down(size, x, y),
-            Input::Move { y, .. } => {
+            Input::Move { x, y } => {
+                let before = self.hovered;
+                self.hovered = self
+                    .calendar_origin(size)
+                    .filter(|_| !self.month_open)
+                    .and_then(|(left, top)| calendar_hovered(left, top, x, y));
+                self.nav.hover(self.hovered.is_some());
+                self.nav.drag(x, y);
                 self.all_wheels().for_each(|wheel| wheel.drag(y));
-                redraw = dragging;
+                redraw = dragging || before != self.hovered || self.nav.is_held();
             }
-            Input::Up { y, .. } => {
+            Input::Up { x, y } => {
+                if let Some((left, top)) = self.calendar_origin(size)
+                    && self.nav.release(calendar_nav_pill(left, top), x, y)
+                {
+                    match calendar_hovered(left, top, x, y) {
+                        Some(NavHalf::Previous) => self.click_calendar(CalendarHit::Previous),
+                        Some(NavHalf::Next) => self.click_calendar(CalendarHit::Next),
+                        None => {}
+                    }
+                }
                 let center = self.wheels(size).map_or(y, |(_, center, _)| center.1);
                 let offset = wheel_offset(center, y);
                 self.all_wheels().for_each(|wheel| wheel.release(offset));
             }
-            Input::Leave => self.all_wheels().for_each(|wheel| wheel.release(0.0)),
+            Input::Leave => {
+                self.hovered = None;
+                self.nav.cancel();
+                self.nav.hover(false);
+                self.all_wheels().for_each(|wheel| wheel.release(0.0));
+            }
             Input::Wheel { x, y, delta } => {
                 if let Some((wheel, _)) = self.column_at(size, x, y) {
                     wheel.step(delta.signum() as i32);
@@ -323,7 +360,7 @@ impl PickerDemo {
         }
         Response {
             redraw,
-            pointer: dragging,
+            pointer: dragging || self.hovered.is_some(),
         }
     }
 
@@ -335,6 +372,7 @@ impl PickerDemo {
         self.last_frame = Some(now_ms);
         let mut moving = self.popover.tick(seconds);
         moving |= self.field.tick(seconds);
+        moving |= self.nav.tick(seconds);
         moving |= self.switch.tick(seconds);
         // El alto sigue a las semanas del mes que se ve.
         let open = if self.switch.is_on() {

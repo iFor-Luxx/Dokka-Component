@@ -1,23 +1,10 @@
 //! Cuentas con fechas y sus textos.
 
-use dokka_calendar_panel::calendar_month;
-
-/// Año, mes (1 a 12) y día.
-pub type Date = (u16, u16, u16);
+use dokka_calendar_panel::{Date, calendar_month};
 
 const SHORT: [&str; 12] = [
     "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic",
 ];
-
-/// Nombres completos de los meses, para las ruedas.
-pub fn month_names() -> Vec<String> {
-    (1..=12)
-        .map(|month| {
-            let title = calendar_month((2000, month, 1), 0, true).title;
-            title.trim_end_matches(" 2000").to_owned()
-        })
-        .collect()
-}
 
 /// Año y mes que quedan `by` meses más allá.
 pub fn month_shift((year, month): (u16, u16), by: i32) -> (u16, u16) {

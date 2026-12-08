@@ -7,17 +7,17 @@
 //!
 //! Tocar el título del calendario cambia los días por ruedas de mes y año.
 
-mod calendar;
 mod dates;
-mod parts;
 mod row;
 
 // La forma "campo": la fecha de corrido con un par de flechas.
-pub use calendar::{
-    CalendarHit, CalendarProps, DATE_PICKER_WIDTH, MONTH_WIDTHS, calendar, calendar_height,
-    calendar_hit, calendar_wheels_center,
+pub use dates::{date_add, date_label, month_shift, time_label};
+// El calendario es el de Calendar Panel.
+pub use dokka_calendar_panel::{
+    CALENDAR_WIDTH as DATE_PICKER_WIDTH, CalendarHit, CalendarProps, Date, MONTH_WIDTHS, NavHalf,
+    NavPillIcons, Parts, calendar, calendar_height, calendar_hit, calendar_hovered,
+    calendar_nav_pill, calendar_wheels_center, month_names,
 };
-pub use dates::{Date, date_add, date_label, month_names, month_shift, time_label};
 pub use dokka_date_stepper::{
     DateEditor, DateHit, DateStepper, DateStepperProps, Liquid, date_stepper, date_stepper_control,
     date_stepper_hit,
@@ -27,5 +27,4 @@ pub use dokka_switch::{Lens, switch_liquid, switch_touch};
 pub use dokka_wheel_picker::{
     WHEEL_HEIGHT, Wheel, WheelColumn, WheelParts, wheel_column_at, wheel_columns, wheel_offset,
 };
-pub use parts::Parts;
 pub use row::{ROW_HEIGHT, date_picker_card, date_picker_pill, date_picker_row};

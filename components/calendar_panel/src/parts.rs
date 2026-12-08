@@ -12,7 +12,7 @@ pub struct Parts {
 }
 
 /// `color` con su opacidad multiplicada por `amount`.
-pub(crate) fn faded(color: Color, amount: f32) -> Color {
+pub fn faded(color: Color, amount: f32) -> Color {
     Color {
         alpha: (f32::from(color.alpha) * amount.clamp(0.0, 1.0)) as u8,
         ..color

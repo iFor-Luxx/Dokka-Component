@@ -290,7 +290,7 @@ Con paneles sueltos:
 
 ${bloque("rust", d.ejemploPintado)}
 
-Con una capa (\`Overlay\`), por ejemplo el calendario completo. Además de lo anterior:
+Un panel con su estado, por ejemplo el calendario completo. Además de lo anterior:
 
 ${bloque("bash", "dokka add calendar_panel")}
 

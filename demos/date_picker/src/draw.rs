@@ -87,7 +87,8 @@ impl PickerDemo {
         let content = self.popover.content();
         if content > 0.0 {
             let props = self.calendar_props(content);
-            paint(ctx, &calendar(&self.theme, end.x, end.y, &props))?;
+            let parts = calendar(&self.theme, &self.icons, end.x, end.y, &props);
+            paint(ctx, &parts)?;
         }
         Ok(())
     }
@@ -129,7 +130,8 @@ impl PickerDemo {
                 },
             );
             let props = self.calendar_props(1.0);
-            let parts = calendar(&self.theme, row.x, row.y + row.height, &props);
+            let top = row.y + row.height;
+            let parts = calendar(&self.theme, &self.icons, row.x, top, &props);
             paint_within(ctx, &parts, card.bounds)?;
         }
         Ok(())

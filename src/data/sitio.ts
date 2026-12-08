@@ -10,8 +10,8 @@ export const vitrina = [
   { slug: "app_grid", nombre: "App Grid", clase: "aspect-video sm:col-span-2" },
   { slug: "music_panel", nombre: "Music Panel", clase: "h-96 [zoom:0.9]" },
   { slug: "volume_panel", nombre: "Volume Panel", clase: "h-96 [zoom:0.9]" },
-  { slug: "calendar_panel", nombre: "Calendar Panel", clase: "h-96 [zoom:0.9]" },
-  { slug: "battery_panel", nombre: "Battery Panel", clase: "h-96 [zoom:0.9]" },
+  { slug: "calendar_panel", nombre: "Calendar Panel", clase: "h-[29rem] [zoom:0.75]" },
+  { slug: "battery_panel", nombre: "Battery Panel", clase: "h-[29rem] [zoom:0.75]" },
 ]
 
 export const caracteristicas = [
@@ -156,54 +156,78 @@ pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
     switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
 }`
 
-// Ejemplo completo con una capa (`Overlay`); lo usa `llms-full.txt`.
+// Ejemplo completo de un panel con su estado; lo usa `llms-full.txt`.
 export const ejemploCalendario = `use crate::components::calendar_panel::{
-    calendar_month, calendar_panel, calendar_pill_props, calendar_size, calendar_step,
+    CalendarHit, CalendarPanel, CalendarProps, Liquid, NavPillIcons, calendar_hit, calendar_panel,
 };
-use crate::components::nav_pill::NavPillIcons;
-use dokka_scene::{Overlay, Rect};
 use dokka_theme::Theme;
-use dokka_web_canvas::paint_overlay;
+use dokka_web_canvas::{paint_icon, paint_panel, paint_text_optical};
 use wasm_bindgen::JsValue;
 use web_sys::CanvasRenderingContext2d;
 
-/// El estado vive en tu aplicación: la fecha de hoy y cuántos meses te has movido.
+/// El estado vive en tu aplicación: el mes a la vista y el día elegido.
 pub struct Calendario {
     tema: Theme,
     iconos: NavPillIcons,
     /// (año, mes de 1 a 12, día).
     hoy: (u16, u16, u16),
-    desfase: i32,
+    elegido: (u16, u16, u16),
+    mes: (u16, u16),
 }
 
 impl Calendario {
     pub fn nuevo(hoy: (u16, u16, u16)) -> Self {
         let tema = dokka_theme::light();
-        Self { iconos: NavPillIcons::new(&tema), tema, hoy, desfase: 0 }
+        let iconos = NavPillIcons::new(&tema);
+        Self { iconos, tema, hoy, elegido: hoy, mes: (hoy.0, hoy.1) }
     }
 
-    fn zona() -> Rect {
-        let medida = calendar_size();
-        Rect { x: 0.0, y: 0.0, width: medida.width, height: medida.height }
+    fn datos(&self) -> CalendarProps<'_> {
+        CalendarProps {
+            shown: self.mes,
+            selected: self.elegido,
+            today: self.hoy,
+            monday_first: true,
+            wheels: None,
+            opacity: 1.0,
+            hovered: None,
+            liquid: Liquid::default(),
+        }
     }
 
-    pub fn dibujar(&self) -> Overlay {
-        // \`true\`: la semana empieza en lunes.
-        let mes = calendar_month(self.hoy, self.desfase, true);
-        // \`None\`: ninguna flecha bajo el cursor.
-        let pildora = calendar_pill_props(Self::zona(), None);
-        calendar_panel(&self.tema, &self.iconos, Self::zona(), &mes, &pildora)
+    pub fn dibujar(&self) -> CalendarPanel {
+        calendar_panel(&self.tema, &self.iconos, 0.0, 0.0, &self.datos())
     }
 
-    /// Las flechas cambian de mes; vuelve a pintar después.
+    /// La píldora cambia de mes y los días se eligen; vuelve a pintar después.
     pub fn clic(&mut self, x: f32, y: f32) {
-        if let Some(desfase) = calendar_step(self.desfase, Self::zona(), x, y) {
-            self.desfase = desfase;
+        let (anio, mes) = self.mes;
+        match calendar_hit(0.0, 0.0, &self.datos(), x, y) {
+            Some(CalendarHit::Previous) => {
+                self.mes = if mes == 1 { (anio - 1, 12) } else { (anio, mes - 1) };
+            }
+            Some(CalendarHit::Next) => {
+                self.mes = if mes == 12 { (anio + 1, 1) } else { (anio, mes + 1) };
+            }
+            Some(CalendarHit::Day(dia)) => self.elegido = (anio, mes, dia),
+            // El título abre las ruedas de mes y año (\`wheels\`).
+            Some(CalendarHit::Title) | None => {}
         }
     }
 
     pub fn pintar(&self, ctx: &CanvasRenderingContext2d) -> Result<(), JsValue> {
-        paint_overlay(ctx, &self.dibujar())
+        let panel = self.dibujar();
+        paint_panel(ctx, &panel.card)?;
+        for forma in &panel.parts.panels {
+            paint_panel(ctx, forma)?;
+        }
+        for texto in &panel.parts.texts {
+            paint_text_optical(ctx, texto)?;
+        }
+        for icono in &panel.parts.icons {
+            paint_icon(ctx, icono)?;
+        }
+        Ok(())
     }
 }`
 

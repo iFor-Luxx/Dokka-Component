@@ -67,9 +67,9 @@ name = "dokka-calendar-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-nav-pill",
- "dokka-popup-panel",
  "dokka-scene",
  "dokka-theme",
+ "dokka-wheel-picker",
 ]
 
 [[package]]
@@ -180,6 +180,7 @@ name = "dokka-demo-battery-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-battery-panel",
+ "dokka-liquid",
  "dokka-model",
  "dokka-scene",
  "dokka-theme",
@@ -205,7 +206,6 @@ name = "dokka-demo-calendar-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-calendar-panel",
- "dokka-nav-pill",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",

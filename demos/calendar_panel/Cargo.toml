@@ -12,7 +12,6 @@ dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-calendar-panel = { path = "../../components/calendar_panel" }
-dokka-nav-pill = { path = "../../components/nav_pill" }
 js-sys.workspace = true
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
