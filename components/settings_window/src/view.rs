@@ -10,7 +10,8 @@ use dokka_scene::{
     Text, TextAlign,
 };
 use dokka_search_field::{
-    search_magnifier_at, search_panel_at, settings_search_cursor, settings_search_text,
+    search_clear, search_clear_bounds, search_magnifier_at, search_panel_at,
+    settings_search_cursor, settings_search_text,
 };
 use dokka_settings_list::{
     filtered_badges, filtered_empty, filtered_hover, filtered_icons, filtered_labels,
@@ -275,6 +276,10 @@ pub fn settings_window(
         search,
         props.query,
     ));
+    if let Some(clear) = search_clear(search, props.query) {
+        flats.push(clear.circle);
+        texts.push(clear.cross);
+    }
     if order.is_empty() {
         texts.push(filtered_empty(theme));
     }
@@ -314,6 +319,13 @@ pub fn settings_window(
         y: search.y + y,
         ..search
     };
+    // La ✕ va primero: gana sobre la casilla.
+    if !props.query.is_empty() {
+        hits.push((
+            search_clear_bounds(search_area),
+            SettingsControl::ClearSearch,
+        ));
+    }
     hits.push((search_area, SettingsControl::Search));
     for (display, index) in order.iter().enumerate() {
         let area = Rect {

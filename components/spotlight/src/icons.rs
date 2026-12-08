@@ -7,19 +7,19 @@ use dokka_icons::{
 use dokka_scene::Drawing;
 use dokka_theme::Theme;
 
-use crate::SearchCategory;
+use crate::SpotlightCategory;
 
 /// Dibujos del buscador ya construidos con los colores del tema.
 /// Se reutilizan entre fotogramas: la plataforma solo repinta
 /// cuando recibe otro dibujo. Sin tema en caliente, basta con crearlos una vez.
 #[derive(Debug, Clone)]
-pub struct SearchPanelIcons {
+pub struct SpotlightIcons {
     field: Arc<Drawing>,
     bar: Arc<Drawing>,
     categories: [Arc<Drawing>; 4],
 }
 
-impl SearchPanelIcons {
+impl SpotlightIcons {
     pub fn new(theme: &Theme) -> Self {
         let ink = theme.tray.text;
         Self {
@@ -46,13 +46,13 @@ impl SearchPanelIcons {
     }
 
     /// Dibujo de una categoría.
-    pub fn category(&self, category: SearchCategory) -> &Arc<Drawing> {
+    pub fn category(&self, category: SpotlightCategory) -> &Arc<Drawing> {
         let [apps, files, people, actions] = &self.categories;
         match category {
-            SearchCategory::Apps => apps,
-            SearchCategory::Files => files,
-            SearchCategory::People => people,
-            SearchCategory::Actions => actions,
+            SpotlightCategory::Apps => apps,
+            SpotlightCategory::Files => files,
+            SpotlightCategory::People => people,
+            SpotlightCategory::Actions => actions,
         }
     }
 }

@@ -43,7 +43,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. `dokka add page_dots`
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
-- [Search Field](/catalogo/search_field): Casilla de búsqueda. `dokka add search_field`
+- [Search Field](/catalogo/search_field): Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. `dokka add search_field`
 - [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
 - [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
 - [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. `dokka add checkbox`
@@ -74,7 +74,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 - [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. `dokka add app_tile`
 - [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. `dokka add app_grid`
-- [Search Panel](/catalogo/search_panel): Buscador tipo Spotlight: barra, accesos rápidos y resultados con filtros. `dokka add search_panel`
+- [Spotlight](/catalogo/spotlight): Buscador del sistema: barra, accesos rápidos y resultados con filtros. `dokka add spotlight`
 
 ## Flotantes
 

@@ -82,7 +82,7 @@ export const componentes: Componente[] = [
   { slug: "menu_panel", nombre: "Menu Panel", descripcion: "Menú contextual con punta y submenús, como el de la línea del Dock.", disponible: true, demo: demo("menu_panel"), props: [] },
   { slug: "popup_panel", nombre: "Popup Panel", descripcion: "Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola.", disponible: true, demo: demo("popup_panel"), props: [] },
   { slug: "preview_card", nombre: "Preview Card", descripcion: "Miniaturas de las ventanas abiertas de una app.", disponible: true, demo: demo("preview_card"), props: [] },
-  { slug: "search_field", nombre: "Search Field", descripcion: "Casilla de búsqueda.", disponible: true, demo: demo("search_field"), estilos: [{ id: "ajustes", nombre: "Ajustes" }, { id: "launchpad", nombre: "Launchpad" }], props: [] },
-  { slug: "search_panel", nombre: "Search Panel", descripcion: "Buscador tipo Spotlight: barra, accesos rápidos y resultados con filtros.", disponible: true, demo: demo("search_panel"), props: [] },
+  { slug: "search_field", nombre: "Search Field", descripcion: "Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas.", disponible: true, demo: demo("search_field"), estilos: [{ id: "ajustes", nombre: "Ajustes" }, { id: "barra", nombre: "Barra" }, { id: "launchpad", nombre: "Launchpad" }], props: [] },
+  { slug: "spotlight", nombre: "Spotlight", descripcion: "Buscador del sistema: barra, accesos rápidos y resultados con filtros.", disponible: true, demo: demo("spotlight"), props: [] },
   { slug: "settings_list", nombre: "Settings List", descripcion: "Barra lateral de una ventana de ajustes.", disponible: true, demo: demo("settings_list"), props: [] },
 ]

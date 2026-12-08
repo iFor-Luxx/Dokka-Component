@@ -1,22 +1,28 @@
-//! Demo del campo de búsqueda: pulsa para enfocar y escribe. Dos estilos, cada
-//! uno sobre su fondo: el de la barra de ajustes y el del Launchpad.
+//! Demo del campo de búsqueda: pulsa para enfocar y escribe; la ✕ o Escape
+//! borran. Tres estilos: Ajustes (filtra la barra lateral), Barra (sugerencias
+//! que se eligen con las flechas y Enter) y Launchpad.
 //!
 //! Las medidas del Launchpad escalan con su pantalla, así que se calculan sobre
 //! una de 2560×1440 y se centran en la demo.
 
+mod draw;
+mod sidebar;
+mod theme;
+mod toolbar;
+
 use std::sync::Arc;
 
 use dokka_icons::{search_field_icon, search_icon};
-use dokka_scene::{Color, Drawing, Panel, Rect, Size};
+use dokka_liquid::Glide;
+use dokka_scene::{Drawing, Size};
 use dokka_search_field::{
-    SearchFieldProps, search_contains, search_contains_at, search_cursor, search_label,
-    search_magnifier, search_magnifier_at, search_panel, search_panel_at, settings_search_cursor,
-    settings_search_text,
+    SearchFieldProps, search_bounds, search_clear_at, search_contains, search_contains_at,
+    search_cursor, search_label, search_magnifier, search_panel, suggestion_at, suggestion_menu,
 };
-use dokka_theme::{Theme, launchpad, settings};
+use dokka_theme::{Theme, launchpad};
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_cursor, paint_glass, paint_icon, paint_panel,
-    paint_text, run,
+    Demo, Input, Response, paint_cursor, paint_glass, paint_icon, paint_text, paint_wallpaper, run,
+    site_is_dark,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -27,22 +33,29 @@ const SCREEN: Size = Size {
 };
 /// Cada cuánto parpadea el cursor, en milisegundos.
 const BLINK_MS: f64 = 530.0;
-const MAX_CHARACTERS: usize = 32;
-/// Aire del fondo oscuro alrededor de la casilla del Launchpad.
-const STAGE_PADDING: f32 = 48.0;
-const STAGE_RADIUS: f32 = 20.0;
-/// Azul marino del escenario oscuro, para que el estilo blanco se lea.
-const STAGE: Color = Color::rgba(0x04, 0x0e, 0x1c, 255);
+const MAX_CHARACTERS: usize = 22;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Style {
+    Settings,
+    Toolbar,
+    Launchpad,
+}
 
 struct SearchDemo {
     theme: Theme,
+    dark: bool,
     magnifier: Arc<Drawing>,
-    settings_magnifier: Arc<Drawing>,
-    launchpad_style: bool,
+    toolbar_magnifier: Arc<Drawing>,
+    style: Style,
     query: String,
     focused: bool,
     cursor_visible: bool,
     last_blink: f64,
+    chosen: usize,
+    /// El menú de sugerencias, en centésimas abierto.
+    menu: Glide,
+    last_frame: Option<f64>,
 }
 
 impl SearchDemo {
@@ -61,84 +74,94 @@ impl SearchDemo {
         (size.0 / 2.0 - SCREEN.width / 2.0, size.1 / 2.0 - middle)
     }
 
-    /// Casilla de la barra de ajustes, centrada en la demo.
-    fn settings_bounds(size: (f32, f32)) -> Rect {
-        Rect {
-            x: (size.0 - settings::search_width()) / 2.0,
-            y: (size.1 - settings::SEARCH_HEIGHT) / 2.0,
-            width: settings::search_width(),
-            height: settings::SEARCH_HEIGHT,
+    /// El punto en las medidas del estilo.
+    fn local(&self, size: (f32, f32), x: f32, y: f32) -> (f32, f32) {
+        match self.style {
+            Style::Settings => (x, y),
+            Style::Toolbar => (x / toolbar::SCALE, y / toolbar::SCALE),
+            Style::Launchpad => {
+                let (dx, dy) = Self::offset(size);
+                (x - dx, y - dy)
+            }
         }
     }
 
-    fn contains(&self, size: (f32, f32), x: f32, y: f32) -> bool {
-        if self.launchpad_style {
-            let (dx, dy) = Self::offset(size);
-            search_contains(&self.props(), x - dx, y - dy)
+    fn field(&self, size: (f32, f32)) -> dokka_scene::Rect {
+        match self.style {
+            Style::Settings => sidebar::field(size),
+            Style::Toolbar => toolbar::field(size),
+            Style::Launchpad => search_bounds(&self.props()),
+        }
+    }
+
+    fn over_field(&self, size: (f32, f32), x: f32, y: f32) -> bool {
+        if self.style == Style::Launchpad {
+            search_contains(&self.props(), x, y)
         } else {
-            search_contains_at(Self::settings_bounds(size), x, y)
+            search_contains_at(self.field(size), x, y)
         }
     }
 
-    /// La casilla sobre un trozo de barra lateral, como en la ventana de ajustes.
-    fn draw_settings(
-        &self,
-        ctx: &CanvasRenderingContext2d,
-        size: (f32, f32),
-    ) -> Result<(), JsValue> {
-        let colors = &self.theme.settings;
-        let bounds = Self::settings_bounds(size);
-        let margin = settings::SIDEBAR_MARGIN;
-        let mut card = Panel {
-            bounds: Rect {
-                x: bounds.x - margin,
-                y: bounds.y - margin,
-                width: bounds.width + margin * 2.0,
-                height: bounds.height + margin * 2.0,
-            },
-            corner_radius: settings::SEARCH_RADIUS + margin,
-            border_width: settings::SIDEBAR_BORDER_WIDTH,
-            tint: colors.window,
-            border: colors.window_border,
-        };
-        // Primero el fondo opaco de la ventana y encima el de la barra lateral.
-        paint_panel(ctx, &card)?;
-        card.tint = colors.sidebar;
-        card.border = colors.sidebar_border;
-        paint_panel(ctx, &card)?;
-        paint_panel(
-            ctx,
-            &search_panel_at(
-                colors.search_background,
-                colors.search_border,
-                bounds,
-                settings::SEARCH_RADIUS,
-                settings::SEARCH_BORDER_WIDTH,
-            ),
-        )?;
-        paint_icon(
-            ctx,
-            &search_magnifier_at(
-                colors.search_icon,
-                bounds.x + settings::SEARCH_ICON_INSET,
-                bounds.y + (bounds.height - settings::SEARCH_ICON_SIDE) / 2.0,
-                settings::SEARCH_ICON_SIDE,
-                &self.settings_magnifier,
-            ),
-        )?;
-        paint_text(
-            ctx,
-            &settings_search_text(colors.search_text, bounds, &self.query),
-        )?;
-        paint_cursor(
-            ctx,
-            &settings_search_cursor(
-                colors.search_text,
-                bounds,
-                &self.query,
-                self.focused && self.cursor_visible,
-            ),
-        )
+    fn menu_open(&self) -> bool {
+        self.style == Style::Toolbar && self.focused && !self.query.is_empty()
+    }
+
+    /// La sugerencia bajo el punto, con el menú abierto.
+    fn suggestion(&self, size: (f32, f32), x: f32, y: f32) -> Option<usize> {
+        if !self.menu_open() {
+            return None;
+        }
+        let count = toolbar::suggestions(&self.query).len();
+        suggestion_at(suggestion_menu(self.field(size), count), count, x, y)
+    }
+
+    /// Deja escrita la sugerencia y cierra el menú.
+    fn pick(&mut self, index: usize) {
+        if let Some(idea) = toolbar::suggestions(&self.query).get(index) {
+            self.query = (*idea).to_owned();
+            self.focused = false;
+        }
+    }
+
+    /// El menú sigue a lo escrito.
+    fn sync_menu(&mut self) {
+        let open = self.menu_open() && !toolbar::suggestions(&self.query).is_empty();
+        self.menu.set_target(if open { 100.0 } else { 0.0 });
+    }
+
+    fn key(&mut self, key: &str) -> bool {
+        let count = toolbar::suggestions(&self.query).len();
+        match key {
+            "Escape" => self.query.clear(),
+            "Backspace" => {
+                self.query.pop();
+            }
+            "ArrowDown" if self.menu_open() => {
+                self.chosen = (self.chosen + 1).min(count.saturating_sub(1));
+                return true;
+            }
+            "ArrowUp" if self.menu_open() => {
+                self.chosen = self.chosen.saturating_sub(1);
+                return true;
+            }
+            "Enter" if self.menu_open() => {
+                self.pick(self.chosen);
+                return true;
+            }
+            _ => {
+                let mut chars = key.chars();
+                match (chars.next(), chars.next()) {
+                    (Some(c), None)
+                        if !c.is_control() && self.query.chars().count() < MAX_CHARACTERS =>
+                    {
+                        self.query.push(c);
+                    }
+                    _ => return false,
+                }
+            }
+        }
+        self.chosen = 0;
+        true
     }
 
     fn draw_launchpad(
@@ -146,25 +169,7 @@ impl SearchDemo {
         ctx: &CanvasRenderingContext2d,
         size: (f32, f32),
     ) -> Result<(), JsValue> {
-        let width = launchpad::search_width(SCREEN.width) + STAGE_PADDING * 2.0;
-        let height = launchpad::search_height(SCREEN.height) + STAGE_PADDING * 2.0;
-        paint_panel(
-            ctx,
-            &Panel {
-                bounds: Rect {
-                    x: (size.0 - width) / 2.0,
-                    y: (size.1 - height) / 2.0,
-                    width,
-                    height,
-                },
-                corner_radius: STAGE_RADIUS,
-                border_width: 0.0,
-                tint: STAGE,
-                border: STAGE,
-            },
-        )?;
         let (dx, dy) = Self::offset(size);
-        ctx.save();
         ctx.translate(f64::from(dx), f64::from(dy))?;
         let props = self.props();
         paint_glass(ctx, &search_panel(&self.theme, &props))?;
@@ -173,47 +178,91 @@ impl SearchDemo {
         if self.focused {
             paint_cursor(ctx, &search_cursor(&self.theme, &props))?;
         }
-        ctx.restore();
-        Ok(())
+        draw::clear(ctx, search_bounds(&props), &self.query)
+    }
+
+    fn paint(&self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        let cursor = self.focused && self.cursor_visible;
+        match self.style {
+            Style::Settings => sidebar::paint(
+                ctx,
+                &self.theme,
+                &self.toolbar_magnifier,
+                &self.query,
+                cursor,
+                size,
+            ),
+            Style::Toolbar => {
+                let scale = f64::from(toolbar::SCALE);
+                ctx.scale(scale, scale)?;
+                toolbar::Toolbar {
+                    theme: &self.theme,
+                    magnifier: &self.toolbar_magnifier,
+                    query: &self.query,
+                    focused: self.focused,
+                    cursor,
+                    chosen: self.chosen,
+                    open: self.menu.value() / 100.0,
+                }
+                .paint(ctx, size)
+            }
+            Style::Launchpad => self.draw_launchpad(ctx, size),
+        }
     }
 }
 
 impl Demo for SearchDemo {
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        Some(380.0)
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        paint_backdrop(ctx, size.0, size.1);
-        if self.launchpad_style {
-            self.draw_launchpad(ctx, size)
-        } else {
-            self.draw_settings(ctx, size)
+        if site_is_dark() != self.dark {
+            self.dark = site_is_dark();
+            self.theme = theme::theme(self.dark);
+            self.toolbar_magnifier = Arc::new(search_icon(self.theme.settings.search_icon));
         }
+        // El Launchpad es siempre oscuro: su casilla es blanca.
+        let dark = self.dark || self.style == Style::Launchpad;
+        paint_wallpaper(ctx, size.0, size.1, dark)?;
+        ctx.save();
+        let painted = self.paint(ctx, size);
+        ctx.restore();
+        painted
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
-        match input {
+        let response = match input {
             Input::Down { x, y } => {
-                self.focused = self.contains(size, x, y);
+                let (x, y) = self.local(size, x, y);
+                if let Some(index) = self.suggestion(size, x, y) {
+                    self.pick(index);
+                } else if search_clear_at(self.field(size), &self.query, x, y) {
+                    self.query.clear();
+                    self.focused = true;
+                } else {
+                    self.focused = self.over_field(size, x, y);
+                }
                 self.cursor_visible = true;
                 Response {
                     redraw: true,
                     pointer: self.focused,
                 }
             }
-            Input::Move { x, y } => Response {
-                redraw: false,
-                pointer: self.contains(size, x, y),
-            },
+            Input::Move { x, y } => {
+                let (x, y) = self.local(size, x, y);
+                let over = self.suggestion(size, x, y);
+                if let Some(index) = over {
+                    self.chosen = index;
+                }
+                Response {
+                    redraw: over.is_some(),
+                    pointer: over.is_some() || self.over_field(size, x, y),
+                }
+            }
             Input::Key { key } if self.focused => {
-                let mut chars = key.chars();
-                match (chars.next(), chars.next()) {
-                    (Some(c), None)
-                        if !c.is_control() && self.query.chars().count() < MAX_CHARACTERS =>
-                    {
-                        self.query.push(c);
-                    }
-                    _ if key == "Backspace" => {
-                        self.query.pop();
-                    }
-                    _ => return Response::default(),
+                if !self.key(&key) {
+                    return Response::default();
                 }
                 self.cursor_visible = true;
                 Response {
@@ -222,42 +271,54 @@ impl Demo for SearchDemo {
                 }
             }
             _ => Response::default(),
-        }
+        };
+        self.sync_menu();
+        response
     }
 
     fn set_variant(&mut self, id: &str) -> bool {
-        self.launchpad_style = match id {
-            "ajustes" => false,
-            "launchpad" => true,
+        self.style = match id {
+            "ajustes" => Style::Settings,
+            "barra" => Style::Toolbar,
+            "launchpad" => Style::Launchpad,
             _ => return false,
         };
         self.focused = false;
+        self.query.clear();
+        self.menu = Glide::at(0.0);
         true
     }
 
     fn tick(&mut self, now_ms: f64) -> bool {
-        if !self.focused {
-            return false;
-        }
-        if now_ms - self.last_blink >= BLINK_MS {
+        let seconds = self
+            .last_frame
+            .map_or(1.0 / 60.0, |last| ((now_ms - last) / 1000.0) as f32);
+        let moving = self.menu.tick(seconds);
+        self.last_frame = Some(now_ms);
+        if self.focused && now_ms - self.last_blink >= BLINK_MS {
             self.cursor_visible = !self.cursor_visible;
             self.last_blink = now_ms;
         }
-        true
+        moving || self.focused
     }
 }
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    let theme = dokka_theme::light();
+    let dark = site_is_dark();
+    let theme = theme::theme(dark);
     run(SearchDemo {
         magnifier: Arc::new(search_field_icon(theme.launchpad.search_text)),
-        settings_magnifier: Arc::new(search_icon(theme.settings.search_icon)),
-        launchpad_style: false,
+        toolbar_magnifier: Arc::new(search_icon(theme.settings.search_icon)),
+        style: Style::Settings,
         theme,
+        dark,
         query: String::new(),
         focused: false,
         cursor_visible: true,
         last_blink: 0.0,
+        chosen: 0,
+        menu: Glide::at(0.0),
+        last_frame: None,
     })
 }

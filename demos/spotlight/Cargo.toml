@@ -1,5 +1,5 @@
 [package]
-name = "dokka-demo-search-panel"
+name = "dokka-demo-spotlight"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -12,7 +12,7 @@ dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-liquid.workspace = true
-dokka-search-panel = { path = "../../components/search_panel" }
+dokka-spotlight = { path = "../../components/spotlight" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 

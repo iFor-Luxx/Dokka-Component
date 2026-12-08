@@ -244,6 +244,10 @@ impl SettingsDemo {
                 }
             }
             SettingsControl::Search => self.searching = true,
+            SettingsControl::ClearSearch => {
+                self.query.clear();
+                self.searching = true;
+            }
             SettingsControl::IconScale | SettingsControl::Strength => {
                 self.sliding = Some(control);
                 self.swells[usize::from(control == SettingsControl::Strength)].press();
@@ -353,6 +357,10 @@ impl SettingsDemo {
                 true
             }
             _ if key == "Backspace" => text.pop().is_some(),
+            _ if key == "Escape" && !text.is_empty() => {
+                text.clear();
+                true
+            }
             _ => false,
         }
     }

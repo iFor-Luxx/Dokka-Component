@@ -4,7 +4,7 @@ use dokka_liquid::{Bud, Budding, budding};
 use dokka_scene::Rect;
 use dokka_theme::search as measures;
 
-use crate::{SearchCategory, SearchPanelProps};
+use crate::{SpotlightCategory, SpotlightProps};
 
 pub(crate) const BAR_HEIGHT: f32 = measures::SEARCH_HEIGHT;
 /// Aire entre la barra y los accesos, y entre ellos.
@@ -18,7 +18,7 @@ pub(crate) const MAX_ROWS: usize = 6;
 pub(crate) const BOTTOM: f32 = 8.0;
 
 /// Con algo escrito o una categoría elegida se ven los resultados.
-pub(crate) fn showing_results(props: &SearchPanelProps) -> bool {
+pub(crate) fn showing_results(props: &SpotlightProps) -> bool {
     !props.query.is_empty() || props.category.is_some()
 }
 
@@ -28,7 +28,7 @@ pub(crate) fn buttons(bounds: Rect, bud: &Bud) -> Budding {
         height: BAR_HEIGHT,
         ..bounds
     };
-    budding(bar, SearchCategory::ALL.len(), CIRCLE_GAP, bud)
+    budding(bar, SpotlightCategory::ALL.len(), CIRCLE_GAP, bud)
 }
 
 /// La etiqueta número `index`.

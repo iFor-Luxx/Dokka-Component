@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use dokka_liquid::{Bud, Glide};
 use dokka_scene::{Bitmap, Rect};
-use dokka_search_panel::{
-    SearchCategory, SearchHit, SearchPanelItem, SearchPanelProps, filter_search_items,
-    search_panel_hit, search_panel_size,
+use dokka_spotlight::{
+    SpotlightCategory, SpotlightHit, SpotlightItem, SpotlightProps, filter_spotlight_items,
+    spotlight_hit, spotlight_size,
 };
 use dokka_theme::search as measures;
 use dokka_web_canvas::{Input, Response};
@@ -23,9 +23,9 @@ const TOP: f32 = 40.0;
 pub(crate) struct SearchDemo {
     images: Rc<RefCell<Vec<Option<Arc<Bitmap>>>>>,
     query: String,
-    category: Option<SearchCategory>,
+    category: Option<SpotlightCategory>,
     highlighted: usize,
-    hovered: Option<SearchCategory>,
+    hovered: Option<SpotlightCategory>,
     /// Se pidieron los accesos (se pulsó la barra).
     expanded: bool,
     /// Salida de los accesos redondos.
@@ -33,7 +33,7 @@ pub(crate) struct SearchDemo {
     /// Alto de la tarjeta mientras crece o se encoge.
     height: Glide,
     /// Lo último que se vio, para que se encoja con su contenido.
-    last_results: Vec<SearchPanelItem>,
+    last_results: Vec<SpotlightItem>,
     cursor_visible: bool,
     last_blink: f64,
     last_frame: Option<f64>,
@@ -71,14 +71,14 @@ impl SearchDemo {
         }
     }
 
-    pub(crate) fn props(&self) -> SearchPanelProps {
+    pub(crate) fn props(&self) -> SpotlightProps {
         let items = data::items(&self.images.borrow());
         let results = if !self.searching() {
             self.last_results.clone()
         } else {
-            filter_search_items(&items, &self.query, self.category)
+            filter_spotlight_items(&items, &self.query, self.category)
         };
-        SearchPanelProps {
+        SpotlightProps {
             query: self.query.clone(),
             highlighted: (self.searching() && !results.is_empty()).then_some(self.highlighted),
             results,
@@ -87,7 +87,7 @@ impl SearchDemo {
             buttons: self.buttons,
             height: self.height.value(),
             cursor_visible: self.cursor_visible,
-            ..SearchPanelProps::default()
+            ..SpotlightProps::default()
         }
     }
 
@@ -110,7 +110,7 @@ impl SearchDemo {
         let height = if self.buttons.taken() > 0.06 {
             measures::SEARCH_HEIGHT
         } else {
-            search_panel_size(&props).height
+            spotlight_size(&props).height
         };
         self.height.set_target(height);
         self.height.tick(seconds);
@@ -125,7 +125,7 @@ impl SearchDemo {
         }
     }
 
-    fn choose(&mut self, category: SearchCategory) {
+    fn choose(&mut self, category: SpotlightCategory) {
         // Pulsar la etiqueta ya elegida la quita.
         self.category = (self.category != Some(category)).then_some(category);
         self.highlighted = 0;
@@ -135,29 +135,28 @@ impl SearchDemo {
     pub(crate) fn handle(&mut self, input: Input, size: (f32, f32)) -> Response {
         let props = self.props();
         let scale = Self::scale(size);
-        let hit =
-            |x: f32, y: f32| search_panel_hit(Self::bounds(size), x / scale, y / scale, &props);
+        let hit = |x: f32, y: f32| spotlight_hit(Self::bounds(size), x / scale, y / scale, &props);
         match input {
             Input::Move { x, y } => {
                 let under = hit(x, y);
                 let before = (self.hovered, self.highlighted);
                 self.hovered = match under {
-                    Some(SearchHit::Category(category)) => Some(category),
+                    Some(SpotlightHit::Category(category)) => Some(category),
                     _ => None,
                 };
-                if let Some(SearchHit::Result(index)) = under {
+                if let Some(SpotlightHit::Result(index)) = under {
                     self.highlighted = index;
                 }
                 Response {
                     redraw: before != (self.hovered, self.highlighted),
-                    pointer: under.is_some_and(|h| h != SearchHit::Field),
+                    pointer: under.is_some_and(|h| h != SpotlightHit::Field),
                 }
             }
             Input::Down { x, y } => {
                 match hit(x, y) {
-                    Some(SearchHit::Field) => self.expanded = true,
-                    Some(SearchHit::Category(category)) => self.choose(category),
-                    Some(SearchHit::Result(index)) => self.highlighted = index,
+                    Some(SpotlightHit::Field) => self.expanded = true,
+                    Some(SpotlightHit::Category(category)) => self.choose(category),
+                    Some(SpotlightHit::Result(index)) => self.highlighted = index,
                     // Fuera: vuelve a ser solo la barra.
                     None => {
                         self.query.clear();
@@ -205,9 +204,9 @@ impl SearchDemo {
                 let step = if key == "ArrowRight" { 1 } else { 3 };
                 let next = self
                     .hovered
-                    .and_then(|current| SearchCategory::ALL.iter().position(|c| *c == current))
+                    .and_then(|current| SpotlightCategory::ALL.iter().position(|c| *c == current))
                     .map_or(0, |index| (index + step) % 4);
-                self.hovered = SearchCategory::ALL.get(next).copied();
+                self.hovered = SpotlightCategory::ALL.get(next).copied();
                 self.expanded = true;
                 self.buttons.open_now();
             }

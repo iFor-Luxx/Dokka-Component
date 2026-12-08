@@ -64,7 +64,7 @@ export const familias = [
   {
     nombre: "Apps y búsqueda",
     descripcion: "Para encontrar y abrir aplicaciones.",
-    slugs: ["app_tile", "app_grid", "search_panel"],
+    slugs: ["app_tile", "app_grid", "spotlight"],
   },
   {
     nombre: "Flotantes",

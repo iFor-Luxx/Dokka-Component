@@ -10,7 +10,7 @@ use dokka_theme::{Theme, search as measures};
 
 use crate::layout::{self, BAR_HEIGHT, BOTTOM, CHIPS_HEIGHT, MAX_ROWS, ROW_HEIGHT};
 use crate::{
-    SearchCategory, SearchHit, SearchPanelIcons, SearchPanelProps, search_panel_completion,
+    SpotlightCategory, SpotlightHit, SpotlightIcons, SpotlightProps, spotlight_completion,
 };
 
 const CARD_RADIUS: f32 = 26.0;
@@ -22,7 +22,7 @@ const ROW_RADIUS: f32 = 16.0;
 const RIGHT_ICON: f32 = 20.0;
 
 /// Tamaño que ocupa ahora: solo la barra, o la tarjeta de resultados.
-pub fn search_panel_size(props: &SearchPanelProps) -> Size {
+pub fn spotlight_size(props: &SpotlightProps) -> Size {
     let height = if layout::showing_results(props) {
         let rows = props.results.len().clamp(1, MAX_ROWS) as f32;
         BAR_HEIGHT + CHIPS_HEIGHT + rows * ROW_HEIGHT + BOTTOM
@@ -78,13 +78,13 @@ struct Parts {
 
 /// El buscador con su esquina en `bounds` (usa su `x`, `y` y ancho). Las piezas
 /// de cristal van en `tiles`.
-pub fn search_panel_panel(
+pub fn spotlight_panel(
     theme: &Theme,
-    drawings: &SearchPanelIcons,
+    drawings: &SpotlightIcons,
     bounds: Rect,
-    props: &SearchPanelProps,
+    props: &SpotlightProps,
 ) -> Overlay {
-    let mut size = search_panel_size(props);
+    let mut size = spotlight_size(props);
     if props.height > 0.0 {
         size.height = props.height.max(BAR_HEIGHT);
     }
@@ -150,19 +150,19 @@ pub fn search_panel_panel(
 
 /// Los cuellos líquidos que unen ahora la barra y sus accesos; quien pinta los
 /// funde con las piezas de `tiles`.
-pub fn search_panel_necks(bounds: Rect, props: &SearchPanelProps) -> Vec<Neck> {
+pub fn spotlight_necks(bounds: Rect, props: &SpotlightProps) -> Vec<Neck> {
     layout::buttons(bounds, &props.buttons).necks
 }
 
 /// Los accesos redondos que han salido de la barra.
 fn buttons(
     theme: &Theme,
-    drawings: &SearchPanelIcons,
+    drawings: &SpotlightIcons,
     droplets: &[Droplet],
-    props: &SearchPanelProps,
+    props: &SpotlightProps,
     parts: &mut Parts,
 ) {
-    for (category, droplet) in SearchCategory::ALL.into_iter().zip(droplets) {
+    for (category, droplet) in SpotlightCategory::ALL.into_iter().zip(droplets) {
         let area = droplet.bounds;
         if area.width <= 0.0 {
             continue;
@@ -227,9 +227,9 @@ fn faded(color: Color, amount: f32) -> Color {
 /// Lupa, lo escrito, la propuesta de autocompletar y el cursor.
 fn field_row(
     theme: &Theme,
-    drawings: &SearchPanelIcons,
+    drawings: &SpotlightIcons,
     field: Rect,
-    props: &SearchPanelProps,
+    props: &SpotlightProps,
     parts: &mut Parts,
 ) -> TextCursor {
     let middle = field.y + field.height / 2.0;
@@ -266,7 +266,7 @@ fn field_row(
                 .map(|item| item.category)
         })
         .filter(|_| layout::showing_results(props));
-    if let Some(rest) = search_panel_completion(props) {
+    if let Some(rest) = spotlight_completion(props) {
         let start = text_x + props.query_width;
         let area = Rect {
             x: start,
@@ -316,10 +316,10 @@ fn field_row(
 /// La línea, las etiquetas y las filas.
 fn results(
     theme: &Theme,
-    drawings: &SearchPanelIcons,
+    drawings: &SpotlightIcons,
     bounds: Rect,
     height: f32,
-    props: &SearchPanelProps,
+    props: &SpotlightProps,
     parts: &mut Parts,
 ) {
     // Con los accesos aún fuera la tarjeta es estrecha: el contenido se saldría.
@@ -337,7 +337,7 @@ fn results(
         },
         color: theme.tray.circle,
     });
-    for (index, category) in SearchCategory::ALL.into_iter().enumerate() {
+    for (index, category) in SpotlightCategory::ALL.into_iter().enumerate() {
         let area = layout::chip(bounds, index);
         let shown = reveal(area, bottom);
         if shown <= 0.0 {
@@ -446,34 +446,29 @@ fn results(
 }
 
 /// Lo que hay bajo el punto.
-pub fn search_panel_hit(
-    bounds: Rect,
-    x: f32,
-    y: f32,
-    props: &SearchPanelProps,
-) -> Option<SearchHit> {
+pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Option<SpotlightHit> {
     let inside = |a: Rect| x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height;
-    let categories = SearchCategory::ALL.into_iter().enumerate();
+    let categories = SpotlightCategory::ALL.into_iter().enumerate();
     if layout::showing_results(props) {
         for (index, category) in categories {
             if inside(layout::chip(bounds, index)) {
-                return Some(SearchHit::Category(category));
+                return Some(SpotlightHit::Category(category));
             }
         }
         let rows = props.results.len().min(MAX_ROWS);
         if let Some(index) = (0..rows).find(|&index| inside(layout::row(bounds, index))) {
-            return Some(SearchHit::Result(index));
+            return Some(SpotlightHit::Result(index));
         }
         return inside(layout::buttons(bounds, &Bud::default()).capsule)
-            .then_some(SearchHit::Field);
+            .then_some(SpotlightHit::Field);
     }
     let budding = layout::buttons(bounds, &props.buttons);
     for ((_, category), droplet) in categories.zip(&budding.droplets) {
         if droplet.shown >= 0.5 && inside(droplet.bounds) {
-            return Some(SearchHit::Category(category));
+            return Some(SpotlightHit::Category(category));
         }
     }
-    inside(budding.capsule).then_some(SearchHit::Field)
+    inside(budding.capsule).then_some(SpotlightHit::Field)
 }
 
 #[cfg(test)]
@@ -483,19 +478,19 @@ mod tests {
     #[test]
     fn nothing_spills_out_while_the_buttons_are_still_out() {
         let theme = dokka_theme::light();
-        let drawings = SearchPanelIcons::new(&theme);
+        let drawings = SpotlightIcons::new(&theme);
         let bounds = Rect {
             x: 0.0,
             y: 0.0,
             width: measures::WIDTH,
             height: BAR_HEIGHT,
         };
-        let props = SearchPanelProps {
+        let props = SpotlightProps {
             buttons: Bud::opened(),
             height: 300.0,
-            ..SearchPanelProps::default()
+            ..SpotlightProps::default()
         };
-        let overlay = search_panel_panel(&theme, &drawings, bounds, &props);
+        let overlay = spotlight_panel(&theme, &drawings, bounds, &props);
         let card = layout::buttons(bounds, &Bud::opened()).capsule.width;
         assert!(overlay.texts.iter().all(|text| text.x < card));
     }
@@ -508,18 +503,18 @@ mod tests {
             width: measures::WIDTH,
             height: BAR_HEIGHT,
         };
-        let mut props = SearchPanelProps::default();
+        let mut props = SpotlightProps::default();
         let right = bounds.width - 20.0;
         assert_eq!(
-            search_panel_hit(bounds, right, 20.0, &props),
-            Some(SearchHit::Field)
+            spotlight_hit(bounds, right, 20.0, &props),
+            Some(SpotlightHit::Field)
         );
         props.buttons = Bud::opened();
         assert_eq!(
-            search_panel_hit(bounds, right, 20.0, &props),
-            Some(SearchHit::Category(SearchCategory::Actions))
+            spotlight_hit(bounds, right, 20.0, &props),
+            Some(SpotlightHit::Category(SpotlightCategory::Actions))
         );
         props.query = "a".to_owned();
-        assert!(search_panel_size(&props).height > BAR_HEIGHT);
+        assert!(spotlight_size(&props).height > BAR_HEIGHT);
     }
 }

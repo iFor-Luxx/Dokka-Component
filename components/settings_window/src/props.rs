@@ -185,6 +185,8 @@ pub enum SettingsControl {
     Traffic(TrafficButton),
     /// El buscador.
     Search,
+    /// La ✕ que borra la búsqueda.
+    ClearSearch,
     /// Una fila de la lista lateral.
     Section(usize),
     /// Página anterior.

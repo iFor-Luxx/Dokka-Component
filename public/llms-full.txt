@@ -1616,6 +1616,8 @@ pub enum SettingsControl {
     Traffic(TrafficButton),
     /// El buscador.
     Search,
+    /// La ✕ que borra la búsqueda.
+    ClearSearch,
     /// Una fila de la lista lateral.
     Section(usize),
     /// Página anterior.
@@ -2682,7 +2684,7 @@ pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
 
 ### Search Field
 
-Casilla de búsqueda.
+Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas.
 
 Casilla de búsqueda sin saber qué es el Launchpad.
 
@@ -2696,6 +2698,12 @@ dokka add search_field
 ```
 
 ```rust
+/// El círculo y su aspa.
+pub struct SearchClear {
+    pub circle: Panel,
+    pub cross: Text,
+}
+
 /// Lo que necesita la casilla, sin significado.
 pub struct SearchFieldProps {
     pub screen: Size,
@@ -2706,11 +2714,23 @@ pub struct SearchFieldProps {
     pub cursor_visible: bool,
 }
 
+/// Sitio de la ✕ dentro de la casilla `field`.
+pub fn search_clear_bounds(field: Rect) -> Rect
+
+/// La ✕, solo cuando hay algo escrito.
+pub fn search_clear(field: Rect, query: &str) -> Option<SearchClear>
+
+/// `true` si el punto cae en la ✕ y hay algo que borrar.
+pub fn search_clear_at(field: Rect, query: &str, x: f32, y: f32) -> bool
+
 /// Único cursor para las tres casillas: la escena dice detrás de qué texto va
 /// (`text_x`), con qué estilo (`content`, `size`) y hasta dónde puede llegar
 /// (`max_x`); la plataforma mide ese texto y coloca ahí el cursor. Con la
 /// casilla vacía no lleva aire: queda al inicio.
 pub fn text_cursor(mut cursor: TextCursor) -> TextCursor
+
+/// `true` si `label` contiene lo escrito; sin nada escrito, siempre.
+pub fn search_matches(label: &str, query: &str) -> bool
 
 /// No cambia el aspecto de la casilla del Launchpad.
 pub fn settings_search_text(text_color: Color, bounds: Rect, query: &str) -> Text
@@ -2718,6 +2738,29 @@ pub fn settings_search_text(text_color: Color, bounds: Rect, query: &str) -> Tex
 /// Cursor vertical tras el texto medido (o tras el borde si está vacío).
 /// Siempre hay uno: `focused` lo oculta sin destruir la capa al enfocar.
 pub fn settings_search_cursor(cursor_color: Color, bounds: Rect, query: &str, focused: bool) -> TextCursor
+
+/// Anillo de color alrededor de la casilla enfocada.
+pub fn search_halo(field: Rect) -> Panel
+
+/// Zona del menú de `count` sugerencias bajo la casilla.
+pub fn suggestion_menu(field: Rect, count: usize) -> Rect
+
+/// Radio de las esquinas del menú.
+pub fn suggestion_radius() -> f32
+
+/// La fila `index` del menú; es también el hueco de su resaltado.
+pub fn suggestion_row(menu: Rect, index: usize) -> Rect
+
+/// El resaltado azul de la fila elegida.
+pub fn suggestion_highlight(menu: Rect, index: usize) -> Panel
+
+/// Sugerencia bajo el punto.
+pub fn suggestion_at(menu: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+
+pub const SUGGESTION_HEIGHT: f32;
+
+/// Esquina superior izquierda y tamaño de la casilla, centrada.
+pub fn search_bounds(props: &SearchFieldProps) -> Rect
 
 /// Fondo de la casilla: panel nítido con tinte, borde fino y radio.
 pub fn search_panel(theme: &Theme, props: &SearchFieldProps) -> Panel
@@ -4453,11 +4496,11 @@ pub fn app_at(props: &AppGridProps, x: f32, y: f32) -> Option<usize>
 pub fn empty_label(theme: &Theme, screen: Size) -> Text
 ```
 
-### Search Panel
+### Spotlight
 
-Buscador tipo Spotlight: barra, accesos rápidos y resultados con filtros.
+Buscador del sistema: barra, accesos rápidos y resultados con filtros.
 
-Buscador tipo Spotlight, en tres momentos: la barra sola; la barra con sus
+Spotlight, el buscador del sistema, en tres momentos: la barra sola; la barra con sus
 accesos redondos (apps, archivos, personas y acciones) cuando aún no se ha
 escrito; y los resultados, con etiquetas para filtrar y la propuesta de
 autocompletar.
@@ -4465,25 +4508,25 @@ autocompletar.
 No guarda estado ni mide texto: la app le pasa qué hay escrito, los
 resultados, cuánto se han abierto los accesos y el ancho de lo escrito.
 
-- Módulo: `crate::components::search_panel`
-- Página con demo: /catalogo/search_panel
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/search_panel/src/lib.rs
+- Módulo: `crate::components::spotlight`
+- Página con demo: /catalogo/spotlight
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/spotlight/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/spotlight/src/lib.rs
 
 ```bash
-dokka add search_panel
+dokka add spotlight
 ```
 
 ```rust
 /// Dibujos del buscador ya construidos con los colores del tema.
 /// Se reutilizan entre fotogramas: la plataforma solo repinta
 /// cuando recibe otro dibujo. Sin tema en caliente, basta con crearlos una vez.
-pub struct SearchPanelIcons {
+pub struct SpotlightIcons {
     // …campos privados
 }
 
 /// Qué clase de cosa es un resultado.
-pub enum SearchCategory {
+pub enum SpotlightCategory {
     Apps,
     Files,
     People,
@@ -4491,27 +4534,27 @@ pub enum SearchCategory {
 }
 
 /// Un resultado.
-pub struct SearchPanelItem {
+pub struct SpotlightItem {
     pub name: String,
     /// Línea pequeña bajo el nombre; vacía si no hay.
     pub detail: String,
-    pub category: SearchCategory,
+    pub category: SpotlightCategory,
     /// Icono ya resuelto; sin él se dibuja el de su categoría.
     pub image: Option<Arc<Bitmap>>,
 }
 
 /// Lo que necesita el buscador.
-pub struct SearchPanelProps {
+pub struct SpotlightProps {
     /// Lo escrito.
     pub query: String,
     /// Resultados ya filtrados en su orden; se muestran los 6 primeros.
-    pub results: Vec<SearchPanelItem>,
+    pub results: Vec<SpotlightItem>,
     /// Fila resaltada con flechas o cursor.
     pub highlighted: Option<usize>,
     /// Categoría elegida como filtro.
-    pub category: Option<SearchCategory>,
+    pub category: Option<SpotlightCategory>,
     /// Acceso o etiqueta bajo el cursor (o con el foco del teclado).
-    pub hovered: Option<SearchCategory>,
+    pub hovered: Option<SpotlightCategory>,
     /// Los accesos redondos: brotan de la barra cuando se queda vacía.
     pub buttons: Bud,
     /// Alto actual de la tarjeta mientras crece o se encoge; 0 usa el definitivo.
@@ -4521,58 +4564,58 @@ pub struct SearchPanelProps {
     pub cursor_visible: bool,
     /// Ancho de `query` con el tamaño del campo, medido por tu renderizador.
     pub query_width: f32,
-    /// Ancho de lo que devuelve `search_panel_completion`, medido igual.
+    /// Ancho de lo que devuelve `spotlight_completion`, medido igual.
     pub completion_width: f32,
 }
 
 /// Lo que hay bajo un punto.
-pub enum SearchHit {
+pub enum SpotlightHit {
     /// La barra de escribir.
     Field,
     /// Un acceso redondo o una etiqueta.
-    Category(SearchCategory),
+    Category(SpotlightCategory),
     /// Una fila de resultados.
     Result(usize),
 }
 
-impl SearchPanelIcons {
+impl SpotlightIcons {
     pub fn new(theme: &Theme) -> Self
     /// Lupa de la barra del buscador.
     pub fn field(&self) -> &Arc<Drawing>
     /// Lupa blanca de la barra superior para abrir el buscador.
     pub fn bar(&self) -> &Arc<Drawing>
     /// Dibujo de una categoría.
-    pub fn category(&self, category: SearchCategory) -> &Arc<Drawing>
+    pub fn category(&self, category: SpotlightCategory) -> &Arc<Drawing>
 }
 
-impl SearchCategory {
+impl SpotlightCategory {
     /// Nombre que se ve en las etiquetas.
     pub fn label(self) -> &'static str
 }
 
 /// Índices de `names` que contienen a `query`, ya ordenados y recortados a
 /// lo que cabe en el panel. Con la consulta vacía devuelve los primeros.
-pub fn filter_search_order(names: &[String], query: &str) -> Vec<usize>
+pub fn filter_spotlight_order(names: &[String], query: &str) -> Vec<usize>
 
 /// Los resultados que casan con la consulta y la categoría, ya ordenados.
-pub fn filter_search_items(items: &[SearchPanelItem], query: &str, category: Option<SearchCategory>) -> Vec<SearchPanelItem>
+pub fn filter_spotlight_items(items: &[SpotlightItem], query: &str, category: Option<SpotlightCategory>) -> Vec<SpotlightItem>
 
 /// Lo que falta por escribir del resultado resaltado, si empieza como la consulta.
-pub fn search_panel_completion(props: &SearchPanelProps) -> Option<String>
+pub fn spotlight_completion(props: &SpotlightProps) -> Option<String>
 
 /// Tamaño que ocupa ahora: solo la barra, o la tarjeta de resultados.
-pub fn search_panel_size(props: &SearchPanelProps) -> Size
+pub fn spotlight_size(props: &SpotlightProps) -> Size
 
 /// El buscador con su esquina en `bounds` (usa su `x`, `y` y ancho). Las piezas
 /// de cristal van en `tiles`.
-pub fn search_panel_panel(theme: &Theme, drawings: &SearchPanelIcons, bounds: Rect, props: &SearchPanelProps) -> Overlay
+pub fn spotlight_panel(theme: &Theme, drawings: &SpotlightIcons, bounds: Rect, props: &SpotlightProps) -> Overlay
 
 /// Los cuellos líquidos que unen ahora la barra y sus accesos; quien pinta los
 /// funde con las piezas de `tiles`.
-pub fn search_panel_necks(bounds: Rect, props: &SearchPanelProps) -> Vec<Neck>
+pub fn spotlight_necks(bounds: Rect, props: &SpotlightProps) -> Vec<Neck>
 
 /// Lo que hay bajo el punto.
-pub fn search_panel_hit(bounds: Rect, x: f32, y: f32, props: &SearchPanelProps) -> Option<SearchHit>
+pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Option<SpotlightHit>
 ```
 
 ## Flotantes

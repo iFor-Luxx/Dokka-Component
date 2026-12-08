@@ -5,7 +5,7 @@ use dokka_scene::Bitmap;
 
 /// Qué clase de cosa es un resultado.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum SearchCategory {
+pub enum SpotlightCategory {
     #[default]
     Apps,
     Files,
@@ -13,7 +13,7 @@ pub enum SearchCategory {
     Actions,
 }
 
-impl SearchCategory {
+impl SpotlightCategory {
     /// Todas, en el orden en que se muestran.
     pub const ALL: [Self; 4] = [Self::Apps, Self::Files, Self::People, Self::Actions];
 
@@ -30,28 +30,28 @@ impl SearchCategory {
 
 /// Un resultado.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct SearchPanelItem {
+pub struct SpotlightItem {
     pub name: String,
     /// Línea pequeña bajo el nombre; vacía si no hay.
     pub detail: String,
-    pub category: SearchCategory,
+    pub category: SpotlightCategory,
     /// Icono ya resuelto; sin él se dibuja el de su categoría.
     pub image: Option<Arc<Bitmap>>,
 }
 
 /// Lo que necesita el buscador.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct SearchPanelProps {
+pub struct SpotlightProps {
     /// Lo escrito.
     pub query: String,
     /// Resultados ya filtrados en su orden; se muestran los 6 primeros.
-    pub results: Vec<SearchPanelItem>,
+    pub results: Vec<SpotlightItem>,
     /// Fila resaltada con flechas o cursor.
     pub highlighted: Option<usize>,
     /// Categoría elegida como filtro.
-    pub category: Option<SearchCategory>,
+    pub category: Option<SpotlightCategory>,
     /// Acceso o etiqueta bajo el cursor (o con el foco del teclado).
-    pub hovered: Option<SearchCategory>,
+    pub hovered: Option<SpotlightCategory>,
     /// Los accesos redondos: brotan de la barra cuando se queda vacía.
     pub buttons: Bud,
     /// Alto actual de la tarjeta mientras crece o se encoge; 0 usa el definitivo.
@@ -61,17 +61,17 @@ pub struct SearchPanelProps {
     pub cursor_visible: bool,
     /// Ancho de `query` con el tamaño del campo, medido por tu renderizador.
     pub query_width: f32,
-    /// Ancho de lo que devuelve `search_panel_completion`, medido igual.
+    /// Ancho de lo que devuelve `spotlight_completion`, medido igual.
     pub completion_width: f32,
 }
 
 /// Lo que hay bajo un punto.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SearchHit {
+pub enum SpotlightHit {
     /// La barra de escribir.
     Field,
     /// Un acceso redondo o una etiqueta.
-    Category(SearchCategory),
+    Category(SpotlightCategory),
     /// Una fila de resultados.
     Result(usize),
 }

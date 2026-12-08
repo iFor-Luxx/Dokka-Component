@@ -1,5 +1,5 @@
 [package]
-name = "dokka-search-panel"
+name = "dokka-spotlight"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

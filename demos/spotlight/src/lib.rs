@@ -27,7 +27,7 @@ impl Demo for SearchDemo {
         // El buscador no mide texto: se lo decimos desde aquí.
         let size_of_text = dokka_theme::search::SEARCH_TEXT_SIZE;
         props.query_width = text_width(ctx, &props.query, size_of_text, false)?;
-        if let Some(rest) = dokka_search_panel::search_panel_completion(&props) {
+        if let Some(rest) = dokka_spotlight::spotlight_completion(&props) {
             props.completion_width = text_width(ctx, &rest, size_of_text, false)?;
         }
         let scale = f64::from(Self::scale(size));

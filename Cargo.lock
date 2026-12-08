@@ -445,21 +445,9 @@ name = "dokka-demo-search-field"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
- "dokka-scene",
- "dokka-search-field",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-search-panel"
-version = "0.0.2"
-dependencies = [
  "dokka-liquid",
  "dokka-scene",
- "dokka-search-panel",
+ "dokka-search-field",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -528,6 +516,19 @@ version = "0.0.2"
 dependencies = [
  "dokka-scene",
  "dokka-slider",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-spotlight"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-spotlight",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -853,17 +854,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-search-panel"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-liquid",
- "dokka-scene",
- "dokka-search-field",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-segmented-control"
 version = "0.0.2"
 dependencies = [
@@ -929,6 +919,17 @@ version = "0.0.2"
 dependencies = [
  "dokka-liquid",
  "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-spotlight"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-search-field",
  "dokka-theme",
 ]
 

@@ -7,7 +7,7 @@ use super::SearchFieldProps;
 use super::cursor::text_cursor;
 
 /// Esquina superior izquierda y tamaño de la casilla, centrada.
-fn search_bounds(props: &SearchFieldProps) -> Rect {
+pub fn search_bounds(props: &SearchFieldProps) -> Rect {
     let width = measures::search_width(props.screen.width);
     let height = measures::search_height(props.screen.height);
     Rect {

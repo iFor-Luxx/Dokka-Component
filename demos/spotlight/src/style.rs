@@ -2,9 +2,7 @@
 
 use dokka_liquid::Neck;
 use dokka_scene::{Color, Overlay, Rect};
-use dokka_search_panel::{
-    SearchPanelIcons, SearchPanelProps, search_panel_necks, search_panel_panel,
-};
+use dokka_spotlight::{SpotlightIcons, SpotlightProps, spotlight_necks, spotlight_panel};
 use dokka_theme::Theme;
 use dokka_web_canvas::{backdrop_color, paint_fused, paint_overlay};
 use wasm_bindgen::JsValue;
@@ -44,10 +42,10 @@ fn paint_liquid(
 pub(crate) fn paint(
     ctx: &CanvasRenderingContext2d,
     bounds: Rect,
-    props: &SearchPanelProps,
+    props: &SpotlightProps,
 ) -> Result<(), JsValue> {
     let theme = theme();
-    let icons = SearchPanelIcons::new(&theme);
-    let overlay = search_panel_panel(&theme, &icons, bounds, props);
-    paint_liquid(ctx, overlay, &search_panel_necks(bounds, props))
+    let icons = SpotlightIcons::new(&theme);
+    let overlay = spotlight_panel(&theme, &icons, bounds, props);
+    paint_liquid(ctx, overlay, &spotlight_necks(bounds, props))
 }

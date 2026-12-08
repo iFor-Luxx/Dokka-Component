@@ -8,7 +8,7 @@ use dokka_theme::search as measures;
 
 /// Índices de `names` que contienen a `query`, ya ordenados y recortados a
 /// lo que cabe en el panel. Con la consulta vacía devuelve los primeros.
-pub fn filter_search_order(names: &[String], query: &str) -> Vec<usize> {
+pub fn filter_spotlight_order(names: &[String], query: &str) -> Vec<usize> {
     let wanted = normalized(query.trim());
     if wanted.is_empty() {
         return (0..names.len().min(measures::MAX_RESULTS)).collect();
