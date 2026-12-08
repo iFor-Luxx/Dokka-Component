@@ -10,6 +10,7 @@ dokka-theme.workspace = true
 dokka-liquid.workspace = true
 dokka-checkbox = { path = "../checkbox" }
 dokka-dropdown-list = { path = "../dropdown_list" }
+dokka-switch = { path = "../switch" }
 dokka-text-field = { path = "../text_field" }
 
 [lints]

@@ -17,6 +17,7 @@ pub(crate) enum Case {
     Save,
     News,
     Steps,
+    Bottom,
 }
 
 impl Case {
@@ -26,6 +27,7 @@ impl Case {
             Self::Save => "Guardar…",
             Self::News => "Ver novedades",
             Self::Steps => "Añadir cuenta…",
+            Self::Bottom => "Compartir…",
         }
     }
 }
@@ -62,7 +64,21 @@ fn next(label: &'static str, enabled: bool) -> SheetButton<'static> {
 impl SheetDemo {
     pub(crate) fn sample(&self) -> Sample<'_> {
         let named = !self.name.text().trim().is_empty();
+        let switch = |index: usize, label| SheetItem::Switch {
+            label,
+            on: self.switches.get(index).is_some_and(|lens| lens.is_on()),
+        };
         match (self.case, self.step) {
+            (Case::Bottom, _) => Sample {
+                title: "Compartir álbum",
+                body: "Cualquiera con el enlace podrá ver estas fotos.".to_owned(),
+                items: vec![
+                    switch(0, "Permitir comentarios"),
+                    switch(1, "Permitir descargas"),
+                    switch(2, "Avisarme de fotos nuevas"),
+                ],
+                buttons: vec![CANCEL, next("Copiar enlace", true)],
+            },
             (Case::Save, _) => Sample {
                 title: "Guardar",
                 body: String::new(),

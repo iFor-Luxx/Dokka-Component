@@ -567,6 +567,7 @@ dependencies = [
  "dokka-dropdown-list",
  "dokka-scene",
  "dokka-sheet",
+ "dokka-switch",
  "dokka-text-field",
  "dokka-theme",
  "dokka-web-canvas",
@@ -1026,6 +1027,7 @@ dependencies = [
  "dokka-dropdown-list",
  "dokka-liquid",
  "dokka-scene",
+ "dokka-switch",
  "dokka-text-field",
  "dokka-theme",
 ]

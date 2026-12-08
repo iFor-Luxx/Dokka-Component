@@ -5082,7 +5082,7 @@ pub const ALERT_RADIUS: f32;
 
 ### Sheet
 
-Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos.
+Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo.
 
 Hoja al estilo macOS (el "sheet"): una tarjeta de cristal que flota sobre su
 ventana, atenuada hasta que se cierra, para una tarea corta. Lleva título,
@@ -5091,6 +5091,9 @@ texto, un contenido a tu gusto y los botones abajo a la derecha.
 [`sheet`] la dibuja, [`sheet_hit`] dice qué se pulsa, [`sheet_key`] qué
 botón pulsa una tecla y [`SheetMotion`] la hace bajar, irse y cambiar de
 alto.
+
+Con [`SheetPlace::Bottom`] sube desde abajo como en iPhone y iPad, y
+[`SheetDrawer`] la deja jalar de su barrita.
 
 - Módulo: `crate::components::sheet`
 - Página con demo: /catalogo/sheet
@@ -5102,9 +5105,22 @@ dokka add sheet
 ```
 
 ```rust
+/// Cuánto asoma la hoja y entre qué alturas descansa.
+pub struct SheetDrawer {
+    // …campos privados
+}
+
 /// El movimiento de una hoja.
 pub struct SheetMotion {
     // …campos privados
+}
+
+/// De dónde sale la hoja.
+pub enum SheetPlace {
+    /// Cuelga de lo alto de su ventana, como en macOS.
+    Hanging,
+    /// Sube desde abajo con una barrita para jalarla, como en iPhone y iPad.
+    Bottom,
 }
 
 /// Qué hace un botón, y por tanto cómo se ve y qué tecla lo pulsa.
@@ -5154,10 +5170,18 @@ pub enum SheetItem<'a> {
         label: &'a str,
         checked: bool,
     },
+    /// Texto a la izquierda e interruptor a la derecha.
+    Switch {
+        label: &'a str,
+        on: bool,
+    },
 }
 
 /// Qué dice la hoja y cómo está.
 pub struct SheetProps<'a> {
+    pub place: SheetPlace,
+    /// Solo abajo: las filas desde esta se ven al jalarla hacia arriba.
+    pub fold: Option<usize>,
     pub title: &'a str,
     /// Texto bajo el título; vacío si no lleva.
     pub body: &'a str,
@@ -5180,7 +5204,7 @@ pub enum SheetHit {
     /// La ✕ de un campo.
     Clear(usize),
     Choice(usize),
-    /// Un botón de opción o una casilla.
+    /// Un botón de opción, una casilla o un interruptor.
     Mark(usize),
 }
 
@@ -5195,7 +5219,34 @@ pub struct SheetParts {
     pub choices: Vec<Overlay>,
     pub marks: Vec<(Panel, Option<Icon>, Text)>,
     pub buttons: Vec<(Panel, Text)>,
+    /// Interruptores: su zona, y su pista y tirador.
+    pub switches: Vec<(Rect, [Panel; 2])>,
+    /// La barrita para jalar la hoja de abajo.
+    pub grabber: Option<Panel>,
+    /// Alto con todas las filas; `glass` mide el de reposo.
+    pub full: f32,
     // …campos privados
+}
+
+impl SheetDrawer {
+    /// Sube hasta `rest`; jalándola llega a `full`.
+    pub fn open(rest: f32, full: f32) -> Self
+    pub fn press(&mut self, y: f32)
+    pub fn drag(&mut self, y: f32)
+    /// Suelta: va a la altura que toque o se cierra.
+    pub fn release(&mut self)
+    pub fn close(&mut self)
+    pub fn is_held(&self) -> bool
+    pub fn is_closing(&self) -> bool
+    pub fn is_gone(&self) -> bool
+    /// Alto de la hoja: nunca menos que el de reposo.
+    pub fn height(&self) -> f32
+    /// Cuánto está hundida bajo su sitio.
+    pub fn sunk(&self) -> f32
+    /// Opacidad del oscurecido.
+    pub fn opacity(&self) -> f32
+    /// Avanza `seconds`; `true` mientras se mueva sola.
+    pub fn tick(&mut self, seconds: f32) -> bool
 }
 
 impl SheetMotion {
@@ -5224,7 +5275,7 @@ impl<'a> SheetButton<'a> {
 /// Escape el de cancelar.
 pub fn sheet_key(buttons: &[SheetButton], key: &str) -> Option<usize>
 
-/// La hoja colgada de `window`, con su alto natural.
+/// La hoja en `window`, con su alto de reposo: colgada de arriba o pegada abajo.
 pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure) -> SheetParts
 
 /// La casilla de opciones de la fila `item`, para colgar de ella su menú.

@@ -4,13 +4,14 @@
 use dokka_checkbox::{checkbox, checkbox_hit, radio_button};
 use dokka_dropdown_list::{DROPDOWN_LIST_HEIGHT, dropdown_list_button};
 use dokka_scene::{Color, Icon, Overlay, Panel, Rect, Text, TextAlign};
+use dokka_switch::{SwitchProps, switch_panels, switch_touch};
 use dokka_text_field::{
     TextEdit, TextFieldHit, TextFieldParts, TextFieldProps, text_field, text_field_hit,
 };
 use dokka_theme::Theme;
 
 use crate::wrap::wrap;
-use crate::{Measure, SheetHit, SheetItem, SheetProps, SheetRole};
+use crate::{Measure, SheetHit, SheetItem, SheetPlace, SheetProps, SheetRole};
 
 pub const SHEET_WIDTH: f32 = 420.0;
 pub const SHEET_RADIUS: f32 = 28.0;
@@ -28,6 +29,11 @@ const FIELD: f32 = 28.0;
 const MARK_ROW: f32 = 26.0;
 /// Columna del icono de una novedad.
 const FEATURE: f32 = 48.0;
+const SWITCH_ROW: f32 = 38.0;
+/// La hoja de abajo: ancho, separación de los bordes y esquinas.
+const BOTTOM_WIDTH: f32 = 520.0;
+const BOTTOM_MARGIN: f32 = 10.0;
+const BOTTOM_RADIUS: f32 = 38.0;
 const ACCENT: Color = Color::rgba(0, 122, 255, 255);
 
 /// Zona pulsable de una fila.
@@ -36,6 +42,7 @@ enum Zone {
     Field(Rect, TextEdit),
     Choice(Rect),
     Mark(f32, f32, f32),
+    Switch(Rect),
 }
 
 /// Lo que hay que pintar, en este orden.
@@ -50,6 +57,12 @@ pub struct SheetParts {
     pub choices: Vec<Overlay>,
     pub marks: Vec<(Panel, Option<Icon>, Text)>,
     pub buttons: Vec<(Panel, Text)>,
+    /// Interruptores: su zona, y su pista y tirador.
+    pub switches: Vec<(Rect, [Panel; 2])>,
+    /// La barrita para jalar la hoja de abajo.
+    pub grabber: Option<Panel>,
+    /// Alto con todas las filas; `glass` mide el de reposo.
+    pub full: f32,
     zones: Vec<(usize, Zone)>,
 }
 
@@ -79,12 +92,38 @@ fn text(x: f32, center_y: f32, content: String, size: f32, is_bold: bool, color:
     }
 }
 
-/// La hoja colgada de `window`, con su alto natural.
+/// La hoja en `window`, con su alto de reposo: colgada de arriba o pegada abajo.
 pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure) -> SheetParts {
+    match props.place {
+        SheetPlace::Hanging => layout(theme, props, window, window.y + HANG, measure),
+        // Primero se mide y luego se coloca desde el borde de abajo.
+        SheetPlace::Bottom => {
+            let rest = layout(theme, props, window, window.y, measure)
+                .glass
+                .bounds
+                .height;
+            let y = window.y + window.height - BOTTOM_MARGIN - rest;
+            layout(theme, props, window, y, measure)
+        }
+    }
+}
+
+fn layout(
+    theme: &Theme,
+    props: &SheetProps,
+    window: Rect,
+    y: f32,
+    measure: &Measure,
+) -> SheetParts {
+    let bottom = props.place == SheetPlace::Bottom;
     let ink = theme.menu.text;
-    let width = SHEET_WIDTH.min(window.width - 24.0);
+    let width = if bottom {
+        BOTTOM_WIDTH.min(window.width - BOTTOM_MARGIN * 2.0)
+    } else {
+        SHEET_WIDTH.min(window.width - 24.0)
+    };
+    let radius = if bottom { BOTTOM_RADIUS } else { SHEET_RADIUS };
     let x = (window.x + (window.width - width) / 2.0).round();
-    let y = window.y + HANG;
     let space = width - EDGE * 2.0;
 
     // Los controles toman sus colores del texto, así valen en claro y oscuro.
@@ -105,10 +144,23 @@ pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure)
         choices: Vec::new(),
         marks: Vec::new(),
         buttons: Vec::new(),
+        switches: Vec::new(),
+        grabber: bottom.then(|| {
+            let handle = Rect {
+                x: x + width / 2.0 - 18.0,
+                y: y + 9.0,
+                width: 36.0,
+                height: 5.0,
+            };
+            flat(handle, 2.5, faded(ink, 70))
+        }),
+        full: 0.0,
         zones: Vec::new(),
     };
 
-    let mut top = y + 22.0;
+    let mut top = y + if bottom { 30.0 } else { 22.0 };
+    // Dónde acaban las filas que se ven en reposo.
+    let mut fold = None;
     parts.texts.push(text(
         x + EDGE,
         top + 10.0,
@@ -130,6 +182,9 @@ pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure)
     top += 18.0;
 
     for (index, item) in props.items.iter().enumerate() {
+        if bottom && props.fold == Some(index) {
+            fold = Some(top);
+        }
         let control = Rect {
             x: x + EDGE + LABEL,
             y: top,
@@ -225,6 +280,29 @@ pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure)
                     .push((index, Zone::Mark(x + EDGE, middle, wide)));
                 top += MARK_ROW;
             }
+            SheetItem::Switch { label, on } => {
+                let row = Rect {
+                    x: x + EDGE,
+                    y: top,
+                    width: space,
+                    height: SWITCH_ROW,
+                };
+                parts.texts.push(text(
+                    row.x,
+                    top + SWITCH_ROW / 2.0,
+                    (*label).to_owned(),
+                    14.0,
+                    false,
+                    ink,
+                ));
+                // `switch_touch` deja un margen a la derecha; aquí no hace falta.
+                let mut touch = switch_touch(row);
+                touch.x = row.x + row.width - touch.width;
+                let panels = switch_panels(&look, touch, &SwitchProps { on: *on });
+                parts.switches.push((touch, panels));
+                parts.zones.push((index, Zone::Switch(touch)));
+                top += SWITCH_ROW;
+            }
         }
     }
     top += 14.0;
@@ -237,7 +315,10 @@ pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure)
         }
     }
 
-    // Los botones, de derecha a izquierda desde la esquina.
+    // Los botones, de derecha a izquierda desde la esquina. Abajo se quedan en
+    // el borde de la hoja aunque haya filas escondidas debajo de ellos.
+    let hidden = fold.map_or(0.0, |fold| top - 14.0 - fold);
+    let top = top - hidden;
     let mut right = x + width - BUTTON_EDGE;
     for (index, button) in props.buttons.iter().enumerate().rev() {
         let wide = (measure(button.label, 13.0, false) + 30.0).max(BUTTON_MIN);
@@ -291,11 +372,12 @@ pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure)
             width,
             height: top + BUTTON + BUTTON_EDGE - y,
         },
-        corner_radius: SHEET_RADIUS,
+        corner_radius: radius,
         border_width: 1.0,
         tint: theme.menu.background,
         border: theme.menu.border,
     };
+    parts.full = parts.glass.bounds.height + hidden;
     parts
 }
 
@@ -343,6 +425,7 @@ pub fn sheet_hit(parts: &SheetParts, props: &SheetProps, x: f32, y: f32) -> Opti
         Zone::Mark(left, middle, wide) => {
             checkbox_hit(*left, *middle, *wide, x, y).then_some(SheetHit::Mark(*index))
         }
+        Zone::Switch(touch) => inside(*touch, x, y).then_some(SheetHit::Mark(*index)),
     })
 }
 

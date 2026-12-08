@@ -3,8 +3,10 @@
 use dokka_dropdown_list::{dropdown_list_hit, dropdown_list_menu_bounds};
 use dokka_scene::Rect;
 use dokka_sheet::{
-    SheetHit, SheetMotion, SheetParts, SheetProps, SheetRole, sheet_choice, sheet_hit, sheet_key,
+    SheetDrawer, SheetHit, SheetMotion, SheetParts, SheetPlace, SheetProps, SheetRole,
+    sheet_choice, sheet_hit, sheet_key,
 };
+use dokka_switch::Lens;
 use dokka_text_field::TextEdit;
 use dokka_web_canvas::{Input, Response, contains};
 
@@ -23,6 +25,9 @@ pub(crate) struct SheetDemo {
     pub case: Case,
     pub step: usize,
     pub motion: Option<SheetMotion>,
+    /// La hoja de abajo, en lugar de `motion`.
+    pub drawer: Option<SheetDrawer>,
+    pub switches: [Lens; 3],
     /// La hoja recién abierta aún no sabe su alto.
     pub unsized_yet: bool,
     pub name: TextEdit,
@@ -50,6 +55,8 @@ impl SheetDemo {
             case: Case::default(),
             step: 0,
             motion: None,
+            drawer: None,
+            switches: [Lens::at(true), Lens::at(false), Lens::at(false)],
             unsized_yet: false,
             name: TextEdit::default(),
             folder: 0,
@@ -75,6 +82,7 @@ impl SheetDemo {
             "guardar" => Case::Save,
             "novedades" => Case::News,
             "pasos" => Case::Steps,
+            "inferior" => Case::Bottom,
             _ => return false,
         };
         self.open();
@@ -82,7 +90,10 @@ impl SheetDemo {
     }
 
     fn open(&mut self) {
-        self.motion = Some(SheetMotion::open(0.0));
+        let bottom = self.case == Case::Bottom;
+        self.motion = (!bottom).then(|| SheetMotion::open(0.0));
+        // Su alto lo pone el primer pintado.
+        self.drawer = bottom.then(|| SheetDrawer::open(1.0, 1.0));
         self.unsized_yet = true;
         self.step = 0;
         self.name = TextEdit::new(if self.case == Case::Save {
@@ -101,6 +112,7 @@ impl SheetDemo {
     /// Abierta y sin estar yéndose.
     fn active(&self) -> bool {
         self.motion.is_some_and(|motion| !motion.is_closing())
+            || self.drawer.is_some_and(|drawer| !drawer.is_closing())
     }
 
     fn at(&self, x: f32, y: f32) -> Option<SheetHit> {
@@ -112,7 +124,39 @@ impl SheetDemo {
             buttons: &sample.buttons,
             ..SheetProps::default()
         };
-        sheet_hit(self.shown.as_ref()?, &props, x, y)
+        let parts = self.shown.as_ref()?;
+        let Some(drawer) = self.drawer else {
+            return sheet_hit(parts, &props, x, y);
+        };
+        // Los botones solo se hunden con la hoja; las filas además suben al crecer.
+        let y = y - drawer.sunk();
+        if let Some(hit @ SheetHit::Button(_)) = sheet_hit(parts, &props, x, y) {
+            return Some(hit);
+        }
+        let buttons = parts.buttons.first()?.0.bounds.y;
+        let grown = drawer.height() - parts.glass.bounds.height;
+        (y < buttons)
+            .then(|| sheet_hit(parts, &props, x, y + grown))
+            .flatten()
+            .filter(|hit| !matches!(hit, SheetHit::Button(_)))
+    }
+
+    /// El punto está en la hoja de abajo, fuera de sus controles: se puede jalar.
+    fn on_drawer(&self, x: f32, y: f32) -> bool {
+        let (Some(drawer), Some(parts)) = (self.drawer, self.shown.as_ref()) else {
+            return false;
+        };
+        let rest = parts.glass.bounds;
+        let top = rest.y + rest.height - drawer.height() + drawer.sunk();
+        self.active() && x >= rest.x && x < rest.x + rest.width && y >= top
+    }
+
+    pub(crate) fn place(&self) -> SheetPlace {
+        if self.case == Case::Bottom {
+            SheetPlace::Bottom
+        } else {
+            SheetPlace::Hanging
+        }
     }
 
     /// Dónde está el menú de carpetas.
@@ -129,6 +173,9 @@ impl SheetDemo {
     fn close(&mut self) {
         if let Some(motion) = &mut self.motion {
             motion.close();
+        }
+        if let Some(drawer) = &mut self.drawer {
+            drawer.close();
         }
         self.menu = None;
     }
@@ -153,7 +200,11 @@ impl SheetDemo {
             SheetHit::Clear(_) => self.name.clear(),
             SheetHit::Choice(_) => self.menu = Some(Some(self.folder)),
             SheetHit::Mark(index) => {
-                if self.case == Case::Save {
+                if self.case == Case::Bottom {
+                    if let Some(lens) = self.switches.get_mut(index) {
+                        lens.set(!lens.is_on());
+                    }
+                } else if self.case == Case::Save {
                     self.hide = !self.hide;
                 } else {
                     self.usage = index;
@@ -222,6 +273,12 @@ impl SheetDemo {
 
     fn up(&mut self, x: f32, y: f32) {
         let held = self.held.take();
+        if let Some(drawer) = &mut self.drawer
+            && drawer.is_held()
+        {
+            drawer.release();
+            return;
+        }
         if let Some(_lit) = self.menu {
             let option = self
                 .menu_bounds()
@@ -245,6 +302,9 @@ impl SheetDemo {
     pub(crate) fn handle(&mut self, input: Input, _size: (f32, f32)) -> Response {
         let redraw = match input {
             Input::Move { x, y } => {
+                if let Some(drawer) = &mut self.drawer {
+                    drawer.drag(y);
+                }
                 if self.menu.is_some() {
                     let option = self
                         .menu_bounds()
@@ -261,6 +321,12 @@ impl SheetDemo {
                 if self.menu.is_none() {
                     self.hovered = self.at(x, y);
                     self.held = self.hovered;
+                    if self.held.is_none()
+                        && self.on_drawer(x, y)
+                        && let Some(drawer) = &mut self.drawer
+                    {
+                        drawer.press(y);
+                    }
                 }
                 true
             }
@@ -269,6 +335,9 @@ impl SheetDemo {
                 true
             }
             Input::Leave => {
+                if let Some(drawer) = &mut self.drawer {
+                    drawer.release();
+                }
                 self.hovered = None;
                 self.held = None;
                 self.over_opener = false;
@@ -301,6 +370,16 @@ impl SheetDemo {
                 self.shown = None;
                 moving = false;
             }
+        }
+        if let Some(drawer) = &mut self.drawer {
+            moving |= drawer.tick(seconds);
+            if drawer.is_gone() {
+                self.drawer = None;
+                self.shown = None;
+            }
+        }
+        for lens in &mut self.switches {
+            moving |= lens.tick(seconds);
         }
         // El cursor del campo parpadea mientras la hoja esté abierta.
         if self.field().is_some() && self.active() {

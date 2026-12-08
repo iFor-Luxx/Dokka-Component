@@ -2,11 +2,12 @@
 
 use dokka_dropdown_list::{DropdownListProps, dropdown_list_menu};
 use dokka_scene::{Color, Overlay, Panel, Rect, Shadow, Text, TextAlign};
-use dokka_sheet::{SheetHit, SheetMotion, SheetParts, SheetProps, sheet};
+use dokka_sheet::{SheetDrawer, SheetHit, SheetMotion, SheetParts, SheetProps, sheet};
+use dokka_switch::{Lens, switch_liquid};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    clip_rounded, paint_icon, paint_panel, paint_shadow, paint_text, paint_wallpaper, site_is_dark,
-    text_width,
+    clip_rounded, paint_icon, paint_lifted, paint_panel, paint_shadow, paint_text, paint_wallpaper,
+    site_is_dark, text_width,
 };
 use wasm_bindgen::JsValue;
 use web_sys::CanvasRenderingContext2d;
@@ -132,7 +133,7 @@ impl SheetDemo {
         theme: &Theme,
         window: Rect,
     ) -> Result<(), JsValue> {
-        if self.motion.is_none() {
+        if self.motion.is_none() && self.drawer.is_none() {
             return Ok(());
         }
         let measure = |content: &str, points: f32, bold: bool| {
@@ -146,6 +147,8 @@ impl SheetDemo {
             _ => None,
         };
         let props = SheetProps {
+            place: self.place(),
+            fold: Some(1),
             title: sample.title,
             body: &sample.body,
             items: &sample.items,
@@ -155,8 +158,22 @@ impl SheetDemo {
             hovered: self.hovered,
             pressed,
         };
-        let parts = sheet(theme, &props, window, &measure);
+        let mut parts = sheet(theme, &props, window, &measure);
+        // Los interruptores en movimiento, como lente.
+        for ((touch, panels), lens) in parts.switches.iter_mut().zip(&self.switches) {
+            *panels = switch_liquid(theme, *touch, lens);
+        }
         let natural = parts.glass.bounds.height;
+        if let Some(drawer) = &mut self.drawer {
+            if self.unsized_yet {
+                *drawer = SheetDrawer::open(natural, parts.full);
+                self.unsized_yet = false;
+            }
+            let drawer = *drawer;
+            lower(ctx, &parts, &drawer, &self.switches, site_is_dark())?;
+            self.shown = Some(parts);
+            return Ok(());
+        }
         let Some(motion) = &mut self.motion else {
             return Ok(());
         };
@@ -274,7 +291,9 @@ fn card(
         .and_then(|()| ctx.scale(f64::from(scale), f64::from(scale)))
         .and_then(|()| ctx.translate(f64::from(-cx), f64::from(-b.y)))
         // Los botones siguen al borde de abajo mientras cambia el alto.
-        .and_then(|()| inside(ctx, parts, height - b.height));
+        .and_then(|()| rows(ctx, parts))
+        .and_then(|()| ctx.translate(0.0, f64::from(height - b.height)))
+        .and_then(|()| buttons(ctx, parts));
     ctx.restore();
     painted
 }
@@ -293,7 +312,63 @@ fn plain(ctx: &CanvasRenderingContext2d, overlay: &Overlay) -> Result<(), JsValu
     Ok(())
 }
 
-fn inside(ctx: &CanvasRenderingContext2d, parts: &SheetParts, below: f32) -> Result<(), JsValue> {
+/// La hoja de abajo: crece hacia arriba o se hunde, con los botones pegados a
+/// su borde y las filas escondidas tapadas por ellos.
+fn lower(
+    ctx: &CanvasRenderingContext2d,
+    parts: &SheetParts,
+    drawer: &SheetDrawer,
+    lenses: &[Lens],
+    dark: bool,
+) -> Result<(), JsValue> {
+    let rest = parts.glass.bounds;
+    let grown = drawer.height() - rest.height;
+    let mut glass = parts.glass;
+    glass.bounds = Rect {
+        y: rest.y - grown + drawer.sunk(),
+        height: drawer.height(),
+        ..rest
+    };
+    ctx.save();
+    ctx.set_global_alpha(f64::from(drawer.opacity()));
+    let dimmed = paint_panel(ctx, &parts.dim);
+    ctx.restore();
+    dimmed?;
+    glass::paint(ctx, &glass, dark)?;
+    ctx.save();
+    let painted = clip_rounded(ctx, glass.bounds, glass.corner_radius).and_then(|()| {
+        if let Some(grabber) = parts.grabber {
+            let mut handle = grabber;
+            handle.bounds.y += drawer.sunk() - grown;
+            paint_panel(ctx, &handle)?;
+        }
+        let floor = parts.buttons.first().map_or(rest.y, |(b, _)| b.bounds.y) - 8.0;
+        let above = Rect {
+            height: floor + drawer.sunk() - glass.bounds.y,
+            ..glass.bounds
+        };
+        ctx.save();
+        let written = clip_rounded(ctx, above, 0.0).and_then(|()| {
+            ctx.translate(0.0, f64::from(drawer.sunk() - grown))?;
+            rows(ctx, parts)?;
+            // El tirador abierto en lente va encima.
+            for ((_, [_, knob]), lens) in parts.switches.iter().zip(lenses) {
+                if lens.lift() > 0.0 {
+                    paint_lifted(ctx, knob, lens.lift())?;
+                }
+            }
+            Ok(())
+        });
+        ctx.restore();
+        written?;
+        ctx.translate(0.0, f64::from(drawer.sunk()))?;
+        buttons(ctx, parts)
+    });
+    ctx.restore();
+    painted
+}
+
+fn rows(ctx: &CanvasRenderingContext2d, parts: &SheetParts) -> Result<(), JsValue> {
     for icon in &parts.icons {
         paint_icon(ctx, icon)?;
     }
@@ -333,7 +408,14 @@ fn inside(ctx: &CanvasRenderingContext2d, parts: &SheetParts, below: f32) -> Res
         }
         paint_text(ctx, label)?;
     }
-    ctx.translate(0.0, f64::from(below))?;
+    for (_, [track, knob]) in &parts.switches {
+        paint_panel(ctx, track)?;
+        paint_panel(ctx, knob)?;
+    }
+    Ok(())
+}
+
+fn buttons(ctx: &CanvasRenderingContext2d, parts: &SheetParts) -> Result<(), JsValue> {
     for (panel, label) in &parts.buttons {
         paint_panel(ctx, panel)?;
         paint_text(ctx, label)?;

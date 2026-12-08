@@ -13,6 +13,7 @@ dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-sheet = { path = "../../components/sheet" }
 dokka-dropdown-list = { path = "../../components/dropdown_list" }
+dokka-switch = { path = "../../components/switch" }
 dokka-text-field = { path = "../../components/text_field" }
 lucide-icons.workspace = true
 wasm-bindgen.workspace = true

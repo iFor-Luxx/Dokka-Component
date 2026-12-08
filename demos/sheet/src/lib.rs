@@ -1,5 +1,6 @@
 //! Demo de la hoja sobre una ventana: guardar un documento, las novedades de
-//! una app y un asistente de tres pasos.
+//! una app, un asistente de tres pasos y la hoja que sube desde abajo, que se
+//! jala de su barrita.
 
 mod cases;
 mod glass;

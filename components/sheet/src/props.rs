@@ -4,6 +4,16 @@ use dokka_text_field::TextEdit;
 /// Ancho de un texto dado su tamaño y si va en negrita; solo tu pintor lo sabe.
 pub type Measure<'a> = dyn Fn(&str, f32, bool) -> f32 + 'a;
 
+/// De dónde sale la hoja.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SheetPlace {
+    /// Cuelga de lo alto de su ventana, como en macOS.
+    #[default]
+    Hanging,
+    /// Sube desde abajo con una barrita para jalarla, como en iPhone y iPad.
+    Bottom,
+}
+
 /// Qué hace un botón, y por tanto cómo se ve y qué tecla lo pulsa.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SheetRole {
@@ -65,11 +75,19 @@ pub enum SheetItem<'a> {
         label: &'a str,
         checked: bool,
     },
+    /// Texto a la izquierda e interruptor a la derecha.
+    Switch {
+        label: &'a str,
+        on: bool,
+    },
 }
 
 /// Qué dice la hoja y cómo está.
 #[derive(Debug, Clone, Default)]
 pub struct SheetProps<'a> {
+    pub place: SheetPlace,
+    /// Solo abajo: las filas desde esta se ven al jalarla hacia arriba.
+    pub fold: Option<usize>,
     pub title: &'a str,
     /// Texto bajo el título; vacío si no lleva.
     pub body: &'a str,
@@ -93,7 +111,7 @@ pub enum SheetHit {
     /// La ✕ de un campo.
     Clear(usize),
     Choice(usize),
-    /// Un botón de opción o una casilla.
+    /// Un botón de opción, una casilla o un interruptor.
     Mark(usize),
 }
 
