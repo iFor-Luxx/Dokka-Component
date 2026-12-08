@@ -92,6 +92,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-color-well"
+version = "0.0.2"
+dependencies = [
+ "dokka-popover",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-control-center-panel"
 version = "0.0.2"
 dependencies = [
@@ -231,6 +240,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-color-well"
+version = "0.0.2"
+dependencies = [
+ "dokka-color-well",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window",
+ "dokka-window-controls",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-control-center-panel"
 version = "0.0.2"
 dependencies = [
@@ -267,6 +292,23 @@ dependencies = [
  "dokka-theme",
  "dokka-web-canvas",
  "js-sys",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-disclosure"
+version = "0.0.2"
+dependencies = [
+ "dokka-checkbox",
+ "dokka-disclosure",
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window",
+ "dokka-window-controls",
+ "lucide-icons",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -819,6 +861,15 @@ dependencies = [
  "dokka-window-controls",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "dokka-disclosure"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-theme",
 ]
 
 [[package]]

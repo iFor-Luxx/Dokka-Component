@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 50 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 52 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -98,4 +98,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Sidebar](/catalogo/sidebar): Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. `dokka add sidebar`
 - [Table](/catalogo/table): Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. `dokka add table`
 - [Stepper](/catalogo/stepper): Cápsula pequeña que sube y baja un valor: de cristal, se deja jalar y repite al mantenerla. `dokka add stepper`
+- [Disclosure](/catalogo/disclosure): Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren. `dokka add disclosure`
+- [Color Well](/catalogo/color_well): Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. `dokka add color_well`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 50 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 52 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -6716,6 +6716,226 @@ pub fn stepper_hit(style: StepperStyle, bounds: Rect, x: f32, y: f32) -> Option<
 
 /// El valor tras un paso, sin salirse de `range`.
 pub fn stepper_step(value: i64, side: StepperSide, increment: i64, range: (i64, i64)) -> i64
+```
+
+### Disclosure
+
+Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren.
+
+Mostrar y ocultar detalles, como en macOS.
+
+- [`disclosure_triangle`]: una flecha con su texto, que gira al abrir.
+- [`disclosure_button`]: un cuadrado redondeado de cristal junto al control
+  que amplía.
+- [`disclosure_group`]: una tarjeta que se abre por su título.
+
+Todas reciben `open`, de 0 (cerrado) a 1 (abierto): tu aplicación lo anima
+(por ejemplo con `Glide`) y recorta el contenido a lo que haya salido.
+
+- Módulo: `crate::components::disclosure`
+- Página con demo: /catalogo/disclosure
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/disclosure/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/disclosure/src/lib.rs
+
+```bash
+dokka add disclosure
+```
+
+```rust
+/// Un grupo colocado.
+pub struct GroupParts {
+    pub card: Panel,
+    pub title: Text,
+    pub arrow: Icon,
+    /// Línea bajo el título, cuando hay algo debajo.
+    pub divider: Option<Panel>,
+    /// El título entero se pulsa.
+    pub header: Rect,
+    /// Lo que ha salido del contenido: recorta ahí.
+    pub content: Rect,
+}
+
+/// La flecha y su texto desde `x`, centrados en `center_y`. El texto dice lo
+/// que se muestra («Opciones avanzadas»).
+pub fn disclosure_triangle(theme: &Theme, x: f32, center_y: f32, label: &str, open: f32) -> (Icon, Text)
+
+/// El botón en `bounds` (de lado [`BUTTON_SIDE`]): su flecha mira abajo cerrado
+/// y arriba abierto. De cristal: se pinta como gota.
+pub fn disclosure_button(theme: &Theme, bounds: Rect, open: f32, liquid: Liquid) -> (Panel, Icon)
+
+/// Una tarjeta con su esquina superior izquierda en `(x, y)`, cuyo contenido
+/// mide `inner` de alto. El siguiente grupo va bajo `card.bounds`.
+pub fn disclosure_group(theme: &Theme, (x, y): (f32, f32), width: f32, title: &str, inner: f32, open: f32) -> GroupParts
+
+/// Lado del botón.
+pub const BUTTON_SIDE: f32;
+
+/// Alto del título de un grupo: es lo que se pulsa.
+pub const GROUP_HEADER: f32;
+```
+
+### Color Well
+
+Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices.
+
+Casilla de color y selector, como los de macOS.
+
+- [`color_well`]: la casilla pintada del color elegido.
+- [`swatch_popover`]: el globo rápido de muestras con «Más colores…».
+- [`color_picker`]: el contenido de la ventana Colores (rueda,
+  deslizadores, lápices, opacidad y casillas guardadas). La ventana la pone
+  tu aplicación.
+
+Todo se devuelve como una lista de [`Layer`] que se pinta en orden.
+
+- Módulo: `crate::components::color_well`
+- Página con demo: /catalogo/color_well
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/color_well/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/color_well/src/lib.rs
+
+```bash
+dokka add color_well
+```
+
+```rust
+/// Todos de 0 a 1.
+pub struct ColorValue {
+    pub hue: f32,
+    pub saturation: f32,
+    pub brightness: f32,
+    pub alpha: f32,
+}
+
+/// Una capa a pintar, en orden.
+pub enum Layer {
+    Panel(Panel),
+    Icon(Icon),
+    Text(Text),
+    /// Trozos que se recortan a un rectángulo redondeado: barras de degradado.
+    Clip {
+        bounds: Rect,
+        radius: f32,
+        panels: Vec<Panel>,
+    },
+}
+
+pub enum PickerTab {
+    Wheel,
+    Sliders,
+    Pencils,
+}
+
+pub struct PickerProps<'a> {
+    pub tab: PickerTab,
+    pub value: ColorValue,
+    /// La rueda, de [`crate::color_wheel`] con el brillo de `value`.
+    pub wheel: &'a Arc<Bitmap>,
+    /// Los colores guardados; faltan hasta 30 casillas vacías.
+    pub saved: &'a [Option<Color>],
+    /// El cuentagotas está en uso.
+    pub picking: bool,
+}
+
+pub enum PickerHit {
+    Tab(PickerTab),
+    Wheel,
+    Brightness,
+    /// Rojo, verde o azul.
+    Channel(usize),
+    Hex,
+    Pencil(usize),
+    Opacity,
+    /// El color actual: se arrastra a una casilla para guardarlo.
+    Current,
+    Eyedropper,
+    Slot(usize),
+}
+
+/// Dónde está cada cosa.
+pub struct PickerLayout {
+    pub tabs: [Rect; 3],
+    pub wheel: Rect,
+    pub brightness: Rect,
+    pub channels: [Rect; 3],
+    pub hex: Rect,
+    pub pencils: [Rect; PENCILS],
+    pub opacity: Rect,
+    pub opacity_value: Rect,
+    pub current: Rect,
+    pub eyedropper: Rect,
+    pub slots: [Rect; SLOTS],
+}
+
+/// El globo colocado.
+pub struct SwatchPopover {
+    pub popover: Popover,
+    /// Contorno con la punta: píntalo de cristal antes que las capas.
+    pub outline: Vec<(f32, f32)>,
+    pub layers: Vec<Layer>,
+    /// Zona de cada muestra, en el orden de [`swatch_color`].
+    pub cells: Vec<Rect>,
+    /// El botón «Más colores…».
+    pub more: Rect,
+}
+
+pub struct WellState {
+    /// Su selector está abierto.
+    pub active: bool,
+    pub hovered: bool,
+    /// Se está arrastrando un color encima.
+    pub target: bool,
+    /// Enseña la flecha del globo de muestras al pasar el cursor.
+    pub chevron: bool,
+}
+
+impl ColorValue {
+    pub fn from_color(color: Color) -> Self
+    pub fn to_color(self) -> Color
+    /// `RRGGBB`, sin la almohadilla ni la opacidad.
+    pub fn hex(self) -> String
+    /// Lee `RGB` o `RRGGBB`, con o sin almohadilla. Conserva la opacidad.
+    pub fn with_hex(self, hex: &str) -> Option<Self>
+}
+
+/// El reparto con la esquina superior izquierda en `bounds`.
+pub fn picker_layout(bounds: Rect) -> PickerLayout
+
+/// Qué hay en el punto, en la pestaña `tab`.
+pub fn picker_hit(bounds: Rect, tab: PickerTab, x: f32, y: f32) -> Option<PickerHit>
+
+/// El valor al arrastrar por la rueda o una barra; `None` si `hit` no es una.
+pub fn picker_drag(bounds: Rect, hit: PickerHit, value: ColorValue, x: f32, y: f32) -> Option<ColorValue>
+
+/// Los 24 lápices: grises y la vuelta de tonos.
+pub fn pencil_color(index: usize) -> Color
+
+/// El contenido del selector con la esquina superior izquierda en `bounds`.
+pub fn color_picker(theme: &Theme, bounds: Rect, props: &PickerProps) -> Vec<Layer>
+
+pub const PICKER_WIDTH: f32;
+
+pub const PICKER_HEIGHT: f32;
+
+/// La muestra `index`: la primera fila son grises y las demás, ocho tonos de
+/// claro a oscuro.
+pub fn swatch_color(index: usize) -> Color
+
+/// La muestra a la que se llega con las flechas.
+pub fn swatch_step(index: usize, columns: i32, rows: i32) -> usize
+
+/// El globo al lado de `anchor`, con `chosen` marcada si está entre ellas.
+pub fn swatch_popover(theme: &Theme, anchor: Rect, screen: Size, chosen: Color) -> SwatchPopover
+
+/// La casilla en `bounds` pintada de `color`.
+pub fn color_well(theme: &Theme, bounds: Rect, color: Color, state: WellState) -> Vec<Layer>
+
+pub const WELL_WIDTH: f32;
+
+pub const WELL_HEIGHT: f32;
+
+/// La rueda como imagen de `side` píxeles con el brillo pedido. Guárdala y
+/// vuelve a crearla solo cuando cambie el brillo.
+pub fn color_wheel(side: u32, brightness: f32) -> Arc<Bitmap>
 ```
 
 ### Gradual Blur

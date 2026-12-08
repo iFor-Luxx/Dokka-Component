@@ -1,0 +1,27 @@
+[package]
+name = "dokka-demo-color-well"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-web-canvas.workspace = true
+dokka-color-well = { path = "../../components/color_well" }
+dokka-liquid.workspace = true
+dokka-text-field = { path = "../../components/text_field" }
+dokka-window = { path = "../../components/window" }
+dokka-window-controls = { path = "../../components/window_controls" }
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = [
+    "CanvasRenderingContext2d",
+    "HtmlCanvasElement",
+    "ImageData",
+] }
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "dokka-color-well"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-popover = { path = "../popover" }
+
+[lints]
+workspace = true
