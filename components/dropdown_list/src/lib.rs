@@ -1,9 +1,14 @@
-//! Casilla con lista: la fila muestra el valor elegido y al abrirse despliega
-//! las opciones debajo, hasta seis a la vez.
+//! Menú de opciones al estilo macOS (el "pop-up button"): la casilla muestra la
+//! opción elegida y al pulsarla el menú se abre encima, con esa opción justo en
+//! su sitio.
+//!
+//! No guarda estado: tu aplicación le da las opciones, cuál está elegida y cuál
+//! resaltada, y decide cuándo abrirlo.
 
+mod layout;
 mod view;
 
-pub use view::{
-    DropdownHit, DropdownParts, DropdownProps, dropdown_list, dropdown_list_height,
-    dropdown_list_hit, dropdown_list_visible,
+pub use layout::{
+    DROPDOWN_LIST_HEIGHT, DROPDOWN_LIST_RADIUS, dropdown_list_hit, dropdown_list_menu_bounds,
 };
+pub use view::{DropdownListProps, dropdown_list_button, dropdown_list_menu};

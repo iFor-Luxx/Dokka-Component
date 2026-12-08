@@ -1,3 +1,6 @@
+//! Tarjeta de filas con un nombre a la izquierda y su valor a la derecha, con
+//! un cuadro de color opcional.
+
 use std::sync::Arc;
 
 use dokka_scene::{
@@ -8,30 +11,30 @@ use dokka_theme::{Theme, settings as measures};
 
 /// Una fila.
 #[derive(Debug, Clone, Default)]
-pub struct ValueRow<'a> {
+pub(crate) struct ValueRow<'a> {
     /// Nombre.
-    pub label: &'a str,
+    pub(crate) label: &'a str,
     /// Valor a la derecha.
-    pub value: &'a str,
+    pub(crate) value: &'a str,
     /// Cuadro de color con su dibujo blanco, si la fila lo lleva.
-    pub badge: Option<(Color, Arc<Drawing>)>,
+    pub(crate) badge: Option<(Color, Arc<Drawing>)>,
 }
 
 /// Piezas que hay que pintar.
 #[derive(Debug, Clone)]
-pub struct ValueParts {
+pub(crate) struct ValueParts {
     /// La tarjeta.
-    pub panel: Panel,
+    pub(crate) panel: Panel,
     /// Líneas entre filas.
-    pub dividers: Vec<Divider>,
+    pub(crate) dividers: Vec<Divider>,
     /// Cuadros y dibujos.
-    pub icons: Vec<Icon>,
+    pub(crate) icons: Vec<Icon>,
     /// Nombres y valores.
-    pub texts: Vec<Text>,
+    pub(crate) texts: Vec<Text>,
 }
 
 /// Alto de una lista de `rows` filas.
-pub fn value_list_height(rows: usize) -> f32 {
+pub(crate) fn value_list_height(rows: usize) -> f32 {
     measures::CONTENT_ROW_HEIGHT * rows as f32
 }
 
@@ -49,7 +52,13 @@ fn square(color: Color) -> Drawing {
 }
 
 /// La lista con su esquina en (`x`, `y`).
-pub fn value_list(theme: &Theme, x: f32, y: f32, width: f32, rows: &[ValueRow<'_>]) -> ValueParts {
+pub(crate) fn value_list(
+    theme: &Theme,
+    x: f32,
+    y: f32,
+    width: f32,
+    rows: &[ValueRow<'_>],
+) -> ValueParts {
     let row_height = measures::CONTENT_ROW_HEIGHT;
     let group = SettingsGroupProps {
         top: y,

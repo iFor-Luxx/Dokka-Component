@@ -74,7 +74,7 @@ export const familias = [
   {
     nombre: "Piezas de ventanas",
     descripcion: "Para construir ventanas de ajustes, instalación y actualización.",
-    slugs: ["page_header", "value_list", "dropdown_list", "date_picker", "wheel_picker", "computer_art", "settings_list", "gradual_blur"],
+    slugs: ["page_header", "dropdown_list", "date_picker", "wheel_picker", "computer_art", "settings_list", "gradual_blur"],
   },
 ]
 

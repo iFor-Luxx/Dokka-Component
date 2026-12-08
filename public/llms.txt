@@ -90,7 +90,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 - [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda. `dokka add page_header`
 - [Value List](/catalogo/value_list): Filas con nombre y valor, con icono opcional. `dokka add value_list`
-- [Dropdown List](/catalogo/dropdown_list): Casilla que despliega una lista de opciones. `dokka add dropdown_list`
+- [Dropdown List](/catalogo/dropdown_list): Casilla con la opción elegida; el menú para cambiarla se abre encima. `dokka add dropdown_list`
 - [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, calendario en la fila, ruedas o campo con flechas. `dokka add date_picker`
 - [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. `dokka add wheel_picker`
 - [Computer Art](/catalogo/computer_art): Dibujo de un equipo de sobremesa o portátil. `dokka add computer_art`

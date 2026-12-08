@@ -10,8 +10,6 @@ dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-page-header = { path = "../page_header" }
-dokka-value-list = { path = "../value_list" }
-dokka-dropdown-list = { path = "../dropdown_list" }
 dokka-date-stepper = { path = "../date_stepper" }
 dokka-button = { path = "../button" }
 dokka-computer-art = { path = "../computer_art" }

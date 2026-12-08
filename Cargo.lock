@@ -297,6 +297,7 @@ name = "dokka-demo-dropdown-list"
 version = "0.0.2"
 dependencies = [
  "dokka-dropdown-list",
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -660,19 +661,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-value-list"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-scene",
- "dokka-theme",
- "dokka-value-list",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-volume-hud"
 version = "0.0.2"
 dependencies = [
@@ -752,7 +740,6 @@ name = "dokka-dropdown-list"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
- "dokka-settings-group",
  "dokka-theme",
 ]
 
@@ -942,7 +929,6 @@ dependencies = [
  "dokka-button",
  "dokka-computer-art",
  "dokka-date-stepper",
- "dokka-dropdown-list",
  "dokka-gradual-blur",
  "dokka-icons",
  "dokka-model",
@@ -957,7 +943,6 @@ dependencies = [
  "dokka-storage-bar",
  "dokka-switch",
  "dokka-theme",
- "dokka-value-list",
  "dokka-window-controls",
 ]
 
@@ -1060,15 +1045,6 @@ dependencies = [
  "dokka-progress-bar",
  "dokka-scene",
  "dokka-tag",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-value-list"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-settings-group",
  "dokka-theme",
 ]
 

@@ -4700,10 +4700,14 @@ pub fn value_list(theme: &Theme, x: f32, y: f32, width: f32, rows: &[ValueRow<'_
 
 ### Dropdown List
 
-Casilla que despliega una lista de opciones.
+Casilla con la opción elegida; el menú para cambiarla se abre encima.
 
-Casilla con lista: la fila muestra el valor elegido y al abrirse despliega
-las opciones debajo, hasta seis a la vez.
+Menú de opciones al estilo macOS (el "pop-up button"): la casilla muestra la
+opción elegida y al pulsarla el menú se abre encima, con esa opción justo en
+su sitio.
+
+No guarda estado: tu aplicación le da las opciones, cuál está elegida y cuál
+resaltada, y decide cuándo abrirlo.
 
 - Módulo: `crate::components::dropdown_list`
 - Página con demo: /catalogo/dropdown_list
@@ -4715,49 +4719,35 @@ dokka add dropdown_list
 ```
 
 ```rust
-/// Lo que necesita la casilla.
-pub struct DropdownProps<'a> {
-    /// Nombre a la izquierda.
-    pub label: &'a str,
-    /// Todas las opciones.
+/// Lo que muestra el menú abierto.
+pub struct DropdownListProps<'a> {
+    /// Las opciones.
     pub options: &'a [&'a str],
-    /// Opción elegida.
+    /// La elegida: lleva la marca.
     pub selected: usize,
-    /// La lista está desplegada.
-    pub open: bool,
-    /// Primera opción visible, para desplazar listas largas.
-    pub first: usize,
+    /// La que está bajo el cursor o el teclado.
+    pub highlighted: Option<usize>,
 }
 
-/// Qué hay bajo un punto.
-pub enum DropdownHit {
-    /// La fila de arriba: abre o cierra.
-    Toggle,
-    /// Una opción, por su número en `options`.
-    Option(usize),
-}
+/// Dónde se abre el menú: con la opción `selected` justo encima de la casilla
+/// `button` y su texto sin moverse. Si así se saliera de `screen`, se corre lo
+/// necesario.
+pub fn dropdown_list_menu_bounds(button: Rect, count: usize, selected: usize, screen: Rect) -> Rect
 
-/// Piezas que hay que pintar.
-pub struct DropdownParts {
-    /// La tarjeta.
-    pub panel: Panel,
-    /// Líneas entre filas.
-    pub dividers: Vec<Divider>,
-    /// Textos.
-    pub texts: Vec<Text>,
-}
+/// La opción bajo el punto, en un menú de `count` opciones.
+pub fn dropdown_list_hit(menu: Rect, count: usize, x: f32, y: f32) -> Option<usize>
 
-/// Cuántas opciones se ven a la vez.
-pub fn dropdown_list_visible() -> usize
+/// Alto de la casilla y de cada opción.
+pub const DROPDOWN_LIST_HEIGHT: f32;
 
-/// Alto actual de la casilla.
-pub fn dropdown_list_height(props: &DropdownProps<'_>) -> f32
+/// Radio de las esquinas del menú.
+pub const DROPDOWN_LIST_RADIUS: f32;
 
-/// Qué hay bajo el punto, para una casilla con su esquina en (`x`, `y`).
-pub fn dropdown_list_hit(x: f32, y: f32, width: f32, props: &DropdownProps<'_>, px: f32, py: f32) -> Option<DropdownHit>
+/// La casilla cerrada: el valor y, a la derecha, las flechas arriba y abajo.
+pub fn dropdown_list_button(theme: &Theme, bounds: Rect, value: &str, hovered: bool) -> Overlay
 
-/// La casilla con su esquina en (`x`, `y`).
-pub fn dropdown_list(theme: &Theme, x: f32, y: f32, width: f32, props: &DropdownProps<'_>) -> DropdownParts
+/// El menú abierto en `bounds`.
+pub fn dropdown_list_menu(theme: &Theme, bounds: Rect, props: &DropdownListProps) -> Overlay
 ```
 
 ### Date Picker

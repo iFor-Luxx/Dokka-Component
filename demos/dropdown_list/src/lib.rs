@@ -1,155 +1,173 @@
-//! Demo de la casilla con lista: se abre, se desplaza con la rueda y se elige.
+//! Demo del menú de opciones: pulsa la casilla y elige; también arrastrando y
+//! soltando, o con las flechas, Intro y Escape.
 
-use dokka_dropdown_list::{
-    DropdownHit, DropdownProps, dropdown_list, dropdown_list_height, dropdown_list_hit,
-    dropdown_list_visible,
-};
-use dokka_scene::{Panel, Rect};
-use dokka_theme::Theme;
-use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_divider, paint_panel, paint_text, run,
-};
+mod paint;
+
+use dokka_dropdown_list::{DROPDOWN_LIST_HEIGHT, dropdown_list_hit, dropdown_list_menu_bounds};
+use dokka_liquid::Unfold;
+use dokka_scene::Rect;
+use dokka_web_canvas::{Demo, Input, Response, contains, run};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
-const PAD: f32 = 16.0;
-const WIDTH: f32 = 420.0;
-const TOP: f32 = 40.0;
-const ZONES: [&str; 10] = [
-    "(UTC-08:00) Los Ángeles",
-    "(UTC-06:00) Ciudad de México",
-    "(UTC-05:00) Bogotá, Lima",
-    "(UTC-04:00) Santiago",
-    "(UTC-03:00) Buenos Aires",
+const ZONES: [&str; 8] = [
+    "(UTC−08:00) Los Ángeles",
+    "(UTC−06:00) Ciudad de México",
+    "(UTC−05:00) Bogotá, Lima",
+    "(UTC−04:00) Santiago",
+    "(UTC−03:00) Buenos Aires",
     "(UTC+00:00) Londres",
     "(UTC+01:00) Madrid",
-    "(UTC+03:00) Moscú",
-    "(UTC+05:30) Nueva Delhi",
     "(UTC+09:00) Tokio",
 ];
+const WIDTH: f32 = 270.0;
+const DEMO_HEIGHT: f32 = 520.0;
+/// Lo que hay que arrastrar desde la casilla para elegir al soltar.
+const DRAG: f32 = 8.0;
 
-/// Fondo de la ventana de ajustes donde vive la pieza.
-fn stage(
-    ctx: &CanvasRenderingContext2d,
-    theme: &Theme,
-    bounds: Rect,
-    size: (f32, f32),
-) -> Result<(), JsValue> {
-    paint_backdrop(ctx, size.0, size.1);
-    paint_panel(
-        ctx,
-        &Panel {
-            bounds: Rect {
-                x: bounds.x - PAD,
-                y: bounds.y - PAD,
-                width: bounds.width + PAD * 2.0,
-                height: bounds.height + PAD * 2.0,
-            },
-            corner_radius: 20.0,
-            border_width: 1.0,
-            tint: theme.settings.window,
-            border: theme.settings.window_border,
-        },
-    )
-}
-
-struct DropdownDemo {
-    theme: Theme,
+#[derive(Default)]
+struct ListDemo {
     selected: usize,
-    open: bool,
-    first: usize,
+    highlighted: Option<usize>,
+    unfold: Unfold,
     hovered: bool,
+    /// Dónde se pulsó la casilla, mientras no se suelte.
+    held_from: Option<(f32, f32)>,
+    last_frame: Option<f64>,
 }
 
-impl DropdownDemo {
-    fn props(&self) -> DropdownProps<'static> {
-        DropdownProps {
-            label: "Zona horaria",
-            options: &ZONES,
-            selected: self.selected,
-            open: self.open,
-            first: self.first,
-        }
-    }
-
-    fn corner(size: (f32, f32)) -> (f32, f32) {
-        let width = WIDTH.min(size.0 - PAD * 4.0);
-        ((size.0 - width) / 2.0, width)
-    }
-
-    fn under(&self, size: (f32, f32), x: f32, y: f32) -> Option<DropdownHit> {
-        let (left, width) = Self::corner(size);
-        dropdown_list_hit(left, TOP, width, &self.props(), x, y)
+fn button(size: (f32, f32)) -> Rect {
+    Rect {
+        x: (size.0 - WIDTH) / 2.0,
+        y: (size.1 - DROPDOWN_LIST_HEIGHT) / 2.0,
+        width: WIDTH,
+        height: DROPDOWN_LIST_HEIGHT,
     }
 }
 
-impl Demo for DropdownDemo {
-    fn preferred_height(&self, _width: f32) -> Option<f32> {
-        let open = DropdownProps {
-            open: true,
-            ..self.props()
+const REDRAW: Response = Response {
+    redraw: true,
+    pointer: false,
+};
+
+impl ListDemo {
+    fn menu(&self, size: (f32, f32)) -> Rect {
+        let screen = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: size.0,
+            height: size.1,
         };
-        Some(dropdown_list_height(&open) + TOP * 2.0)
+        dropdown_list_menu_bounds(button(size), ZONES.len(), self.selected, screen)
+    }
+
+    fn open(&mut self) {
+        self.unfold.set(true);
+        self.highlighted = Some(self.selected);
+    }
+
+    fn close(&mut self) {
+        self.unfold.set(false);
+        self.highlighted = None;
+    }
+
+    fn choose(&mut self, index: usize) {
+        // Se cierra desde donde está: el menú no salta a la opción nueva.
+        self.unfold.set(false);
+        self.selected = index;
+        self.highlighted = None;
+    }
+
+    fn key(&mut self, key: &str) -> Response {
+        if !self.unfold.is_open() {
+            if !matches!(key, "Enter" | " " | "ArrowDown" | "ArrowUp") {
+                return Response::default();
+            }
+            self.open();
+            return REDRAW;
+        }
+        let current = self.highlighted.unwrap_or(self.selected);
+        match key {
+            "ArrowDown" => self.highlighted = Some((current + 1).min(ZONES.len() - 1)),
+            "ArrowUp" => self.highlighted = Some(current.saturating_sub(1)),
+            "Enter" | " " => self.choose(current),
+            "Escape" => self.close(),
+            _ => return Response::default(),
+        }
+        REDRAW
+    }
+}
+
+impl Demo for ListDemo {
+    fn preferred_height(&self, _width: f32) -> Option<f32> {
+        Some(DEMO_HEIGHT)
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        let (left, width) = Self::corner(size);
-        let props = self.props();
-        let bounds = Rect {
-            x: left,
-            y: TOP,
-            width,
-            height: dropdown_list_height(&props),
-        };
-        stage(ctx, &self.theme, bounds, size)?;
-        let parts = dropdown_list(&self.theme, left, TOP, width, &props);
-        paint_panel(ctx, &parts.panel)?;
-        for divider in &parts.dividers {
-            paint_divider(ctx, divider);
-        }
-        for text in &parts.texts {
-            paint_text(ctx, text)?;
-        }
-        Ok(())
+        paint::paint(ctx, size, button(size), self.menu(size), self)
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
-        let before = (self.selected, self.open, self.first);
+        let menu = self.menu(size);
+        let open = self.unfold.is_open();
+        let over = |x, y| dropdown_list_hit(menu, ZONES.len(), x, y);
         match input {
-            Input::Move { x, y } => self.hovered = self.under(size, x, y).is_some(),
-            Input::Down { x, y } => match self.under(size, x, y) {
-                Some(DropdownHit::Toggle) => self.open = !self.open,
-                Some(DropdownHit::Option(index)) => {
-                    self.selected = index;
-                    self.open = false;
+            Input::Move { x, y } => {
+                self.hovered = !open && contains(&button(size), x, y);
+                if open {
+                    self.highlighted = over(x, y);
                 }
-                None => self.open = false,
-            },
-            Input::Wheel { delta, .. } if self.open => {
-                let last = ZONES.len().saturating_sub(dropdown_list_visible());
-                self.first = if delta > 0.0 {
-                    (self.first + 1).min(last)
-                } else {
-                    self.first.saturating_sub(1)
-                };
+                Response {
+                    redraw: true,
+                    pointer: self.hovered || (open && self.highlighted.is_some()),
+                }
             }
-            Input::Leave => self.hovered = false,
-            _ => {}
+            Input::Down { x, y } => {
+                if !open {
+                    if contains(&button(size), x, y) {
+                        self.held_from = Some((x, y));
+                        self.open();
+                    }
+                } else if let Some(index) = over(x, y) {
+                    self.choose(index);
+                } else if !contains(&menu, x, y) {
+                    self.close();
+                }
+                REDRAW
+            }
+            Input::Up { x, y } => {
+                let dragged = self
+                    .held_from
+                    .take()
+                    .is_some_and(|(from_x, from_y)| (x - from_x).hypot(y - from_y) > DRAG);
+                if dragged && let Some(index) = over(x, y) {
+                    self.choose(index);
+                }
+                REDRAW
+            }
+            Input::Leave => {
+                (self.hovered, self.held_from) = (false, None);
+                REDRAW
+            }
+            Input::Key { key } => self.key(&key),
+            Input::Wheel { .. } => Response::default(),
         }
-        Response {
-            redraw: before != (self.selected, self.open, self.first),
-            pointer: self.hovered,
-        }
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self
+            .last_frame
+            .map_or(0.0, |last| ((now_ms - last) / 1000.0) as f32)
+            .min(0.05);
+        self.last_frame = Some(now_ms);
+        self.unfold.tick(seconds)
     }
 }
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    run(DropdownDemo {
-        theme: dokka_theme::light(),
+    run(ListDemo {
         selected: 2,
-        open: true,
-        first: 0,
-        hovered: false,
+        ..ListDemo::default()
     })
 }

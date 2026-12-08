@@ -12,7 +12,9 @@ mod pages;
 mod props;
 mod reorder_list;
 mod system_pages;
+mod value_list;
 mod view;
+mod zone_list;
 
 pub use dokka_date_stepper::DateEditor;
 pub use dokka_nav_pill::Liquid;

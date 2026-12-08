@@ -7,7 +7,6 @@ publish.workspace = true
 [dependencies]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-settings-group = { path = "../settings_group" }
 
 [lints]
 workspace = true
