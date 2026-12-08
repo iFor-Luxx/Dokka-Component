@@ -604,6 +604,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-stepper"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-stepper",
+ "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window",
+ "dokka-window-controls",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-storage-bar"
 version = "0.0.2"
 dependencies = [
@@ -1083,6 +1098,15 @@ dependencies = [
  "dokka-liquid",
  "dokka-scene",
  "dokka-search-field",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-stepper"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
  "dokka-theme",
 ]
 

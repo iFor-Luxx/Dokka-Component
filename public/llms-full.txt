@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 49 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 50 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -6631,6 +6631,91 @@ pub fn table_select(rows: &[TableRow], selected: &mut Vec<usize>, anchor: &mut O
 
 /// Ordena por la columna `column`; las hijas, dentro de su fila.
 pub fn table_sort(rows: &mut [TableRow], column: usize, ascending: bool)
+```
+
+### Stepper
+
+Cápsula pequeña que sube y baja un valor: de cristal, se deja jalar y repite al mantenerla.
+
+El *stepper* de Apple: una cápsula pequeña que sube y baja un valor. No lo
+muestra: va al lado de lo que sí (un campo o un texto). Es de cristal: al
+pulsarlo se hincha, se enciende y se deja jalar (`Liquid`).
+
+[`stepper`] la dibuja, [`stepper_hit`] dice qué lado está bajo el cursor,
+[`stepper_step`] hace la cuenta y [`StepperHold`] repite al mantenerlo.
+
+- Módulo: `crate::components::stepper`
+- Página con demo: /catalogo/stepper
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/stepper/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/stepper/src/lib.rs
+
+```bash
+dokka add stepper
+```
+
+```rust
+pub struct StepperHold {
+    // …campos privados
+}
+
+/// Forma del control.
+pub enum StepperStyle {
+    /// Dos flechas, una sobre otra (macOS).
+    Vertical,
+    /// Menos y más, uno al lado del otro (iPhone y iPad).
+    Horizontal,
+}
+
+/// Cada mitad.
+pub enum StepperSide {
+    Increase,
+    Decrease,
+}
+
+/// Cómo está.
+pub struct StepperProps {
+    pub style: StepperStyle,
+    /// Ya está en el máximo: no se puede subir.
+    pub at_max: bool,
+    /// Ya está en el mínimo.
+    pub at_min: bool,
+    /// Se está usando con el teclado: lleva anillo.
+    pub focused: bool,
+    /// El movimiento: se hincha, se enciende y se deja jalar.
+    pub liquid: Liquid,
+}
+
+/// Lo que hay que pintar, en este orden.
+pub struct StepperParts {
+    /// Anillo de foco.
+    pub ring: Option<Panel>,
+    /// De cristal: se pinta como gota.
+    pub capsule: Panel,
+    pub divider: Panel,
+    pub icons: [Icon; 2],
+}
+
+impl StepperHold {
+    /// Empieza a mantener `side`. El primer paso lo das tú al pulsar.
+    pub fn press(&mut self, side: StepperSide)
+    pub fn release(&mut self)
+    /// El lado que se mantiene.
+    pub fn side(&self) -> Option<StepperSide>
+    /// Avanza el tiempo y dice cuántos pasos tocan.
+    pub fn tick(&mut self, seconds: f32) -> usize
+}
+
+/// Ancho y alto.
+pub fn stepper_size(style: StepperStyle) -> (f32, f32)
+
+/// El control en `bounds`, del tamaño de [`stepper_size`].
+pub fn stepper(theme: &Theme, bounds: Rect, props: &StepperProps) -> StepperParts
+
+/// Qué lado hay bajo el punto. Alcanza un poco más allá: es un control pequeño.
+pub fn stepper_hit(style: StepperStyle, bounds: Rect, x: f32, y: f32) -> Option<StepperSide>
+
+/// El valor tras un paso, sin salirse de `range`.
+pub fn stepper_step(value: i64, side: StepperSide, increment: i64, range: (i64, i64)) -> i64
 ```
 
 ### Gradual Blur
