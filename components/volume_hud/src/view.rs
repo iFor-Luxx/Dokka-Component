@@ -70,7 +70,7 @@ pub fn volume_hud(theme: &Theme, bounds: Rect, props: &VolumeHudProps) -> Overla
             bounds,
             corner_radius: match props.style {
                 HudStyle::GoldenGate => 28.0,
-                HudStyle::Classic => 26.0,
+                HudStyle::Classic => 42.0,
             },
             border_width: 1.0,
             // Liquid Glass: la mitad del tinte, para que se vea lo de detrás.

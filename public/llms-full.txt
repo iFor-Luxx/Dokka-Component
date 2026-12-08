@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 51 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 52 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -482,6 +482,9 @@ impl Unfold {
     pub fn is_open(&self) -> bool
     /// `true` si hay algo que dibujar: abierta o todavía plegándose.
     pub fn is_visible(&self) -> bool
+    /// Por dónde va el recorrido: 0 en el botón, 1 abierta; al abrir se pasa un
+    /// poco.
+    pub fn progress(&self) -> f32
     /// Cuánto se ve el contenido, de 0 a 1.
     pub fn content(&self) -> f32
     /// Zona y radio de la tarjeta ahora, entre el botón y su forma final.
@@ -4291,6 +4294,130 @@ pub fn menu_row_at(rows: &[MenuRow], bounds: Rect, x: f32, y: f32) -> Option<usi
 
 /// Borde superior de la fila, para alinear el submenú con su madre.
 pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
+```
+
+### Dropdown Menu
+
+Un botón que se convierte en una lista corta de acciones.
+
+Menú desplegable: un botón se convierte en una lista corta de acciones, con
+separadores y acciones de peligro, en dos estilos (ver [`DropdownStyle`]).
+
+No guarda estado: tu aplicación le da las acciones y cuál está resaltada,
+decide cuándo abrirlo y qué hace cada una.
+
+- Módulo: `crate::components::dropdown_menu`
+- Página con demo: /catalogo/dropdown_menu
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_menu/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/dropdown_menu/src/lib.rs
+
+```bash
+dokka add dropdown_menu
+```
+
+```rust
+/// Cómo se ve el menú compacto en un momento de la apertura o del cierre.
+pub struct DropFrame {
+    /// Contorno cerrado de la gota de cristal.
+    pub outline: Vec<(f32, f32)>,
+    /// Centro de la gota.
+    pub center: (f32, f32),
+    /// Inclinación, en radianes.
+    pub lean: f32,
+    /// Opacidad de la gota; el botón se ve con el resto.
+    pub glass_opacity: f32,
+    /// Opacidad, escala y desenfoque de lo que lleva el botón, que viaja con el
+    /// centro de la gota.
+    pub face_opacity: f32,
+    /// Escala de lo que lleva el botón.
+    pub face_scale: f32,
+    /// Desenfoque de lo que lleva el botón.
+    pub face_blur: f32,
+    /// Opacidad de las acciones.
+    pub content_opacity: f32,
+    /// Escala de las acciones.
+    pub content_scale: f32,
+    /// Desenfoque de las acciones.
+    pub content_blur: f32,
+    /// Dónde cae la esquina superior izquierda de las acciones, antes de
+    /// inclinarlas alrededor de `center`.
+    pub content_origin: (f32, f32),
+}
+
+/// El estado de la apertura: llámalo con `set`, avánzalo con `tick` y dibuja lo
+/// que diga `frame`.
+pub struct DropdownDrop {
+    // …campos privados
+}
+
+/// Cómo es el menú.
+pub enum DropdownStyle {
+    /// Acciones grandes con icono; el menú queda centrado sobre su botón.
+    Actions,
+    /// Más recogido, para un botón redondo de tres puntos: crece desde él hacia
+    /// abajo y a la izquierda.
+    Compact,
+}
+
+/// Una acción del menú.
+pub struct DropdownItem {
+    /// Texto.
+    pub label: String,
+    /// Icono a la izquierda.
+    pub icon: Option<IconBuilder>,
+    /// Borra o no se puede deshacer: va en rojo.
+    pub destructive: bool,
+}
+
+/// Una fila del menú.
+pub enum DropdownRow {
+    /// Acción.
+    Item(DropdownItem),
+    /// Línea entre grupos.
+    Separator,
+}
+
+impl DropdownDrop {
+    /// Abre o cierra.
+    pub fn set(&mut self, open: bool)
+    /// `true` si está abierto o abriéndose.
+    pub fn is_open(&self) -> bool
+    /// `true` mientras haya algo que dibujar en vez del botón.
+    pub fn is_visible(&self) -> bool
+    /// `true` cuando ya es el menú quieto.
+    pub fn is_settled(&self) -> bool
+    /// Avanza el muelle. Devuelve `true` si hay que volver a dibujar.
+    pub fn tick(&mut self, seconds: f32) -> bool
+    /// La gota entre el botón `trigger` y el menú `menu`, que comparte con él la
+    /// esquina derecha.
+    pub fn frame(&self, trigger: Rect, menu: Rect) -> DropFrame
+}
+
+impl DropdownRow {
+    /// Una acción con solo texto; se completa con los demás métodos.
+    pub fn item(label: impl Into<String>) -> Self
+    /// Con icono.
+    pub fn icon(mut self, icon: IconBuilder) -> Self
+    /// De peligro.
+    pub fn destructive(mut self) -> Self
+}
+
+/// Tamaño del menú para estas filas.
+pub fn dropdown_menu_size(style: DropdownStyle, rows: &[DropdownRow]) -> Size
+
+/// El botón se convierte en el menú, sin salirse de `screen`: centrado sobre él,
+/// o en [`DropdownStyle::Compact`] alineado con su esquina superior derecha.
+pub fn dropdown_menu_bounds(style: DropdownStyle, trigger: Rect, rows: &[DropdownRow], screen: Rect) -> Rect
+
+/// La acción bajo el cursor.
+pub fn dropdown_menu_hit(style: DropdownStyle, rows: &[DropdownRow], bounds: Rect, x: f32, y: f32) -> Option<usize>
+
+/// Con las flechas del teclado: la siguiente acción, dando la vuelta en los
+/// extremos.
+pub fn dropdown_menu_next(rows: &[DropdownRow], current: Option<usize>, down: bool) -> Option<usize>
+
+/// El menú en `bounds`, con la acción `highlighted` resaltada.
+pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[DropdownRow], highlighted: Option<usize>) -> Overlay
 ```
 
 ### Preview Card

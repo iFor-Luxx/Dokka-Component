@@ -1,0 +1,21 @@
+[package]
+name = "dokka-demo-dropdown-menu"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-liquid.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-web-canvas.workspace = true
+dokka-dropdown-menu = { path = "../../components/dropdown_menu" }
+lucide-icons.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+
+[lints]
+workspace = true

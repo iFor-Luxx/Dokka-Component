@@ -59,6 +59,7 @@ export const componentes: Componente[] = [
   { slug: "navigation_list", nombre: "Navigation List", descripcion: "Filas con icono y flecha que abren otra página.", disponible: true, demo: demo("navigation_list"), props: [] },
   { slug: "value_list", nombre: "Value List", descripcion: "Filas con nombre y valor, con icono opcional.", disponible: true, demo: demo("value_list"), props: [] },
   { slug: "dropdown_list", nombre: "Dropdown List", descripcion: "Casilla que despliega una lista de opciones.", disponible: true, demo: demo("dropdown_list"), props: [] },
+  { slug: "dropdown_menu", nombre: "Dropdown Menu", descripcion: "Un botón que se convierte en una lista corta de acciones.", disponible: true, nuevo: true, demo: demo("dropdown_menu"), estilos: [{ id: "iconos", nombre: "Con iconos" }, { id: "compacto", nombre: "Compacto" }], props: [] },
   { slug: "inline_editor", nombre: "Inline Editor", descripcion: "Casilla editable con Aplicar y Cancelar.", disponible: true, demo: demo("inline_editor"), props: [] },
   { slug: "date_stepper", nombre: "Date Stepper", descripcion: "Fecha y hora al estilo macOS: se elige un número y se cambia con las flechas o el teclado.", disponible: true, demo: demo("date_stepper"), props: [] },
   { slug: "date_picker", nombre: "Date Picker", descripcion: "Fecha y hora: calendario que se despliega, calendario en la fila o ruedas.", disponible: true, demo: demo("date_picker"), estilos: [{ id: "compacto", nombre: "Compacto" }, { id: "linea", nombre: "En línea" }, { id: "hora", nombre: "Hora" }], props: [] },

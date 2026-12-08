@@ -316,6 +316,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-dropdown-menu"
+version = "0.0.2"
+dependencies = [
+ "dokka-dropdown-menu",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-gradual-blur"
 version = "0.0.2"
 dependencies = [
@@ -800,6 +814,14 @@ version = "0.0.2"
 dependencies = [
  "dokka-scene",
  "dokka-settings-group",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-dropdown-menu"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
  "dokka-theme",
 ]
 

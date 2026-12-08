@@ -35,6 +35,12 @@ impl Unfold {
         self.open || self.value > 0.0
     }
 
+    /// Por dónde va el recorrido: 0 en el botón, 1 abierta; al abrir se pasa un
+    /// poco.
+    pub fn progress(&self) -> f32 {
+        self.value
+    }
+
     /// Cuánto se ve el contenido, de 0 a 1.
     pub fn content(&self) -> f32 {
         ((self.value - CONTENT_FROM) / (1.0 - CONTENT_FROM)).clamp(0.0, 1.0)
