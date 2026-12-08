@@ -1,6 +1,7 @@
 MIT License
 
-Copyright (c) 2026 Luxury . dev
+Copyright (c) 2026 Luxury.dev
+Dokka Components UI. All rights reserved.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +20,44 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Additional information (informative only; it does not add restrictions
+beyond the MIT terms above):
+
+1. Scope. This license covers the original code of Dokka Components UI
+   (core, components, demos, CLI, registry and site). Each file copied
+   with `dokka add <componente>` keeps its copyright header: keeping
+   that header and this LICENSE file is how the attribution required
+   by the MIT terms is fulfilled.
+
+2. How to attribute. In your project, keep the copyright notice
+   (`Copyright (c) 2026 Luxury.dev`) and this permission notice in the
+   copied files or in a LICENSE/NOTICE file. Visible credit (docs,
+   "About" screen or website) is appreciated but not required by MIT.
+
+3. Third-party code. Some files contain code from third parties under
+   their own MIT license and keep their own notices, which must also
+   be preserved. In particular:
+   - `components/dropdown_menu/src/drop.rs`: geometry ported from
+     Glisse `Menu` (MIT, Copyright (c) 2026 Kelvin Zhang).
+   - `components/notification/src/bloom.rs` and `ripple.rs`: values
+     ported from liquid-glass (MIT, Copyright (c) 2026 Bilal Abdullah
+     Gursen; part of GlimmScope by glimm, MIT, Noman Ijaz).
+   - `components/settings_window/src/computer_macbook.rs` and
+     `computer_imac.rs`: based on work under MIT
+     (Copyright (c) 2017 Yan Zhu).
+   Those files are NOT relicensed to Luxury.dev; their notices must
+   not be removed.
+
+4. Trademarks. This license grants no right to use the names, logos or
+   brands "Dokka", "Dokka Components UI" or "Luxury.dev" beyond what is
+   needed to comply with the attribution above.
+
+5. Resumen en espanol (informativo). Puedes usar, copiar, modificar,
+   publicar, distribuir, sublicenciar y vender este software, incluso en
+   proyectos comerciales, siempre que conserves el aviso de copyright
+   de Luxury.dev y este aviso de permiso. El software se entrega "tal
+   cual", sin garantias. Los avisos de terceros incluidos en algunos
+   archivos tambien deben conservarse.
