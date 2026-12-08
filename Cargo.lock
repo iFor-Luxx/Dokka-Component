@@ -561,6 +561,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-sheet"
+version = "0.0.2"
+dependencies = [
+ "dokka-dropdown-list",
+ "dokka-scene",
+ "dokka-sheet",
+ "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-slider"
 version = "0.0.2"
 dependencies = [
@@ -1000,6 +1015,18 @@ dependencies = [
  "dokka-progress-bar",
  "dokka-scene",
  "dokka-switch",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-sheet"
+version = "0.0.2"
+dependencies = [
+ "dokka-checkbox",
+ "dokka-dropdown-list",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-text-field",
  "dokka-theme",
 ]
 

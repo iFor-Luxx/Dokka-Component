@@ -1,0 +1,16 @@
+[package]
+name = "dokka-sheet"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-liquid.workspace = true
+dokka-checkbox = { path = "../checkbox" }
+dokka-dropdown-list = { path = "../dropdown_list" }
+dokka-text-field = { path = "../text_field" }
+
+[lints]
+workspace = true
