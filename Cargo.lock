@@ -166,6 +166,7 @@ name = "dokka-demo-background-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-background-panel",
+ "dokka-liquid",
  "dokka-model",
  "dokka-scene",
  "dokka-theme",

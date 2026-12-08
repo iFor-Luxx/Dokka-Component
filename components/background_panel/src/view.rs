@@ -1,118 +1,177 @@
-use dokka_scene::{Dot, Icon, IconImage, Overlay, Panel, PieceOwners, Rect, Size, Text, TextAlign};
-use dokka_theme::{Theme, background as measures, tray_glass as glass};
+use std::sync::Arc;
 
-use super::layout::{circle_in, row_rect, title_row};
-use super::{BackgroundApp, BackgroundHit};
+use dokka_scene::{
+    Color, Divider, Dot, Drawing, Icon, IconImage, Overlay, Panel, PieceOwners, Rect, Shape, Text,
+    TextAlign,
+};
+use dokka_theme::{Theme, background as measures, tray_glass};
 
-/// Alto del panel para estas apps (como máximo diez filas).
-pub fn background_size(count: usize) -> Size {
-    let visible = measures::visible_rows(count);
-    Size {
-        width: measures::PANEL_WIDTH,
-        height: measures::panel_height(visible),
+use crate::layout::{
+    BACKGROUND_PANEL_RADIUS, CIRCLE, LINE, MARGIN, SIDE, close_rect, row_rect, title_row,
+};
+use crate::{BackgroundApp, BackgroundHit};
+
+const TEXT_SIZE: f32 = 14.0;
+const CIRCLE_GAP: f32 = 8.0;
+const ICON_SIDE: f32 = 17.0;
+const CROSS_SIDE: f32 = 10.0;
+
+/// La X, en un lienzo de 100.
+fn cross(color: Color) -> Drawing {
+    let line = |from, to| Shape::Line {
+        from,
+        to,
+        width: 13.0,
+        color,
+    };
+    Drawing {
+        shapes: vec![
+            line((10.0, 10.0), (90.0, 90.0)),
+            line((90.0, 10.0), (10.0, 90.0)),
+        ],
     }
 }
 
-/// Un solo cristal: título y una fila por app con círculo suave, icono
-/// real y nombre; sin apps, el mensaje de vacío. Capas siempre iguales:
-/// un cristal, un resaltado, diez círculos, diez iconos, un título más
-/// diez nombres más el vacío (lo que no se ve va de tamaño cero o vacío).
+fn text(x: f32, center_y: f32, content: String, bold: bool, color: Color) -> Text {
+    Text {
+        x,
+        center_y,
+        content,
+        size: TEXT_SIZE,
+        is_bold: bold,
+        color,
+        align: TextAlign::Left,
+    }
+}
+
+fn filled(bounds: Rect, radius: f32, tint: Color) -> Panel {
+    Panel {
+        bounds,
+        corner_radius: radius,
+        border_width: 0.0,
+        tint,
+        border: tint,
+    }
+}
+
+/// El panel entero sobre un solo cristal.
 pub fn background_panel(
     theme: &Theme,
     bounds: Rect,
     apps: &[BackgroundApp],
     highlighted: Option<BackgroundHit>,
 ) -> Overlay {
-    let visible = measures::visible_rows(apps.len());
+    let (strong, soft) = (theme.tray.text, theme.tray.secondary);
+    let faint = Color {
+        alpha: 28,
+        ..strong
+    };
     let title = title_row(bounds);
-    let mut dots = Vec::with_capacity(measures::MAX_ROWS);
-    let mut icons = Vec::with_capacity(measures::MAX_ROWS);
-    let mut texts = Vec::with_capacity(measures::MAX_ROWS + 2);
-    texts.push(Text {
-        x: title.x + glass::ROW_MARGIN + glass::ROW_INSET,
-        center_y: title.y + title.height / 2.0,
-        content: measures::TITLE.to_owned(),
-        size: measures::TITLE_SIZE,
-        is_bold: true,
-        color: theme.tray.text,
-        align: TextAlign::Left,
-    });
-    for slot in 0..measures::MAX_ROWS {
-        let Some(app) = apps.get(slot).filter(|_| slot < visible) else {
-            dots.push(Dot {
-                x: 0.0,
-                y: 0.0,
-                diameter: 0.0,
-                color: theme.tray.circle,
-            });
-            icons.push(Icon {
-                x: 0.0,
-                y: 0.0,
-                side: 0.0,
-                image: None,
-                placeholder: theme.tray.panel,
-                placeholder_radius: 0.0,
-            });
-            texts.push(Text {
-                x: 0.0,
-                center_y: 0.0,
-                content: String::new(),
-                size: measures::TITLE_SIZE,
-                is_bold: false,
-                color: theme.tray.text,
-                align: TextAlign::Left,
-            });
-            continue;
-        };
-        let row = row_rect(bounds, slot);
-        let circle = circle_in(row);
+    let left = bounds.x + SIDE;
+    let mut texts = vec![text(
+        left,
+        title.y + title.height / 2.0,
+        measures::TITLE.to_owned(),
+        true,
+        strong,
+    )];
+    let line = Divider {
+        bounds: Rect {
+            x: left,
+            y: title.y + title.height + LINE / 2.0,
+            width: bounds.width - SIDE * 2.0,
+            height: tray_glass::SEPARATOR_HEIGHT,
+        },
+        color: theme.tray.separator,
+    };
+    let (mut dots, mut icons, mut flat) = (Vec::new(), Vec::new(), Vec::new());
+    let mut highlight = None;
+    let visible = measures::visible_rows(apps.len());
+    for (index, app) in apps.iter().take(visible).enumerate() {
+        let row = row_rect(bounds, index);
+        let middle = row.y + row.height / 2.0;
+        let quitting = highlighted == Some(BackgroundHit::Quit(app.id));
+        if quitting || highlighted == Some(BackgroundHit::Row(app.id)) {
+            let area = Rect {
+                x: row.x + MARGIN,
+                width: row.width - MARGIN * 2.0,
+                ..row
+            };
+            highlight = Some(filled(
+                area,
+                BACKGROUND_PANEL_RADIUS - MARGIN,
+                theme.tray.hover,
+            ));
+        }
         dots.push(Dot {
-            x: circle.x,
-            y: circle.y,
-            diameter: circle.width,
-            color: theme.tray.circle,
+            x: left,
+            y: middle - CIRCLE / 2.0,
+            diameter: CIRCLE,
+            color: faint,
         });
         icons.push(Icon {
-            x: circle.x + (circle.width - measures::CIRCLE_ICON) / 2.0,
-            y: circle.y + (circle.height - measures::CIRCLE_ICON) / 2.0,
-            side: measures::CIRCLE_ICON,
+            x: left + (CIRCLE - ICON_SIDE) / 2.0,
+            y: middle - ICON_SIDE / 2.0,
+            side: ICON_SIDE,
             image: app.icon.clone().map(IconImage::Pixels),
-            placeholder: theme.tray.circle,
+            placeholder: theme.tray.clear,
             placeholder_radius: 0.0,
         });
-        texts.push(Text {
-            x: circle.x + circle.width + measures::ICON_GAP,
-            center_y: row.y + row.height / 2.0,
-            content: short(&app.name),
-            size: measures::TITLE_SIZE,
-            is_bold: false,
-            color: theme.tray.text,
-            align: TextAlign::Left,
+        let name = short(&app.name);
+        texts.push(text(
+            left + CIRCLE + CIRCLE_GAP,
+            middle,
+            name,
+            false,
+            strong,
+        ));
+        let close = close_rect(row);
+        // Al señalar la X se le pone su círculo y se enciende.
+        if quitting {
+            flat.push(filled(close, close.width / 2.0, faint));
+        }
+        icons.push(Icon {
+            x: close.x + (close.width - CROSS_SIDE) / 2.0,
+            y: middle - CROSS_SIDE / 2.0,
+            side: CROSS_SIDE,
+            image: Some(IconImage::Drawing(Arc::new(cross(if quitting {
+                strong
+            } else {
+                soft
+            })))),
+            placeholder: theme.tray.clear,
+            placeholder_radius: 0.0,
         });
     }
-    texts.push(Text {
-        x: bounds.x + bounds.width / 2.0,
-        center_y: row_rect(bounds, 0).y + measures::ROW_HEIGHT / 2.0,
-        content: if apps.is_empty() {
-            measures::EMPTY_TEXT.to_owned()
-        } else {
-            String::new()
-        },
-        size: measures::EMPTY_TEXT_SIZE,
-        is_bold: false,
-        color: theme.tray.secondary,
-        align: TextAlign::Center,
-    });
+    if apps.is_empty() {
+        let row = row_rect(bounds, 0);
+        texts.push(Text {
+            align: TextAlign::Center,
+            ..text(
+                bounds.x + bounds.width / 2.0,
+                row.y + row.height / 2.0,
+                measures::EMPTY_TEXT.to_owned(),
+                false,
+                soft,
+            )
+        });
+    }
     Overlay {
-        panel: glass(theme, bounds),
+        panel: Panel {
+            bounds,
+            corner_radius: BACKGROUND_PANEL_RADIUS.min(bounds.height / 2.0),
+            border_width: 1.0,
+            tint: theme.tray.panel,
+            border: theme.tray.panel_border,
+        },
         tiles: Vec::new(),
         panel_shadow: None,
         tile_shadow: None,
         lift_shadow: None,
         pill: None,
-        highlight: Some(highlight_panel(theme, bounds, apps, highlighted, visible)),
-        flat_panels: Vec::new(),
-        dividers: Vec::new(),
+        highlight,
+        flat_panels: flat,
+        dividers: vec![line],
         cursors: Vec::new(),
         dots,
         pointer: None,
@@ -124,61 +183,6 @@ pub fn background_panel(
         opacity: 1.0,
         scale: 1.0,
         origin: (0.0, 0.0),
-    }
-}
-
-fn glass(theme: &Theme, bounds: Rect) -> Panel {
-    Panel {
-        bounds,
-        corner_radius: capped(bounds, measures::PANEL_RADIUS),
-        border_width: measures::PANEL_BORDER_WIDTH,
-        tint: theme.tray.panel,
-        border: theme.tray.panel_border,
-    }
-}
-
-fn capped(tile: Rect, maximum: f32) -> f32 {
-    if tile.width <= 0.0 || tile.height <= 0.0 {
-        return 0.0;
-    }
-    maximum
-        .min(tile.width / 2.0)
-        .min(tile.height / 2.0)
-        .max(0.0)
-}
-
-fn highlight_panel(
-    theme: &Theme,
-    bounds: Rect,
-    apps: &[BackgroundApp],
-    highlighted: Option<BackgroundHit>,
-    visible: usize,
-) -> Panel {
-    let hidden = Panel {
-        bounds: Rect {
-            x: 0.0,
-            y: 0.0,
-            width: 0.0,
-            height: 0.0,
-        },
-        corner_radius: 0.0,
-        border_width: 0.0,
-        tint: theme.tray.hover,
-        border: theme.tray.hover,
-    };
-    let Some(BackgroundHit::Row(id)) = highlighted else {
-        return hidden;
-    };
-    let Some(index) = apps.iter().take(visible).position(|app| app.id == id) else {
-        return hidden;
-    };
-    let row = row_rect(bounds, index);
-    Panel {
-        bounds: row,
-        corner_radius: capped(row, measures::HIGHLIGHT_RADIUS),
-        border_width: 0.0,
-        tint: theme.tray.hover,
-        border: theme.tray.hover,
     }
 }
 

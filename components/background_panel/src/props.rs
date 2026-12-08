@@ -8,8 +8,11 @@ use dokka_scene::Bitmap;
 /// Una fila del panel: nombre para mostrar e icono real de la bandeja.
 #[derive(Debug, Clone)]
 pub struct BackgroundApp {
+    /// Con qué la reconoce tu aplicación.
     pub id: TrayItemId,
+    /// Nombre que se muestra.
     pub name: String,
+    /// Su icono, si se tiene.
     pub icon: Option<Arc<Bitmap>>,
 }
 
@@ -23,8 +26,11 @@ impl BackgroundApp {
     }
 }
 
-/// Fila bajo el punto, con su app.
+/// Qué se pulsó.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BackgroundHit {
+    /// La fila: abrir la app.
     Row(TrayItemId),
+    /// Su X: salir de la app.
+    Quit(TrayItemId),
 }
