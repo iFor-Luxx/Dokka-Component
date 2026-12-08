@@ -14,7 +14,7 @@ pub(crate) struct Panels(Vec<(MenubarHit, Box<dyn Demo>)>);
 impl Panels {
     pub(crate) fn new() -> Result<Self, JsValue> {
         let mut music = dokka_demo_music_panel::demo()?;
-        music.set_variant("centro");
+        music.set_variant("mini");
         let mut calendar = dokka_demo_date_picker::demo()?;
         calendar.set_variant("calendario");
         let entry = MenubarHit::Entry;

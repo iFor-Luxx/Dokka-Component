@@ -1,5 +1,6 @@
-//! Demo de la barra superior: pulsa un icono y se abre su panel; con uno
-//! abierto, pasa a otro. Se cierra al pulsar fuera o con Escape.
+//! Demo de la barra superior: pulsa un icono, o quédate sobre él, y se abre
+//! su panel; con uno abierto, pasa a otro. Se cierra al pulsar fuera o con
+//! Escape, y solo si lo abrió el cursor, también al irse.
 
 mod app_menu;
 mod layer;
@@ -47,6 +48,8 @@ struct MenubarDemo {
     /// Fotos de los paneles que se están animando, y si hay que repetirlas.
     shots: Vec<stage::Shot>,
     stale: bool,
+    /// El último panel contado al movimiento, para saber cuándo cambia.
+    told: Option<MenubarHit>,
 }
 
 impl MenubarDemo {
@@ -107,10 +110,11 @@ impl MenubarDemo {
         let morph = open.is_some_and(|(hit, _)| {
             self.is_card(hit) && self.motion.panel().is_some_and(|old| self.is_card(old))
         });
-        let before = (self.motion.panel(), open.map(|(hit, _)| hit));
         self.motion.follow(open, morph);
         // Al abrir, cambiar o cerrar, las fotos viejas no valen.
-        if before.0 != before.1 {
+        let hit = open.map(|(hit, _)| hit);
+        if hit != self.told {
+            self.told = hit;
             self.stale = true;
         }
     }
@@ -174,10 +178,8 @@ impl Demo for MenubarDemo {
         }
         self.backdrop.blit(ctx)?;
         paint_scene(ctx, &menubar(&self.theme, size.0, &self.props(size.0)))?;
-        // El panel abierto puede haber cambiado de tamaño.
-        if self.open.current() == self.motion.panel() {
-            self.follow(size);
-        }
+        // Puede haberse abierto o cerrado tras una espera, o cambiado de tamaño.
+        self.follow(size);
         self.paint_panel_motion(ctx, size)
     }
 
@@ -185,15 +187,16 @@ impl Demo for MenubarDemo {
         let seconds = self.last_frame.map_or(1.0 / 60.0, |last| {
             ((now_ms - last) / 1000.0).clamp(0.0, 0.05) as f32
         });
+        let waiting = self.open.tick(seconds);
         let moving = self.motion.tick(seconds);
         // Parado, el reloj se olvida: la siguiente animación empieza de cero.
-        self.last_frame = moving.then_some(now_ms);
+        self.last_frame = (moving || waiting).then_some(now_ms);
         let panel = self
             .open
             .current()
             .and_then(|hit| self.panels.get_mut(hit))
             .is_some_and(|panel| panel.tick(now_ms));
-        moving || panel
+        waiting || moving || panel
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
@@ -230,6 +233,7 @@ impl MenubarDemo {
                     redraw
                 } else if over_panel(self, x, y) {
                     self.held = true;
+                    self.open.hold();
                     self.forward(input, size)
                 } else {
                     self.open.close();
@@ -243,11 +247,21 @@ impl MenubarDemo {
                 let before = (self.hovered, self.open);
                 self.hovered = on_bar(self, x, y);
                 if let Some(hit) = self.hovered {
-                    self.open.hover(hit);
+                    // Spotlight es para escribir: solo se abre pulsando.
+                    if hit == SEARCH && !self.open.is_pinned() {
+                        self.open.away();
+                    } else {
+                        self.open.hover(hit);
+                    }
                     return Response {
                         redraw: before != (self.hovered, self.open),
                         pointer: true,
                     };
+                }
+                if over_panel(self, x, y) {
+                    self.open.inside();
+                } else {
+                    self.open.away();
                 }
                 let inner = self.forward(input, size);
                 Response {
@@ -265,10 +279,12 @@ impl MenubarDemo {
             }
             Input::Leave => {
                 self.held = false;
+                let before = self.open;
                 let had = self.hovered.take().is_some();
+                self.open.away();
                 let inner = self.forward(input, size);
                 Response {
-                    redraw: had || inner.redraw,
+                    redraw: had || inner.redraw || before != self.open,
                     pointer: false,
                 }
             }
@@ -316,5 +332,6 @@ pub fn start() -> Result<(), JsValue> {
         painted_with: None,
         shots: Vec::new(),
         stale: true,
+        told: None,
     })
 }

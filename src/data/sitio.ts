@@ -32,7 +32,7 @@ export const nucleo = [
 ]
 
 // Ventanas completas, armadas con varias piezas. Van aparte en la barra y en el catálogo.
-export const pantallas = ["settings_window", "setup_wizard", "update_window", "control_gallery", "menubar"]
+export const pantallas = ["settings_window", "setup_wizard", "update_window", "control_gallery", "menubar", "app_grid"]
 
 // Familias del catálogo, en el orden en que se muestran.
 export const familias = [
@@ -44,7 +44,7 @@ export const familias = [
   {
     nombre: "Controles básicos",
     descripcion: "Las piezas pequeñas con las que se construye lo demás.",
-    slugs: ["button", "progress_bar", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "text_field", "storage_bar", "checkbox", "tag"],
+    slugs: ["button", "progress_bar", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "text_field", "toolbar", "storage_bar", "checkbox", "tag"],
   },
   {
     nombre: "Widgets",
@@ -64,7 +64,7 @@ export const familias = [
   {
     nombre: "Apps y búsqueda",
     descripcion: "Para encontrar y abrir aplicaciones.",
-    slugs: ["app_tile", "app_grid", "spotlight"],
+    slugs: ["app_tile", "spotlight"],
   },
   {
     nombre: "Flotantes",

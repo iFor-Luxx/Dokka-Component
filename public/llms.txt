@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 43 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -33,6 +33,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. `dokka add update_window`
 - [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. `dokka add control_gallery`
 - [Menubar](/catalogo/menubar): Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. `dokka add menubar`
+- [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. `dokka add app_grid`
 
 ## Controles básicos
 
@@ -46,6 +47,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
 - [Search Field](/catalogo/search_field): Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. `dokka add search_field`
 - [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
+- [Toolbar](/catalogo/toolbar): Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. `dokka add toolbar`
 - [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
 - [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. `dokka add checkbox`
 - [Tag](/catalogo/tag): Aviso con punto de color, fichas de destinatarios y contador de avisos. `dokka add tag`
@@ -73,7 +75,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 ## Apps y búsqueda
 
 - [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. `dokka add app_tile`
-- [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. `dokka add app_grid`
 - [Spotlight](/catalogo/spotlight): Buscador del sistema: barra, accesos rápidos y resultados con filtros. `dokka add spotlight`
 
 ## Flotantes

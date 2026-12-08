@@ -63,7 +63,7 @@ fn face_on_the_drop(
 
 /// Un fotograma a medio camino. `button` pinta el botón entero y `face`, solo lo
 /// que lleva.
-pub(crate) fn paint(
+pub fn paint(
     ctx: &CanvasRenderingContext2d,
     frame: &DropFrame,
     trigger: Rect,

@@ -595,6 +595,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-toolbar"
+version = "0.0.2"
+dependencies = [
+ "dokka-demo-dropdown-menu",
+ "dokka-dropdown-menu",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-search-field",
+ "dokka-theme",
+ "dokka-toolbar",
+ "dokka-web-canvas",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-tooltip"
 version = "0.0.2"
 dependencies = [
@@ -993,6 +1010,20 @@ name = "dokka-theme"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
+]
+
+[[package]]
+name = "dokka-toolbar"
+version = "0.0.2"
+dependencies = [
+ "dokka-dropdown-menu",
+ "dokka-gradual-blur",
+ "dokka-icons",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-search-field",
+ "dokka-segmented-control",
+ "dokka-theme",
 ]
 
 [[package]]

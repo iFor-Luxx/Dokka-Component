@@ -1,7 +1,7 @@
 //! Demo del menú desplegable, en sus dos estilos: pulsa el botón; con el teclado, flechas, Intro y
 //! Escape.
 
-mod compact;
+pub mod compact;
 mod morph;
 mod paint;
 mod rows;
@@ -44,7 +44,7 @@ impl Demo for MenuDemo {
     }
 }
 
-#[wasm_bindgen(start)]
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
 pub fn start() -> Result<(), JsValue> {
     run(MenuDemo::new())
 }

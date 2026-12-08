@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 43 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -2096,7 +2096,8 @@ pub struct MenubarMotion {
     // …campos privados
 }
 
-/// El panel abierto, como en el Mac: uno a la vez.
+/// El panel abierto, uno a la vez. Se abre al pulsar un icono o al quedarse
+/// sobre él; el abierto sin pulsar se cierra solo al irse el cursor.
 pub struct MenubarOpen {
     // …campos privados
 }
@@ -2191,12 +2192,24 @@ impl MenubarOpen {
     /// Pulsar un icono abre su panel; pulsarlo otra vez lo cierra. Si lo acaba
     /// de abrir el cursor al pasar, la pulsación lo deja abierto.
     pub fn press(&mut self, hit: MenubarHit)
-    /// Con un panel abierto, pasar a otro icono cambia de panel.
+    /// El cursor está sobre un icono. Con un panel abierto cambia al instante;
+    /// sin él, empieza la espera.
     pub fn hover(&mut self, hit: MenubarHit)
+    /// El cursor está sobre el panel abierto.
+    pub fn inside(&mut self)
+    /// El cursor no está ni en un icono ni en el panel.
+    pub fn away(&mut self)
+    /// Se pulsó dentro del panel: se queda abierto.
+    pub fn hold(&mut self)
     /// Cierra lo que haya, por ejemplo al pulsar fuera.
     pub fn close(&mut self)
+    /// Avanza las esperas. Devuelve `true` mientras haya alguna en marcha o
+    /// acabe de cumplirse.
+    pub fn tick(&mut self, seconds: f32) -> bool
     /// De quién es el panel abierto.
     pub fn current(&self) -> Option<MenubarHit>
+    /// `true` si se abrió o se retuvo con una pulsación.
+    pub fn is_pinned(&self) -> bool
 }
 
 /// Dónde va un panel de tamaño `panel`: bajo su icono, centrado en él y sin
@@ -2221,6 +2234,60 @@ pub fn menubar_hit(width: f32, props: &MenubarProps<'_>, x: f32, y: f32) -> Opti
 
 /// La escena de la barra.
 pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
+```
+
+### App Grid
+
+Cuadrícula de apps a pantalla completa.
+
+Cuadrícula de apps sin saber qué es el Launchpad.
+
+- Módulo: `crate::components::app_grid`
+- Página con demo: /catalogo/app_grid
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_grid/src/lib.rs
+
+```bash
+dokka add app_grid
+```
+
+```rust
+/// Una app para dibujar: nombre e imagen ya resuelta.
+pub struct AppGridItem {
+    pub name: String,
+    pub image: Option<IconImage>,
+}
+
+/// Lo que necesita la cuadrícula, sin significado.
+pub struct AppGridProps {
+    pub apps: Vec<AppGridItem>,
+    pub highlighted: Option<usize>,
+    pub screen: Size,
+}
+
+/// Celdas de la página: 7 columnas fijas que empiezan arriba y se llenan de
+/// izquierda a derecha. La cuadrícula entera queda centrada, pero las apps que
+/// no llenan la fila ocupan las primeras columnas sin centrarse.
+pub fn grid_cells(props: &AppGridProps) -> Vec<GridCell>
+
+/// Iconos grandes de las celdas visibles.
+pub fn app_icons(theme: &Theme, props: &AppGridProps) -> Vec<Icon>
+
+/// Nombres bajo los iconos, recortados con "…".
+pub fn app_texts(theme: &Theme, props: &AppGridProps) -> Vec<Text>
+
+/// Resaltado suave detrás de la app bajo el cursor. Siempre entrega un panel con
+/// el mismo estilo: sin app resaltada tiene tamaño cero y no se ve, como el menú.
+pub fn app_highlight(theme: &Theme, props: &AppGridProps) -> Panel
+
+/// Cuántas apps caben en una página para esta pantalla.
+pub fn page_capacity(screen: Size) -> usize
+
+/// Qué app hay en el punto, si es visible.
+pub fn app_at(props: &AppGridProps, x: f32, y: f32) -> Option<usize>
+
+/// Mensaje centrado cuando el filtro no encuentra nada, a media cuadrícula.
+pub fn empty_label(theme: &Theme, screen: Size) -> Text
 ```
 
 ## Controles básicos
@@ -3047,6 +3114,249 @@ pub fn text_field_hit(bounds: Rect, edit: &TextEdit, x: f32, y: f32) -> Option<T
 
 /// Entre qué letras cae la abscisa `x`, para poner ahí el cursor.
 pub fn text_field_index(bounds: Rect, edit: &TextEdit, x: f32, measure: &dyn Fn(&str) -> f32) -> usize
+```
+
+### Toolbar
+
+Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe.
+
+Barra de herramientas de una ventana, como las de macOS: no es una franja
+con botones, son grupos sueltos de cristal sobre el contenido. Un botón solo
+va en un círculo y varios relacionados, en una cápsula. A la izquierda van
+la navegación y el título; a la derecha, las acciones y la lupa, que se
+despliega en un buscador. Lo que no cabe se guarda tras un botón ».
+
+No guarda estado: tu aplicación dice qué botones hay, cuál está bajo el
+cursor o marcado y qué hace cada uno. Para que un grupo se hinche y se deje
+jalar, guarda un [`ToolbarPress`] por grupo y pásalo a [`toolbar_press`].
+Para que al pulsar un botón se alce una lente que se desliza a sus vecinos
+(y para la marca de un grupo como iconos o lista), guarda un
+`SegmentedGlide` y pásalo a [`toolbar_slide`].
+
+- Módulo: `crate::components::toolbar`
+- Página con demo: /catalogo/toolbar
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/toolbar/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/toolbar/src/lib.rs
+
+```bash
+dokka add toolbar
+```
+
+```rust
+/// Cómo se separa la barra del contenido.
+pub enum ToolbarBackground {
+    /// Sin fondo, como en Tahoe: el contenido se difumina al pasar por debajo.
+    Floating,
+    /// Con fondo, como en Golden Gate: una franja con su línea.
+    Solid,
+}
+
+/// Lo que hay que pintar sobre el contenido y antes de los grupos.
+pub enum ToolbarBackdrop {
+    /// Desenfoque progresivo.
+    Fade(GradualBlur),
+    /// La franja y la línea que la cierra.
+    Solid {
+    /// Franja.
+        panel: Panel,
+    /// Línea de abajo.
+        line: Panel,
+    },
+}
+
+/// Los sitios de la barra.
+pub struct ToolbarLayout {
+    /// El cristal de cada grupo; `None` si no cabe.
+    pub groups: Vec<Option<Rect>>,
+    /// El botón », si algo no cabe.
+    pub overflow: Option<Rect>,
+    /// La lupa o el buscador.
+    pub search: Option<Rect>,
+    /// Donde empieza el título.
+    pub title_x: f32,
+}
+
+/// El estado de un grupo pulsado. Tu aplicación guarda uno por grupo.
+pub struct ToolbarPress {
+    // …campos privados
+}
+
+/// De qué lado va un grupo.
+pub enum ToolbarSide {
+    /// Con la navegación, antes del título.
+    Leading,
+    /// Con las acciones, junto a la lupa.
+    Trailing,
+}
+
+/// Un botón de la barra.
+pub struct ToolbarButton {
+    /// Nombre: se lee en voz alta y es su texto en el menú ».
+    pub label: String,
+    /// Dibujo.
+    pub icon: IconBuilder,
+    /// Marcado, como la vista elegida.
+    pub selected: bool,
+    /// No se puede usar ahora.
+    pub disabled: bool,
+    /// Abre un menú: lleva una flecha pequeña.
+    pub menu: bool,
+    /// La acción principal, en color. Una como mucho.
+    pub prominent: bool,
+}
+
+/// Botones relacionados, sobre un mismo cristal. Apple recomienda tres grupos
+/// como mucho.
+pub struct ToolbarGroup {
+    /// Lado.
+    pub side: ToolbarSide,
+    /// Botones, de izquierda a derecha.
+    pub buttons: Vec<ToolbarButton>,
+}
+
+/// El buscador del final.
+pub struct ToolbarSearch<'a> {
+    /// De 0 (solo la lupa) a 1 (desplegado).
+    pub open: f32,
+    /// Lo escrito.
+    pub query: &'a str,
+    /// Ancho de lo escrito, medido por quien pinta, para el cursor.
+    pub query_width: f32,
+    /// Fase visible del cursor.
+    pub cursor: bool,
+}
+
+/// Qué hay en un punto de la barra.
+pub enum ToolbarHit {
+    /// Un botón: su grupo y su puesto en él.
+    Button {
+    /// Número de grupo.
+        group: usize,
+    /// Puesto dentro del grupo.
+        index: usize,
+    },
+    /// El botón » con lo que no cabe.
+    Overflow,
+    /// La lupa o el buscador.
+    Search,
+    /// La ✕ del buscador.
+    Clear,
+}
+
+/// Lo que necesita la barra.
+pub struct ToolbarProps<'a> {
+    /// La franja que ocupa, de alto [`crate::TOOLBAR_HEIGHT`].
+    pub bounds: Rect,
+    /// Título de la ventana; vacío para no ponerlo.
+    pub title: &'a str,
+    /// Línea pequeña bajo el título; vacía para no ponerla.
+    pub subtitle: &'a str,
+    /// Grupos de botones.
+    pub groups: &'a [ToolbarGroup],
+    /// El buscador, si la ventana lo tiene.
+    pub search: Option<ToolbarSearch<'a>>,
+    /// Lo que está bajo el cursor.
+    pub hovered: Option<ToolbarHit>,
+    /// Botón que se ha convertido en menú: no se dibuja su icono.
+    pub opened: Option<ToolbarHit>,
+}
+
+/// Un cristal de la barra con lo que lleva.
+pub struct ToolbarPiece {
+    /// Grupo del que es; `None` para » y el buscador.
+    pub group: Option<usize>,
+    /// El cristal. Píntalo con desenfoque de lo de detrás.
+    pub glass: Panel,
+    /// Resaltados y marcas, planos.
+    pub plates: Vec<Panel>,
+    /// Dibujos.
+    pub icons: Vec<Icon>,
+    /// Letras.
+    pub texts: Vec<Text>,
+    /// La marca hecha lente: píntala encima de todo, con su sombra.
+    pub lens: Option<Panel>,
+    /// Opacidad de toda la pieza: baja mientras se funde en » o sale de él.
+    pub opacity: f32,
+    /// Opacidad de lo de dentro, además de la anterior.
+    pub content: f32,
+}
+
+/// La barra lista para pintar.
+pub struct ToolbarParts {
+    /// Los cristales, de izquierda a derecha.
+    pub pieces: Vec<ToolbarPiece>,
+    /// Título y subtítulo, sueltos sobre el contenido.
+    pub title: Vec<Text>,
+    /// Dónde va el cursor del buscador, si toca: x, arriba y alto.
+    pub cursor: Option<Rect>,
+}
+
+impl ToolbarPress {
+    /// Se pulsa en el punto.
+    pub fn press(&mut self, x: f32, y: f32)
+    /// El cursor se mueve; solo jala el grupo si está pulsado.
+    pub fn drag(&mut self, x: f32, y: f32)
+    /// Se suelta.
+    pub fn release(&mut self)
+    /// `true` mientras se mantiene pulsado.
+    pub fn is_held(&self) -> bool
+    /// Cuánto está hinchado, de 0 a 1.
+    pub fn lift(&self) -> f32
+    /// Cuánto se ha apartado de su sitio.
+    pub fn pull(&self) -> (f32, f32)
+    /// Avanza `seconds`; `true` mientras siga cambiando.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl ToolbarButton {
+    /// Un botón normal.
+    pub fn new(label: impl Into<String>, icon: IconBuilder) -> Self
+    /// Marcado o no.
+    pub fn selected(mut self, selected: bool) -> Self
+    /// Desactivado o no.
+    pub fn disabled(mut self, disabled: bool) -> Self
+    /// Con flecha de menú.
+    pub fn menu(mut self) -> Self
+    /// En color.
+    pub fn prominent(mut self) -> Self
+}
+
+/// El fondo de la barra en `bounds` sobre una ventana de color `window`.
+pub fn toolbar_backdrop(bounds: Rect, background: ToolbarBackground, window: Color) -> ToolbarBackdrop
+
+/// Reparte la barra: la navegación y el título a la izquierda; la lupa al
+/// final y, antes, los grupos que quepan.
+pub fn toolbar_layout(props: &ToolbarProps<'_>) -> ToolbarLayout
+
+/// El sitio de un botón dentro de su grupo.
+pub fn toolbar_button(props: &ToolbarProps<'_>, group: usize, index: usize) -> Option<Rect>
+
+/// Dónde cae `x` en un grupo, contado en botones: 0 es el centro del primero.
+pub fn toolbar_position(props: &ToolbarProps<'_>, group: usize, x: f32) -> f32
+
+/// Qué hay en el punto. Los botones desactivados no cuentan.
+pub fn toolbar_hit(props: &ToolbarProps<'_>, x: f32, y: f32) -> Option<ToolbarHit>
+
+/// Alto de la barra.
+pub const TOOLBAR_HEIGHT: f32;
+
+/// El menú que abre ».
+pub fn toolbar_overflow_rows(props: &ToolbarProps<'_>) -> Vec<DropdownRow>
+
+/// El botón (grupo y puesto) que hay en la fila `row` de ese menú.
+pub fn toolbar_overflow_item(props: &ToolbarProps<'_>, row: usize) -> Option<(usize, usize)>
+
+/// La barra completa. Con el buscador a medio abrir, los grupos que dejan de
+/// caber se funden en » poco a poco.
+pub fn toolbar(theme: &Theme, props: &ToolbarProps<'_>) -> ToolbarParts
+
+/// El grupo pulsado se hincha, se ilumina y sigue un poco al cursor.
+pub fn toolbar_press(piece: &mut ToolbarPiece, press: &ToolbarPress)
+
+/// Pone en un grupo la lente donde diga `glide`: se alza sobre el botón pulsado
+/// y se desliza a sus vecinos. Si el grupo tiene un botón marcado, la marca es
+/// la propia lente en reposo. Llámala antes de [`toolbar_press`].
+pub fn toolbar_slide(theme: &Theme, props: &ToolbarProps<'_>, piece: &mut ToolbarPiece, glide: &SegmentedGlide)
 ```
 
 ### Storage Bar
@@ -4516,60 +4826,6 @@ dokka add app_tile
 ```rust
 /// Pasa un icono de app a la baldosa uniforme. `None` si no se puede leer.
 pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
-```
-
-### App Grid
-
-Cuadrícula de apps a pantalla completa.
-
-Cuadrícula de apps sin saber qué es el Launchpad.
-
-- Módulo: `crate::components::app_grid`
-- Página con demo: /catalogo/app_grid
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_grid/src/lib.rs
-
-```bash
-dokka add app_grid
-```
-
-```rust
-/// Una app para dibujar: nombre e imagen ya resuelta.
-pub struct AppGridItem {
-    pub name: String,
-    pub image: Option<IconImage>,
-}
-
-/// Lo que necesita la cuadrícula, sin significado.
-pub struct AppGridProps {
-    pub apps: Vec<AppGridItem>,
-    pub highlighted: Option<usize>,
-    pub screen: Size,
-}
-
-/// Celdas de la página: 7 columnas fijas que empiezan arriba y se llenan de
-/// izquierda a derecha. La cuadrícula entera queda centrada, pero las apps que
-/// no llenan la fila ocupan las primeras columnas sin centrarse.
-pub fn grid_cells(props: &AppGridProps) -> Vec<GridCell>
-
-/// Iconos grandes de las celdas visibles.
-pub fn app_icons(theme: &Theme, props: &AppGridProps) -> Vec<Icon>
-
-/// Nombres bajo los iconos, recortados con "…".
-pub fn app_texts(theme: &Theme, props: &AppGridProps) -> Vec<Text>
-
-/// Resaltado suave detrás de la app bajo el cursor. Siempre entrega un panel con
-/// el mismo estilo: sin app resaltada tiene tamaño cero y no se ve, como el menú.
-pub fn app_highlight(theme: &Theme, props: &AppGridProps) -> Panel
-
-/// Cuántas apps caben en una página para esta pantalla.
-pub fn page_capacity(screen: Size) -> usize
-
-/// Qué app hay en el punto, si es visible.
-pub fn app_at(props: &AppGridProps, x: f32, y: f32) -> Option<usize>
-
-/// Mensaje centrado cuando el filtro no encuentra nada, a media cuadrícula.
-pub fn empty_label(theme: &Theme, screen: Size) -> Text
 ```
 
 ### Spotlight
