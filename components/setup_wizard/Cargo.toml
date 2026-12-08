@@ -7,7 +7,6 @@ publish.workspace = true
 [dependencies]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-title-block = { path = "../title_block" }
 dokka-checkbox = { path = "../checkbox" }
 dokka-switch = { path = "../switch" }
 dokka-button = { path = "../button" }

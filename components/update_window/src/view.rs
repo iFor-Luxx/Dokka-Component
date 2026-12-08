@@ -5,7 +5,7 @@ use crate::footer::{FooterProps, window_footer};
 use crate::notes::release_notes;
 use dokka_progress_bar::progress_bar;
 use dokka_scene::{Icon, IconImage, Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
-use dokka_tag::{tag, tag_size};
+use dokka_tag::{NOTICE_HEIGHT, NoticeKind, notice, notice_width};
 use dokka_theme::{Theme, updates as measures};
 
 use crate::texts::{TEST_WARNING, footer};
@@ -142,16 +142,15 @@ fn available(theme: &Theme, window: Rect, props: &UpdateWindowProps<'_>, scene: 
         });
     }
     if is_test {
-        let badge = tag_size();
         let bounds = Rect {
             x,
             y: subtitle_center + measures::SUBTITLE_SIZE / 2.0 + measures::TEST_GAP,
-            width: badge.width,
-            height: badge.height,
+            width: notice_width(TEST_TAG_TEXT),
+            height: NOTICE_HEIGHT,
         };
-        let (panel, label) = tag(theme, bounds, "Versión de prueba");
-        scene.flat_panels.push(panel);
-        scene.texts.push(label);
+        let tag = notice(bounds, "Versión de prueba", NoticeKind::Test, false);
+        scene.flat_panels.extend([tag.panel, tag.dot]);
+        scene.texts.push(tag.text);
     }
     let card = Rect {
         x: window.x + measures::CARD_LEFT,
@@ -164,6 +163,9 @@ fn available(theme: &Theme, window: Rect, props: &UpdateWindowProps<'_>, scene: 
     scene.flat_panels.push(panel);
     scene.texts.extend(lines);
 }
+
+/// Lo que mide "Versión de prueba" en negrita a 12.
+const TEST_TAG_TEXT: f32 = 104.0;
 
 /// Icono arriba, título y líneas de detalle centrados; devuelve el borde inferior.
 fn centered(

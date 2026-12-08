@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 43 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -2912,9 +2912,11 @@ pub fn checkbox_hit(x: f32, center_y: f32, text_width: f32, px: f32, py: f32) ->
 
 ### Tag
 
-Etiqueta pequeña de aviso.
+Aviso con punto de color, fichas de destinatarios y contador de avisos.
 
-Etiqueta pequeña de aviso, como "Versión de prueba".
+Tres etiquetas pequeñas como las de macOS: el aviso con su punto de color
+(`notice`), la ficha de un campo de destinatarios (`token`, `TokenList`) y el
+contador rojo sobre un icono (`badge`).
 
 - Módulo: `crate::components::tag`
 - Página con demo: /catalogo/tag
@@ -2926,31 +2928,72 @@ dokka add tag
 ```
 
 ```rust
-/// Medida habitual de la etiqueta.
-pub fn tag_size() -> Size
+/// El óvalo y su número.
+pub struct Badge {
+    pub panel: Panel,
+    pub text: Text,
+}
 
-/// El fondo y el texto centrado.
-pub fn tag(theme: &Theme, bounds: Rect, label: &str) -> (Panel, Text)
-```
+pub enum NoticeKind {
+    /// Algo en pruebas.
+    Test,
+    /// Algo recién llegado.
+    New,
+    /// Algo que falla.
+    Error,
+}
 
-### Title Block
+/// La cápsula, su punto y el texto.
+pub struct Notice {
+    pub panel: Panel,
+    pub dot: Panel,
+    pub text: Text,
+}
 
-Título grande con subtítulo.
+/// Una ficha dibujada; `chevron` es el centro de su flechita.
+pub struct Token {
+    pub panel: Panel,
+    pub text: Text,
+    pub chevron: (f32, f32),
+}
 
-Título grande con subtítulo, centrados: la cabecera de una pantalla de bienvenida.
+/// Las fichas de un campo y lo que se está escribiendo.
+pub struct TokenList {
+    pub items: Vec<String>,
+    pub selected: Option<usize>,
+    pub typing: String,
+}
 
-- Módulo: `crate::components::title_block`
-- Página con demo: /catalogo/title_block
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/title_block/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/title_block/src/lib.rs
+impl TokenList {
+    /// Una tecla, con el nombre que le da el sistema. Enter o la coma
+    /// convierten lo escrito en ficha; Borrar o Suprimir quitan la
+    /// seleccionada y, sin selección, eligen primero la última. `true` si
+    /// algo cambió.
+    pub fn key(&mut self, key: &str) -> bool
+}
 
-```bash
-dokka add title_block
-```
+/// El contador de `count` avisos sobre `icon`; sin avisos no hay contador.
+/// `pop` lo agranda (0 es su tamaño normal) para el saltito al subir.
+pub fn badge(count: u32, icon: Rect, pop: f32) -> Option<Badge>
 
-```rust
-/// Título y subtítulo centrados en `center_x`, empezando en `top`.
-pub fn title_block(theme: &Theme, center_x: f32, top: f32, title: &str, subtitle: &str) -> [Text; 2]
+/// Ancho de un aviso cuyo texto (en negrita, a 12) mide `text_width`.
+pub fn notice_width(text_width: f32) -> f32
+
+/// El aviso en `bounds`; `dark` elige los colores para fondo oscuro.
+pub fn notice(bounds: Rect, label: &str, kind: NoticeKind, dark: bool) -> Notice
+
+pub const NOTICE_HEIGHT: f32;
+
+/// Ancho de una ficha cuyo texto (a 13) mide `text_width`.
+pub fn token_width(text_width: f32) -> f32
+
+/// La ficha en `bounds`.
+pub fn token(bounds: Rect, label: &str, selected: bool, dark: bool) -> Token
+
+pub const TOKEN_HEIGHT: f32;
+
+/// Hueco entre dos fichas.
+pub const TOKEN_GAP: f32;
 ```
 
 ## Widgets

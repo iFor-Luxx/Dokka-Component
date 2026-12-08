@@ -1,8 +1,10 @@
+//! Título grande con subtítulo, centrados: la cabecera de la bienvenida.
+
 use dokka_scene::{Text, TextAlign};
 use dokka_theme::{Theme, installer as measures};
 
 /// Título y subtítulo centrados en `center_x`, empezando en `top`.
-pub fn title_block(
+pub(crate) fn title_block(
     theme: &Theme,
     center_x: f32,
     top: f32,

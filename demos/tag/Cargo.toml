@@ -8,8 +8,8 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+dokka-liquid.workspace = true
 dokka-scene.workspace = true
-dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-tag = { path = "../../components/tag" }
 wasm-bindgen.workspace = true

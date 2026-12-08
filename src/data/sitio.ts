@@ -44,7 +44,7 @@ export const familias = [
   {
     nombre: "Controles básicos",
     descripcion: "Las piezas pequeñas con las que se construye lo demás.",
-    slugs: ["button", "progress_bar", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "text_field", "storage_bar", "checkbox", "tag", "title_block"],
+    slugs: ["button", "progress_bar", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "text_field", "storage_bar", "checkbox", "tag"],
   },
   {
     nombre: "Widgets",

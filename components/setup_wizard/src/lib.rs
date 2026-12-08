@@ -9,6 +9,7 @@ mod logo_slot;
 mod options;
 mod props;
 mod status_badge;
+mod title_block;
 mod view;
 
 pub use dokka_switch::{Lens, switch_animate};

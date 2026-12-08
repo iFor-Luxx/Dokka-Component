@@ -563,9 +563,9 @@ dependencies = [
 name = "dokka-demo-tag"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-tag",
- "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
  "web-sys",
@@ -578,18 +578,6 @@ dependencies = [
  "dokka-scene",
  "dokka-text-field",
  "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-title-block"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
- "dokka-title-block",
  "dokka-web-canvas",
  "wasm-bindgen",
  "web-sys",
@@ -932,7 +920,6 @@ dependencies = [
  "dokka-scene",
  "dokka-switch",
  "dokka-theme",
- "dokka-title-block",
 ]
 
 [[package]]
@@ -966,7 +953,6 @@ name = "dokka-tag"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
- "dokka-theme",
 ]
 
 [[package]]
@@ -982,14 +968,6 @@ name = "dokka-theme"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
-]
-
-[[package]]
-name = "dokka-title-block"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
 ]
 
 [[package]]

@@ -1,17 +1,20 @@
 //! Demo de la tarjeta de actualización: "Más tarde" e "Instalar".
 
+mod glass;
+
 use dokka_model::Version;
 use dokka_theme::Theme;
 use dokka_update_card::{
     UpdateCardHit, UpdateCardIcons, UpdateCardProps, update_card_hit, update_card_panel,
     update_card_size,
 };
-use dokka_web_canvas::{Demo, Input, Response, centered, paint_overlay, run};
+use dokka_web_canvas::{Demo, Input, Response, centered, paint_wallpaper, run, site_is_dark};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
 struct UpdateDemo {
     theme: Theme,
+    dark: bool,
     icons: UpdateCardIcons,
     hovered: Option<UpdateCardHit>,
     is_test: bool,
@@ -34,7 +37,12 @@ impl Demo for UpdateDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
+        if site_is_dark() != self.dark {
+            self.dark = site_is_dark();
+            self.theme = glass::theme(self.dark);
+            self.icons = UpdateCardIcons::new(&self.theme);
+        }
+        paint_wallpaper(ctx, size.0, size.1, self.dark)?;
         let props = UpdateCardProps {
             app_name: "Mi app",
             version: Version {
@@ -51,7 +59,8 @@ impl Demo for UpdateDemo {
             &props,
             self.hovered,
         );
-        paint_overlay(ctx, &overlay)
+        let height = overlay.panel.bounds.height;
+        glass::paint(ctx, overlay, height)
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
@@ -76,10 +85,12 @@ impl Demo for UpdateDemo {
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    let theme = dokka_theme::light();
+    let dark = site_is_dark();
+    let theme = glass::theme(dark);
     run(UpdateDemo {
         icons: UpdateCardIcons::new(&theme),
         theme,
+        dark,
         hovered: None,
         is_test: false,
     })

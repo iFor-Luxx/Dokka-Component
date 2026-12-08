@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 43 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -47,8 +47,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
 - [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
 - [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. `dokka add checkbox`
-- [Tag](/catalogo/tag): Etiqueta pequeña de aviso. `dokka add tag`
-- [Title Block](/catalogo/title_block): Título grande con subtítulo. `dokka add title_block`
+- [Tag](/catalogo/tag): Aviso con punto de color, fichas de destinatarios y contador de avisos. `dokka add tag`
 
 ## Widgets
 
