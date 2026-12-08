@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 47 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 48 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -6256,6 +6256,91 @@ pub const WHEEL_ROW: f32;
 
 /// Alto que ocupan las ruedas.
 pub const WHEEL_HEIGHT: f32;
+```
+
+### Window
+
+La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo.
+
+La ventana: el cuadro de esquinas redondeadas donde va todo lo demás, con
+sus semáforos, su título, el filo y la sombra. Activa o inactiva.
+
+[`window`] la dibuja y [`window_hit`] dice qué hay bajo el cursor. No
+guarda estado: tu aplicación la mueve, la agranda y le dice si está activa.
+El contenido lo pones tú dentro de `WindowParts::content`, recortado al
+radio de `WindowParts::frame`.
+
+- Módulo: `crate::components::window`
+- Página con demo: /catalogo/window
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window/src/lib.rs
+
+```bash
+dokka add window
+```
+
+```rust
+/// Clase de ventana.
+pub enum WindowStyle {
+    /// Con barra de herramientas: franja alta y título a la izquierda.
+    Toolbar,
+    /// Solo título, centrado.
+    Title,
+    /// Ventanita auxiliar, como la de Colores: no se minimiza.
+    Panel,
+}
+
+/// De qué macOS toma la esquina.
+pub enum WindowCorner {
+    /// 26 con barra de herramientas y menos con solo título.
+    Tahoe,
+    /// 20 en todas.
+    GoldenGate,
+}
+
+/// Cómo está la ventana.
+pub struct WindowProps<'a> {
+    pub title: &'a str,
+    pub style: WindowStyle,
+    pub corner: WindowCorner,
+    /// La ventana que recibe el teclado; si no, se apaga.
+    pub active: bool,
+    /// El cursor está sobre los semáforos: muestran sus símbolos.
+    pub over_controls: bool,
+}
+
+/// Qué hay bajo un punto.
+pub enum WindowHit {
+    /// Un semáforo.
+    Control(TrafficButton),
+    /// La franja de arriba: arrastrar mueve la ventana.
+    Drag,
+    /// La esquina inferior derecha: arrastrar la agranda.
+    Resize,
+}
+
+/// Lo que hay que pintar, de atrás hacia delante: la sombra, el cuadro, tu
+/// contenido y, encima, los semáforos y el título.
+pub struct WindowParts {
+    pub frame: Panel,
+    pub shadow: Shadow,
+    pub controls: Vec<Icon>,
+    pub title: Text,
+    /// La franja de arriba.
+    pub bar: Rect,
+    /// El sitio que queda bajo la franja. El contenido puede pasar por debajo
+    /// de ella si quieres.
+    pub content: Rect,
+}
+
+/// Radio de las esquinas.
+pub fn window_radius(style: WindowStyle, corner: WindowCorner) -> f32
+
+/// La ventana en `bounds`.
+pub fn window(theme: &Theme, drawings: &TrafficButtons, bounds: Rect, props: &WindowProps) -> WindowParts
+
+/// Qué hay bajo el punto en una ventana de ese estilo.
+pub fn window_hit(bounds: Rect, style: WindowStyle, x: f32, y: f32) -> Option<WindowHit>
 ```
 
 ### Sidebar

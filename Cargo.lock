@@ -763,6 +763,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-window"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window",
+ "dokka-window-controls",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-window-controls"
 version = "0.0.2"
 dependencies = [
@@ -1218,6 +1233,15 @@ name = "dokka-win-text"
 version = "0.0.2"
 dependencies = [
  "windows",
+]
+
+[[package]]
+name = "dokka-window"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+ "dokka-window-controls",
 ]
 
 [[package]]

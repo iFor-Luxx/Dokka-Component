@@ -14,7 +14,7 @@ use web_sys::CanvasRenderingContext2d;
 
 use crate::state::ToolbarDemo;
 
-const RADIUS: f32 = 18.0;
+const RADIUS: f32 = 26.0;
 const SHADOW: Shadow = Shadow {
     color: Color::rgba(0, 0, 0, 80),
     blur: 40.0,

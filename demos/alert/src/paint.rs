@@ -15,7 +15,7 @@ use crate::glass;
 use crate::state::AlertDemo;
 
 const MARGIN: f32 = 20.0;
-const RADIUS: f32 = 18.0;
+const RADIUS: f32 = 26.0;
 const SHADOW: Shadow = Shadow {
     color: Color::rgba(0, 0, 0, 80),
     blur: 40.0,

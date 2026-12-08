@@ -100,9 +100,8 @@ impl SidebarDemo {
             ),
             (Color::rgba(0, 114, 255, 255), Color::rgba(0, 198, 255, 255)),
         ];
-        // Dónde va el título: sigue al botón cuando la barra se esconde.
-        let shown = 1.0 - self.hidden.value() / FULL;
-        let left = measures::SIDEBAR_WIDTH * shown;
+        let away = self.hidden.value() / FULL;
+        let left = measures::SIDEBAR_WIDTH * (1.0 - away);
         // Fija, las fotos van a su lado. Si no, la barra flota sobre ellas:
         // ocupan toda la ventana y no se mueven al esconderla.
         let (columns, side, from) = if self.fixed {
@@ -137,7 +136,8 @@ impl SidebarDemo {
         paint_text(
             ctx,
             &Text {
-                x: left.max(120.0) + 16.0,
+                // Siempre a la derecha del botón: lo acompaña al esconderse.
+                x: toggle_left(away) + TOGGLE + 26.0 - 16.0 * away,
                 center_y: LINE,
                 content: self.label(),
                 size: 15.0,
@@ -192,7 +192,7 @@ impl SidebarDemo {
         }
         // El botón viaja desde la barra hasta quedar junto a los semáforos.
         self.toggle = Rect {
-            x: (width - TOGGLE - 10.0) + (96.0 - (width - TOGGLE - 10.0)) * away,
+            x: toggle_left(away),
             y: LINE - TOGGLE / 2.0,
             width: TOGGLE,
             height: TOGGLE,
@@ -269,6 +269,12 @@ impl SidebarDemo {
         ctx.restore();
         painted
     }
+}
+
+/// Dónde está el botón: de dentro de la barra (0) a junto a los semáforos (1).
+fn toggle_left(away: f32) -> f32 {
+    let inside = measures::SIDEBAR_WIDTH - TOGGLE - 10.0;
+    inside + (96.0 - inside) * away
 }
 
 /// El icono de mostrar u ocultar la barra.
