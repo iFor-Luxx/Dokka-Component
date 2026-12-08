@@ -1,10 +1,10 @@
 //! Escenario de la ayuda: la barra de una ventana del Finder, como en la imagen
 //! de Apple, ampliada para verla bien.
 
-use dokka_scene::{Color, Rect};
+use dokka_scene::{Color, Rect, Shadow};
 use dokka_theme::Theme;
 use dokka_tooltip::help_tag;
-use dokka_web_canvas::{paint_panel, paint_text};
+use dokka_web_canvas::{paint_drop, paint_shadow, paint_text};
 use wasm_bindgen::JsValue;
 use web_sys::CanvasRenderingContext2d;
 
@@ -12,6 +12,11 @@ use crate::draw::{block, line, rect, words};
 
 pub(crate) const SCALE: f32 = 1.6;
 const WINDOW: (f32, f32) = (360.0, 170.0);
+const SHADOW: Shadow = Shadow {
+    color: Color::rgba(0, 0, 0, 55),
+    blur: 12.0,
+    offset: (0.0, 4.0),
+};
 const HINTS: [&str; 3] = [
     "Ver las carpetas anteriores",
     "Ver las carpetas siguientes",
@@ -48,7 +53,7 @@ pub(crate) fn paint(
     theme: &Theme,
     size: (f32, f32),
     dark: bool,
-    shown: Option<usize>,
+    shown: Option<(usize, f32)>,
     pointer_x: f32,
 ) -> Result<(), JsValue> {
     ctx.scale(f64::from(SCALE), f64::from(SCALE))?;
@@ -144,7 +149,7 @@ pub(crate) fn paint(
             None,
         )?;
     }
-    let Some(index) = shown else {
+    let Some((index, opacity)) = shown else {
         return Ok(());
     };
     let (Some(control), Some(hint)) = (controls(size).get(index).copied(), HINTS.get(index)) else {
@@ -160,6 +165,13 @@ pub(crate) fn paint(
         control.y + control.height,
         origin(size).0 + WINDOW.0 - 8.0,
     );
-    paint_panel(ctx, &tag.panel)?;
+    ctx.set_global_alpha(f64::from(opacity));
+    paint_shadow(ctx, &tag.panel, &SHADOW)?;
+    paint_drop(ctx, &tag.panel)?;
+    // Un hilo fino lo separa de los fondos blancos.
+    let rim = Color::rgba(0, 0, 0, if dark { 60 } else { 28 });
+    let bounds = tag.panel.bounds;
+    let clear = Color::rgba(0, 0, 0, 0);
+    block(ctx, bounds, tag.panel.corner_radius, clear, Some(rim))?;
     paint_text(ctx, &tag.text)
 }

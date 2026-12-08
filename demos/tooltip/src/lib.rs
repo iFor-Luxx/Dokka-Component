@@ -81,7 +81,7 @@ impl Demo for TooltipDemo {
                     &self.theme,
                     size,
                     self.dark,
-                    self.delay.shown(),
+                    self.delay.shown().map(|at| (at, self.delay.opacity())),
                     self.pointer_x,
                 )
             }

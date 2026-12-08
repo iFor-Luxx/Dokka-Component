@@ -1,5 +1,5 @@
-//! La ayuda del Mac ("help tag"), medida de la imagen de la guía de Apple: una
-//! cajita casi recta, sin punta, debajo del control.
+//! La ayuda del Mac ("help tag"): una cajita de cristal con las esquinas
+//! redondas y sin punta, debajo del control.
 
 use dokka_scene::{Panel, Rect, Text, TextAlign};
 use dokka_theme::Theme;
@@ -9,9 +9,11 @@ pub const HELP_DELAY: f32 = 0.9;
 /// Tras salir de los controles, cuánto dura la "memoria" que hace salir la
 /// siguiente sin esperar.
 const WARM: f32 = 0.5;
-const HEIGHT: f32 = 20.0;
-const PADDING: f32 = 6.5;
-const RADIUS: f32 = 2.0;
+/// Lo que tarda en aparecer del todo.
+const FADE: f32 = 0.16;
+const HEIGHT: f32 = 24.0;
+const PADDING: f32 = 10.0;
+const RADIUS: f32 = 8.0;
 const TEXT_SIZE: f32 = 11.0;
 /// Separación bajo el control y cuánto queda a la izquierda del cursor.
 const GAP: f32 = 5.0;
@@ -72,6 +74,7 @@ pub struct HelpDelay {
     waited: f32,
     away: f32,
     warm: bool,
+    visible: f32,
 }
 
 impl HelpDelay {
@@ -83,6 +86,8 @@ impl HelpDelay {
         self.over = over;
         self.away = 0.0;
         self.waited = if self.warm { HELP_DELAY } else { 0.0 };
+        // De un control a otro no se vuelve a fundir.
+        self.visible = if self.warm { FADE } else { 0.0 };
     }
 
     /// El control cuya ayuda se ve ahora.
@@ -90,13 +95,21 @@ impl HelpDelay {
         self.over.filter(|_| self.waited >= HELP_DELAY)
     }
 
+    /// Opacidad de la ayuda, de 0 a 1: aparece fundiéndose.
+    pub fn opacity(&self) -> f32 {
+        self.visible / FADE
+    }
+
     /// Avanza `seconds`; `true` mientras quede algo por pasar.
     pub fn tick(&mut self, seconds: f32) -> bool {
         let seconds = seconds.clamp(0.0, 0.1);
         if self.over.is_some() {
+            if self.waited >= HELP_DELAY {
+                self.visible = (self.visible + seconds).min(FADE);
+            }
             self.waited = (self.waited + seconds).min(HELP_DELAY);
             self.warm |= self.waited >= HELP_DELAY;
-            return self.waited < HELP_DELAY;
+            return self.visible < FADE;
         }
         if !self.warm {
             return false;

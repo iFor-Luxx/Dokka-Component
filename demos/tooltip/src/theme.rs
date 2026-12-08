@@ -18,14 +18,14 @@ pub(crate) fn theme(style: Style, dark: bool) -> Theme {
     let mut theme = dokka_theme::light();
     let (tint, border, text) = match (style, dark) {
         (Style::Help, false) => (
-            rgba(227, 228, 230, 250),
-            rgba(200, 201, 204, 255),
-            rgba(66, 66, 70, 255),
+            rgba(250, 250, 252, 210),
+            rgba(255, 255, 255, 255),
+            rgba(52, 52, 56, 255),
         ),
         (Style::Help, true) => (
-            rgba(58, 58, 63, 250),
-            rgba(96, 96, 102, 255),
-            rgba(228, 228, 232, 255),
+            rgba(58, 56, 64, 205),
+            rgba(255, 255, 255, 75),
+            rgba(236, 236, 240, 255),
         ),
         (Style::Tip, false) => (
             rgba(249, 249, 251, 218),

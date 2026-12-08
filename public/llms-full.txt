@@ -4511,6 +4511,8 @@ impl HelpDelay {
     pub fn hover(&mut self, over: Option<usize>)
     /// El control cuya ayuda se ve ahora.
     pub fn shown(&self) -> Option<usize>
+    /// Opacidad de la ayuda, de 0 a 1: aparece fundiéndose.
+    pub fn opacity(&self) -> f32
     /// Avanza `seconds`; `true` mientras quede algo por pasar.
     pub fn tick(&mut self, seconds: f32) -> bool
 }
@@ -4534,6 +4536,9 @@ pub fn tip_texts(theme: &Theme, bounds: Rect, title: &str, lines: &[&str]) -> Ve
 
 /// Contorno en una sola pieza, en el sentido de las agujas del reloj.
 pub fn tip_outline(tip: Tip) -> Vec<(f32, f32)>
+
+/// Cuánto tarda en ofrecerse solo, desde que se ve lo que explica.
+pub const TIP_DELAY: f32;
 
 pub const TIP_RADIUS: f32;
 
