@@ -629,6 +629,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-table"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-table",
+ "dokka-theme",
+ "dokka-tooltip",
+ "dokka-web-canvas",
+ "dokka-window",
+ "dokka-window-controls",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-tag"
 version = "0.0.2"
 dependencies = [
@@ -1082,6 +1099,14 @@ name = "dokka-switch"
 version = "0.0.2"
 dependencies = [
  "dokka-liquid",
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-table"
+version = "0.0.2"
+dependencies = [
  "dokka-scene",
  "dokka-theme",
 ]

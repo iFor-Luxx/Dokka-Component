@@ -157,6 +157,14 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
         listen(target, "mousedown", move |e: MouseEvent| {
             let (x, y) = offset(&e);
             let _ = stage.canvas.focus();
+            // Un clic con modificador avisa antes, como una tecla más.
+            if e.ctrl_key() || e.meta_key() {
+                let key = "Ctrl+Click".to_owned();
+                send(&stage, Input::Key { key });
+            } else if e.shift_key() {
+                let key = "Shift+Click".to_owned();
+                send(&stage, Input::Key { key });
+            }
             send(&stage, Input::Down { x, y });
         })?;
     }
@@ -201,7 +209,11 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
             if e.ctrl_key() && !e.alt_key() && key.chars().count() == 1 {
                 key = format!("Ctrl+{key}");
                 e.prevent_default();
-            } else if e.shift_key() && matches!(&*key, "ArrowLeft" | "ArrowRight" | "Home" | "End")
+            } else if e.shift_key()
+                && matches!(
+                    &*key,
+                    "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End"
+                )
             {
                 key = format!("Shift+{key}");
             }

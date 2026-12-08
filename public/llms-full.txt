@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 48 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 49 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -5561,6 +5561,9 @@ pub const HELP_DELAY: f32;
 /// texto de `lines` líneas.
 pub fn tip_above(anchor: Rect, lines: usize, screen_width: f32) -> Tip
 
+/// Como [`tip_above`], pero debajo de `anchor`, con la punta hacia arriba.
+pub fn tip_below(anchor: Rect, lines: usize, screen_width: f32) -> Tip
+
 /// Zona del botón de cerrar.
 pub fn tip_close(bounds: Rect) -> Rect
 
@@ -6466,6 +6469,168 @@ pub fn sidebar(theme: &Theme, window: Rect, width: f32, props: &SidebarProps) ->
 
 /// Qué hay bajo el punto.
 pub fn sidebar_hit(parts: &SidebarParts, x: f32, y: f32) -> Option<SidebarHit>
+```
+
+### Table
+
+Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol.
+
+Lista y tabla al estilo macOS.
+
+- [`grouped_list`]: tarjetas redondeadas con encabezado y pie, como en
+  Ajustes. A la derecha de cada fila, una flecha, un valor o una marca.
+- [`table`]: columnas que se ordenan y se ensanchan, con filas alternas.
+  Si las filas tienen hijas se ve como un árbol, con triángulos.
+
+No guardan estado: tu aplicación les dice qué está elegido, ordenado,
+abierto y desplazado. [`table_select`], [`table_step`], [`table_sort`] y
+[`table_resize`] hacen las cuentas habituales.
+
+- Módulo: `crate::components::table`
+- Página con demo: /catalogo/table
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/table/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/table/src/lib.rs
+
+```bash
+dokka add table
+```
+
+```rust
+/// Lo que hay que pintar. De `backs` a `texts` va recortado a `clip`.
+pub struct TableParts {
+    /// Líneas del encabezado.
+    pub lines: Vec<Panel>,
+    pub header: Vec<Text>,
+    /// La flecha de la columna que ordena.
+    pub header_icons: Vec<Icon>,
+    /// Fondos alternos y filas elegidas.
+    pub backs: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub hits: Vec<(Rect, TableHit)>,
+    pub clip: Rect,
+    /// Alto de todas las filas: sirve para saber cuánto se puede desplazar.
+    pub content: f32,
+}
+
+/// Lo que hay que pintar, de atrás hacia delante y recortado a `clip`.
+pub struct GroupedParts {
+    pub cards: Vec<Panel>,
+    pub highlights: Vec<Panel>,
+    pub lines: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    /// Cada fila visible con su `id`.
+    pub hits: Vec<(Rect, usize)>,
+    pub clip: Rect,
+    /// Alto de todo: sirve para saber cuánto se puede desplazar.
+    pub content: f32,
+}
+
+/// Lo que va a la derecha de una fila de lista.
+pub enum Accessory {
+    None,
+    /// Flecha: la fila lleva a otro nivel.
+    Chevron,
+    /// Un valor y la flecha.
+    Value(String),
+    /// Marca de elegida.
+    Check,
+}
+
+/// Una fila de [`crate::grouped_list`].
+pub struct ListRow {
+    /// Lo que la identifica; que no se repita en toda la lista.
+    pub id: usize,
+    pub label: String,
+    pub icon: Option<Arc<Drawing>>,
+    pub accessory: Accessory,
+}
+
+/// Una tarjeta de la lista.
+pub struct ListSection {
+    /// Vacíos si no llevan.
+    pub header: String,
+    pub footer: String,
+    pub rows: Vec<ListRow>,
+}
+
+/// Una columna. La última ocupa el ancho que quede.
+pub struct TableColumn {
+    pub title: String,
+    pub width: f32,
+    /// Alineada a la derecha, como los tamaños.
+    pub end: bool,
+}
+
+/// El contenido de una casilla.
+pub struct TableCell {
+    pub text: String,
+    /// Con qué se ordena si no es por el texto (fechas, tamaños).
+    pub order: Option<i64>,
+}
+
+/// Una fila de [`crate::table`].
+pub struct TableRow {
+    /// Lo que la identifica; que no se repita.
+    pub id: usize,
+    pub cells: Vec<TableCell>,
+    /// Va delante de la primera casilla.
+    pub icon: Option<Arc<Drawing>>,
+    /// El icono cuando la fila está elegida.
+    pub selected_icon: Option<Arc<Drawing>>,
+    pub children: Vec<TableRow>,
+    /// Se ven sus hijas.
+    pub open: bool,
+}
+
+/// Cómo está la tabla.
+pub struct TableProps<'a> {
+    pub columns: &'a [TableColumn],
+    pub rows: &'a [TableRow],
+    /// Los `id` elegidos.
+    pub selected: &'a [usize],
+    /// Columna que ordena y si va de menor a mayor.
+    pub sort: Option<(usize, bool)>,
+    /// Cuánto se han desplazado las filas.
+    pub scroll: f32,
+}
+
+/// Qué hay bajo un punto de la tabla.
+pub enum TableHit {
+    /// Una fila, por su `id`.
+    Row(usize),
+    /// El triángulo que abre o cierra la fila.
+    Disclosure(usize),
+    /// El encabezado de una columna.
+    Header(usize),
+    /// La línea a la derecha de una columna: arrastrar la ensancha.
+    Divider(usize),
+}
+
+/// Cambia el ancho que separa la columna `divider` de la siguiente: lo que
+/// gana una lo pierde la otra, así la tabla nunca se sale.
+pub fn table_resize(columns: &mut [TableColumn], divider: usize, delta: f32)
+
+/// La tabla dentro de `bounds`, con el encabezado arriba.
+pub fn table(theme: &Theme, bounds: Rect, props: &TableProps) -> TableParts
+
+/// Qué hay bajo el punto.
+pub fn table_hit(parts: &TableParts, x: f32, y: f32) -> Option<TableHit>
+
+/// La lista dentro de `bounds`. `marked` es la fila resaltada: la que se está
+/// pulsando o la del teclado.
+pub fn grouped_list(theme: &Theme, bounds: Rect, sections: &[ListSection], marked: Option<usize>, scroll: f32) -> GroupedParts
+
+/// La fila que sigue (`forward`) o precede a `from`. En los extremos se queda.
+pub fn table_step(rows: &[TableRow], from: Option<usize>, forward: bool) -> Option<usize>
+
+/// Lo que queda elegido al pulsar `id`: solo ella; con `toggle` (Ctrl) se
+/// añade o se quita, y con `range` (Shift) llega desde `anchor` hasta ella.
+pub fn table_select(rows: &[TableRow], selected: &mut Vec<usize>, anchor: &mut Option<usize>, id: usize, toggle: bool, range: bool)
+
+/// Ordena por la columna `column`; las hijas, dentro de su fila.
+pub fn table_sort(rows: &mut [TableRow], column: usize, ascending: bool)
 ```
 
 ### Gradual Blur
