@@ -4428,7 +4428,7 @@ pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, 
 
 ### Menu Panel
 
-Menú contextual con submenús.
+Menú contextual con punta y submenús, como el de la línea del Dock.
 
 Menú propio del clic derecho: filas de texto con resaltado, punta
 e iconos de marca elegida y chevrón.
@@ -4485,6 +4485,10 @@ impl MenuRow {
     /// Fila elegible con icono de marca a la izquierda cuando está elegida.
     pub fn checked(label: impl Into<String>, checked: bool) -> Self
 }
+
+/// Puntos del contorno, en el sentido de las agujas del reloj. Sin punta es un
+/// rectángulo redondeado.
+pub fn menu_outline(bounds: Rect, pointer: Option<Pointer>) -> Vec<(f32, f32)>
 
 /// Alto del panel para estas filas.
 pub fn menu_size(rows: &[MenuRow]) -> Size

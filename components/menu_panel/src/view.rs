@@ -226,8 +226,8 @@ fn highlight_panel(
 }
 
 fn menu_pointer(bounds: Rect, tip_x: f32) -> Pointer {
-    // La base (2 × altura) debe quedar sobre el tramo recto del borde inferior.
-    let half = measures::POINTER_HEIGHT;
+    // La base de la punta debe quedar sobre el tramo recto del borde inferior.
+    let half = measures::POINTER_HALF_WIDTH;
     let min = bounds.x + measures::CORNER_RADIUS + half;
     let max = bounds.x + bounds.width - measures::CORNER_RADIUS - half;
     Pointer {
@@ -239,7 +239,7 @@ fn menu_pointer(bounds: Rect, tip_x: f32) -> Pointer {
 }
 
 fn menu_pointer_side(bounds: Rect, tip_y: f32, on_left: bool) -> Pointer {
-    let half = measures::POINTER_HEIGHT;
+    let half = measures::POINTER_HALF_WIDTH;
     let min = bounds.y + measures::CORNER_RADIUS + half;
     let max = bounds.y + bounds.height - measures::CORNER_RADIUS - half;
     let (center_x, side) = if on_left {

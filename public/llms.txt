@@ -81,7 +81,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 ## Flotantes
 
 - [Tooltip](/catalogo/tooltip): Etiqueta flotante con una punta hacia lo que describe. `dokka add tooltip`
-- [Menu Panel](/catalogo/menu_panel): Menú contextual con submenús. `dokka add menu_panel`
+- [Menu Panel](/catalogo/menu_panel): Menú contextual con punta y submenús, como el de la línea del Dock. `dokka add menu_panel`
 - [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. `dokka add dropdown_menu`
 - [Preview Card](/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app. `dokka add preview_card`
 - [Popup Panel](/catalogo/popup_panel): Fondo de los paneles flotantes y su colocación. `dokka add popup_panel`

@@ -160,6 +160,8 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
             send(&stage, Input::Down { x, y });
         })?;
     }
+    // El clic derecho es de la demo: no debe salir el menú del navegador.
+    listen(target, "contextmenu", |e: MouseEvent| e.prevent_default())?;
     {
         let stage = Rc::clone(&stage);
         listen(target, "mouseup", move |e: MouseEvent| {

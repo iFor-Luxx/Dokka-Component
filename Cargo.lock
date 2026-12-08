@@ -348,7 +348,10 @@ dependencies = [
 name = "dokka-demo-menu-panel"
 version = "0.0.2"
 dependencies = [
+ "dokka-dock",
+ "dokka-icons",
  "dokka-menu-panel",
+ "dokka-model",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",

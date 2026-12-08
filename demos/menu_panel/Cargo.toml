@@ -8,10 +8,13 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+dokka-icons.workspace = true
+dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-menu-panel = { path = "../../components/menu_panel" }
+dokka-dock = { path = "../../components/dock" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 

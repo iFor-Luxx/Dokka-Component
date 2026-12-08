@@ -82,7 +82,7 @@ export const componentes: Componente[] = [
   { slug: "control_center_panel", nombre: "Control Center Panel", descripcion: "Centro de control con red, música, brillo y sonido.", disponible: true, demo: demo("control_center_panel"), props: [] },
   { slug: "control_gallery", nombre: "Control Gallery", descripcion: "Ventana para elegir los controles del centro de control.", disponible: true, demo: demo("control_gallery"), props: [] },
   { slug: "gradual_blur", nombre: "Gradual Blur", descripcion: "Desenfoque progresivo en el borde de una lista o cabecera.", disponible: true, demo: demo("gradual_blur"), props: [] },
-  { slug: "menu_panel", nombre: "Menu Panel", descripcion: "Menú contextual con submenús.", disponible: true, demo: demo("menu_panel"), props: [] },
+  { slug: "menu_panel", nombre: "Menu Panel", descripcion: "Menú contextual con punta y submenús, como el de la línea del Dock.", disponible: true, demo: demo("menu_panel"), props: [] },
   { slug: "popup_panel", nombre: "Popup Panel", descripcion: "Fondo de los paneles flotantes y su colocación.", disponible: true, demo: demo("popup_panel"), props: [] },
   { slug: "preview_card", nombre: "Preview Card", descripcion: "Miniaturas de las ventanas abiertas de una app.", disponible: true, demo: demo("preview_card"), props: [] },
   { slug: "search_field", nombre: "Search Field", descripcion: "Casilla de búsqueda.", disponible: true, demo: demo("search_field"), estilos: [{ id: "ajustes", nombre: "Ajustes" }, { id: "launchpad", nombre: "Launchpad" }], props: [] },
