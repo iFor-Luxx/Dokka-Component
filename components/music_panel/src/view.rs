@@ -1,237 +1,281 @@
 use std::sync::Arc;
 
 use dokka_scene::{
-    Bitmap, Icon, IconImage, Overlay, Panel, PieceOwners, Rect, Size, Text, TextAlign,
+    Bitmap, Color, Icon, IconImage, Overlay, Panel, PieceOwners, Rect, Text, TextAlign,
 };
 use dokka_theme::{Theme, music_panel as measures};
 
-use super::{MusicPanelHit, MusicPanelIcons, MusicTrack};
+use crate::layout::{Layout, layout};
+use crate::{
+    MusicPanelHit, MusicPanelIcons, MusicPanelParts, MusicPanelState, MusicStyle, MusicTrack,
+};
 
-/// Tamaño fijo de la tarjeta, con o sin canción para no reconstruir capas.
-pub fn music_panel_size(_track: Option<&MusicTrack>) -> Size {
-    Size {
-        width: measures::WIDTH,
-        height: measures::HEIGHT,
+const SMALL_TEXT: f32 = 12.5;
+const TIME_TEXT: f32 = 11.0;
+/// Aleatorio y repetir son más pequeños que el resto.
+const SIDE_GLYPH: f32 = 18.0;
+/// Cuánto encoge un botón al pulsarlo.
+const PRESSED_SCALE: f32 = 0.84;
+/// Colores según se pinte sobre cristal o sobre la carátula.
+struct Ink {
+    strong: Color,
+    soft: Color,
+}
+
+fn ink(theme: &Theme, on_artwork: bool) -> Ink {
+    if on_artwork {
+        Ink {
+            strong: Color::rgba(255, 255, 255, 255),
+            soft: Color::rgba(255, 255, 255, 180),
+        }
+    } else {
+        Ink {
+            strong: theme.tray.text,
+            soft: theme.tray.secondary,
+        }
     }
 }
 
-/// Un solo cristal oscuro con carátula, título y controles grandes.
-/// Sin canción muestra "Nada en reproducción" con los botones atenuados.
-/// Capas siempre iguales: cristal, un plano marcador, dos textos
-/// y cuatro iconos (la carátula primero, luego los tres botones).
-/// La carátula es un icono con píxeles cuando hay foto; sin ella, un
-/// marcador transparente sobre el plano. El número no cambia para no
-/// reconstruir capas, y pasar de foto a marcador (o al revés) reconstruye
-/// una vez esa capa en la plataforma y queda bien.
-pub fn music_panel_panel(
+/// El reproductor entero.
+pub fn music_panel(
     theme: &Theme,
     icons: &MusicPanelIcons,
+    style: MusicStyle,
     bounds: Rect,
     track: Option<&MusicTrack>,
     artwork: Option<&Arc<Bitmap>>,
-) -> Overlay {
-    Overlay {
-        panel: Panel {
-            bounds,
-            corner_radius: capped(bounds, measures::TILE_RADIUS),
-            border_width: measures::TILE_BORDER_WIDTH,
-            tint: theme.tray.panel,
-            border: theme.tray.panel_border,
-        },
-        tiles: Vec::new(),
-        panel_shadow: None,
-        tile_shadow: None,
-        lift_shadow: None,
-        pill: None,
-        highlight: None,
-        flat_panels: vec![artwork_panel(theme, bounds)],
-        dividers: Vec::new(),
-        cursors: Vec::new(),
-        dots: Vec::new(),
-        pointer: None,
-        texts: music_texts(theme, bounds, track),
-        icons: music_icons(theme, icons, bounds, track, artwork),
-        thumbnails: Vec::new(),
-        controls: None,
-        owners: PieceOwners::default(),
-        opacity: 1.0,
-        scale: 1.0,
-        origin: (0.0, 0.0),
-    }
-}
-
-/// Botón bajo el punto, si hay canción (atenuados no responden).
-pub fn music_panel_hit(
-    bounds: Rect,
-    x: f32,
-    y: f32,
-    track: Option<&MusicTrack>,
-) -> Option<MusicPanelHit> {
-    track?;
-    let buttons = music_buttons(bounds);
-    if contains(&buttons[0], x, y) {
-        Some(MusicPanelHit::Previous)
-    } else if contains(&buttons[1], x, y) {
-        Some(MusicPanelHit::Toggle)
-    } else if contains(&buttons[2], x, y) {
-        Some(MusicPanelHit::Next)
-    } else {
-        None
-    }
-}
-
-fn artwork_rect(bounds: Rect) -> Rect {
-    Rect {
-        x: bounds.x + measures::PADDING,
-        y: bounds.y + measures::PADDING,
-        width: measures::ARTWORK_SIDE,
-        height: measures::ARTWORK_SIDE,
-    }
-}
-
-fn artwork_panel(theme: &Theme, bounds: Rect) -> Panel {
-    let art = artwork_rect(bounds);
-    Panel {
-        bounds: art,
-        corner_radius: capped(art, measures::ARTWORK_RADIUS),
-        border_width: 0.0,
-        tint: theme.tray.circle,
-        border: theme.tray.circle,
-    }
-}
-
-fn text_left(bounds: Rect) -> f32 {
-    let art = artwork_rect(bounds);
-    art.x + art.width + measures::TEXT_GAP
-}
-
-fn controls_top(bounds: Rect) -> f32 {
-    bounds.y + bounds.height - measures::PADDING - measures::CONTROLS_HEIGHT
-}
-
-fn music_buttons(bounds: Rect) -> [Rect; 3] {
-    let total = measures::BUTTON_WIDTH * 3.0;
-    let start = bounds.x + (bounds.width - total) / 2.0;
-    [0.0, 1.0, 2.0].map(|index| Rect {
-        x: start + measures::BUTTON_WIDTH * index,
-        y: controls_top(bounds),
-        width: measures::BUTTON_WIDTH,
-        height: measures::CONTROLS_HEIGHT,
-    })
-}
-
-fn music_texts(theme: &Theme, bounds: Rect, track: Option<&MusicTrack>) -> Vec<Text> {
-    let left = text_left(bounds);
-    let art = artwork_rect(bounds);
-    let (title, artist, artist_color) = match track {
-        Some(track) => (
-            shorten(&track.title, measures::TITLE_CHARACTERS),
-            shorten(&track.artist, measures::ARTIST_CHARACTERS),
-            theme.tray.secondary,
-        ),
-        None => (
-            measures::EMPTY_TEXT.to_owned(),
-            String::new(),
-            theme.tray.secondary,
-        ),
+    state: MusicPanelState,
+) -> MusicPanelParts {
+    let place = layout(style, bounds);
+    // Sobre la carátula la letra va en blanco; sin imagen, como en el cristal.
+    let on_artwork = style == MusicStyle::Cover && artwork.is_some();
+    let ink = ink(theme, on_artwork);
+    let card = Panel {
+        bounds,
+        corner_radius: place.radius,
+        border_width: 1.0,
+        tint: theme.tray.panel,
+        border: theme.tray.panel_border,
     };
+    let mut flat = Vec::new();
+    let mut texts = song(&place, &ink, track);
+    if let (Some(bar), Some(track)) = (place.track, track) {
+        progress(&place, &ink, bar, track, state, &mut flat, &mut texts);
+    }
+    let buttons = controls(icons, on_artwork, &place, &ink, track, state, &mut flat);
+    let clear = theme.tray.clear;
+    let art = place.artwork;
+    MusicPanelParts {
+        card,
+        artwork: Icon {
+            x: art.x,
+            y: art.y,
+            side: art.width,
+            image: artwork.map(|bitmap| IconImage::Pixels(Arc::clone(bitmap))),
+            placeholder: theme.tray.circle,
+            placeholder_radius: place.artwork_radius,
+        },
+        artwork_radius: place.artwork_radius,
+        content: Overlay {
+            panel: Panel {
+                tint: clear,
+                border: clear,
+                ..card
+            },
+            tiles: Vec::new(),
+            panel_shadow: None,
+            tile_shadow: None,
+            lift_shadow: None,
+            pill: None,
+            highlight: None,
+            flat_panels: flat,
+            dividers: Vec::new(),
+            cursors: Vec::new(),
+            dots: Vec::new(),
+            pointer: None,
+            texts,
+            icons: buttons,
+            thumbnails: Vec::new(),
+            controls: None,
+            owners: PieceOwners::default(),
+            opacity: 1.0,
+            scale: 1.0,
+            origin: (0.0, 0.0),
+        },
+    }
+}
+
+fn filled(bounds: Rect, radius: f32, tint: Color) -> Panel {
+    Panel {
+        bounds,
+        corner_radius: radius,
+        border_width: 0.0,
+        tint,
+        border: Color { alpha: 0, ..tint },
+    }
+}
+
+fn song(place: &Layout, ink: &Ink, track: Option<&MusicTrack>) -> Vec<Text> {
+    let (x, first, second) = place.text;
+    let line = |content: String, center_y, size, is_bold, color| Text {
+        x,
+        center_y,
+        content,
+        size,
+        is_bold,
+        color,
+        align: TextAlign::Left,
+    };
+    let Some(track) = track else {
+        let empty = shorten(measures::EMPTY_TEXT, place.characters);
+        return vec![line(empty, first, SMALL_TEXT, false, ink.soft)];
+    };
+    // Sin barra apenas hay sitio: la segunda línea es solo el artista.
+    let by = if track.album.is_empty() || place.track.is_none() {
+        track.artist.clone()
+    } else {
+        format!("{} — {}", track.artist, track.album)
+    };
+    let title = shorten(&track.title, place.characters);
+    let by = shorten(&by, place.characters);
     vec![
-        Text {
-            x: left,
-            center_y: art.y + art.height / 2.0 - 11.0,
-            content: title,
-            size: measures::TITLE_SIZE,
-            is_bold: true,
-            color: theme.tray.text,
-            align: TextAlign::Left,
-        },
-        Text {
-            x: left,
-            center_y: art.y + art.height / 2.0 + 11.0,
-            content: artist,
-            size: measures::SUBTITLE_SIZE,
-            is_bold: false,
-            color: artist_color,
-            align: TextAlign::Left,
-        },
+        line(title, first, place.title_size, true, ink.strong),
+        line(by, second, SMALL_TEXT, false, ink.soft),
     ]
 }
 
-fn music_icons(
-    theme: &Theme,
-    icons: &MusicPanelIcons,
-    bounds: Rect,
-    track: Option<&MusicTrack>,
-    artwork: Option<&Arc<Bitmap>>,
-) -> Vec<Icon> {
-    let playing = track.is_some_and(|track| track.is_playing);
-    let dimmed = track.is_none();
-    let drawings: [&Arc<dokka_scene::Drawing>; 3] = if dimmed {
-        match playing {
-            true => [&icons.previous_dim, &icons.pause_dim, &icons.next_dim],
-            false => [&icons.previous_dim, &icons.play_dim, &icons.next_dim],
-        }
-    } else if playing {
-        [&icons.previous, &icons.pause, &icons.next]
+fn progress(
+    place: &Layout,
+    ink: &Ink,
+    bar: Rect,
+    track: &MusicTrack,
+    state: MusicPanelState,
+    flat: &mut Vec<Panel>,
+    texts: &mut Vec<Text>,
+) {
+    let done = if track.duration > 0.0 {
+        (track.position / track.duration).clamp(0.0, 1.0)
     } else {
-        [&icons.previous, &icons.play, &icons.next]
+        0.0
     };
-    let mut all = Vec::with_capacity(4);
-    all.push(artwork_icon(theme, bounds, artwork));
-    all.extend(
-        music_buttons(bounds)
-            .iter()
-            .zip(drawings)
-            .map(|(area, drawing)| {
-                let side = measures::BUTTON_ICON_SIDE;
-                Icon {
-                    x: area.x + (area.width - side) / 2.0,
-                    y: area.y + (area.height - side) / 2.0,
-                    side,
-                    image: Some(IconImage::Drawing(Arc::clone(drawing))),
-                    placeholder: theme.tray.clear,
-                    placeholder_radius: 0.0,
-                }
-            }),
-    );
-    all
+    // Al señalarla o arrastrarla, la barra engorda.
+    let seeking = |hit| matches!(hit, Some(MusicPanelHit::Seek(_)));
+    let grow = if seeking(state.hovered) || seeking(state.pressed) {
+        2.0
+    } else {
+        0.0
+    };
+    let area = Rect {
+        y: bar.y - grow,
+        height: bar.height + grow * 2.0,
+        ..bar
+    };
+    let radius = area.height / 2.0;
+    let faded = |alpha| Color {
+        alpha,
+        ..ink.strong
+    };
+    flat.push(filled(area, radius, faded(55)));
+    let played = Rect {
+        width: (area.width * done).max(area.height),
+        ..area
+    };
+    flat.push(filled(played, radius, faded(220)));
+    let time = |x, content, align| Text {
+        x,
+        center_y: place.times,
+        content,
+        size: TIME_TEXT,
+        is_bold: false,
+        color: ink.soft,
+        align,
+    };
+    texts.push(time(bar.x, clock(track.position), TextAlign::Left));
+    let left = format!("−{}", clock(track.duration - track.position));
+    texts.push(time(bar.x + bar.width, left, TextAlign::Right));
 }
 
-/// La foto en el sitio del cuadro; sin foto, un marcador transparente
-/// sobre el plano redondeado de detrás (el de hoy). Siempre hay icono,
-/// con o sin imagen: la plataforma solo reconstruye la capa al pasar de
-/// una a otra, y repinta sin reconstruir cuando cambia la foto.
-fn artwork_icon(theme: &Theme, bounds: Rect, artwork: Option<&Arc<Bitmap>>) -> Icon {
-    let art = artwork_rect(bounds);
-    Icon {
-        x: art.x,
-        y: art.y,
-        side: art.width,
-        image: artwork.map(|bitmap| IconImage::Pixels(Arc::clone(bitmap))),
-        placeholder: theme.tray.clear,
-        placeholder_radius: 0.0,
-    }
+fn controls(
+    icons: &MusicPanelIcons,
+    on_artwork: bool,
+    place: &Layout,
+    ink: &Ink,
+    track: Option<&MusicTrack>,
+    state: MusicPanelState,
+    flat: &mut Vec<Panel>,
+) -> Vec<Icon> {
+    let (strong, soft) = if on_artwork {
+        (&icons.white, &icons.white_soft)
+    } else {
+        (&icons.strong, &icons.soft)
+    };
+    let playing = track.is_some_and(|track| track.is_playing);
+    place
+        .buttons
+        .iter()
+        .map(|&(hit, x, y)| {
+            let on = match hit {
+                MusicPanelHit::Shuffle => track.is_some_and(|track| track.shuffle),
+                MusicPanelHit::Repeat => track.is_some_and(|track| track.repeat),
+                _ => false,
+            };
+            let secondary = matches!(hit, MusicPanelHit::Shuffle | MusicPanelHit::Repeat);
+            // Atenuados: sin canción, y aleatorio o repetir apagados.
+            let set = if track.is_none() || (secondary && !on) {
+                soft
+            } else {
+                strong
+            };
+            let drawing = match hit {
+                MusicPanelHit::Previous => &set.previous,
+                MusicPanelHit::Next => &set.next,
+                MusicPanelHit::Shuffle => &set.shuffle,
+                MusicPanelHit::Repeat => &set.repeat,
+                _ if playing => &set.pause,
+                _ => &set.play,
+            };
+            let rest = if secondary { SIDE_GLYPH } else { place.glyph };
+            if on || state.hovered == Some(hit) {
+                let round = place.glyph * 1.5;
+                let area = Rect {
+                    x: x - round / 2.0,
+                    y: y - round / 2.0,
+                    width: round,
+                    height: round,
+                };
+                let tint = Color {
+                    alpha: if on { 45 } else { 28 },
+                    ..ink.strong
+                };
+                flat.push(filled(area, round / 2.0, tint));
+            }
+            let side = if state.pressed == Some(hit) {
+                rest * PRESSED_SCALE
+            } else {
+                rest
+            };
+            Icon {
+                x: x - side / 2.0,
+                y: y - side / 2.0,
+                side,
+                image: Some(IconImage::Drawing(Arc::clone(drawing))),
+                placeholder: Color::rgba(0, 0, 0, 0),
+                placeholder_radius: 0.0,
+            }
+        })
+        .collect()
 }
 
-fn contains(bounds: &Rect, x: f32, y: f32) -> bool {
-    x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height
-}
-
-/// Radio recortado para no superar la mitad del lado menor.
-fn capped(tile: Rect, maximum: f32) -> f32 {
-    if tile.width <= 0.0 || tile.height <= 0.0 {
-        return 0.0;
-    }
-    maximum
-        .min(tile.width / 2.0)
-        .min(tile.height / 2.0)
-        .max(0.0)
+/// Segundos como "1:26".
+fn clock(seconds: f32) -> String {
+    let all = seconds.max(0.0) as u32;
+    format!("{}:{:02}", all / 60, all % 60)
 }
 
 fn shorten(value: &str, limit: usize) -> String {
     if value.chars().count() <= limit {
         return value.to_owned();
     }
-    let kept: String = value.chars().take(limit - 1).collect();
+    let kept: String = value.chars().take(limit.saturating_sub(1)).collect();
     format!("{}…", kept.trim_end())
 }

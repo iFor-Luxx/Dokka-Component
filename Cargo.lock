@@ -810,7 +810,6 @@ version = "0.0.2"
 name = "dokka-music-panel"
 version = "0.0.2"
 dependencies = [
- "dokka-icons",
  "dokka-scene",
  "dokka-theme",
 ]
