@@ -1,22 +1,30 @@
 ---
 import { Separator } from "@/components/ui/separator"
 import { componentes } from "@/data/componentes"
+import { uso } from "@/data/uso"
 import Docs from "@/layouts/Docs.astro"
 import Codigo from "@/sections/Codigo.astro"
 import ComponenteInstalar from "@/sections/ComponenteInstalar.astro"
 import ComponenteVista from "@/sections/ComponenteVista.astro"
+import CuandoUsarlo from "@/sections/CuandoUsarlo.astro"
+import Props from "@/sections/Props.astro"
 
 export function getStaticPaths() {
   return componentes.map((c) => ({ params: { nombre: c.slug }, props: { c } }))
 }
 
 const { c } = Astro.props
+const cuando = uso[c.slug]
 ---
 
 <Docs title={`${c.nombre} — Dokka Components UI`} description={c.descripcion}>
   <ComponenteVista componente={c} />
   <Separator />
+  {cuando && <CuandoUsarlo slug={c.slug} uso={cuando} />}
+  {cuando && <Separator />}
   <ComponenteInstalar slug={c.slug} />
   {c.disponible && <Separator />}
   {c.disponible && <Codigo slug={c.slug} />}
+  {cuando?.props && <Separator />}
+  {cuando?.props && <Props slug={c.slug} />}
 </Docs>

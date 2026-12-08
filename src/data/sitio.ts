@@ -246,6 +246,7 @@ export const motorLiquido = [
   { nombre: "Swell", descripcion: "El tirador se abre en lente mientras se mantiene (press, release, tick y lens_panel). Lo usa el deslizador." },
   { nombre: "Unfold", descripcion: "Un botón se despliega en una tarjeta flotante y vuelve a plegarse (set, frame, content y tick). Lo usa el selector de fecha." },
   { nombre: "fuse", descripcion: "Fusión de fluido: las formas que se acercan se hinchan una hacia la otra, se unen en un solo contorno liso y se separan (fuse, fluid_blend y Liquid::flex). Lo usa el centro de control." },
-  { nombre: "Glide", descripcion: "Lleva un valor hasta otro frenando, sin rebote (set_target, tick, value). Lo usa el buscador al crecer y encogerse." },
+  { nombre: "Glide", descripcion: "Lleva un valor hasta otro frenando, sin rebote (set_target, tick, value). Lo usan el buscador al crecer y encogerse y las piezas que se despliegan, como Disclosure." },
+  { nombre: "Bounce", descripcion: "Lleva un valor hasta otro pasándose un poco y volviendo (set_target, tick, value). Lo usa el indicador de volumen al salir del borde." },
 ]
 

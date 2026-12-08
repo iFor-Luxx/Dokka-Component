@@ -1,0 +1,43 @@
+---
+import { componentes } from "@/data/componentes"
+import type { Uso } from "@/data/uso"
+
+interface Props {
+  slug: string
+  uso: Uso
+}
+
+const { slug, uso } = Astro.props
+
+// Los componentes que se recomiendan en su lugar enlazan a su página.
+const otros = componentes.filter((c) => c.slug !== slug).sort((a, b) => b.nombre.length - a.nombre.length)
+const nombres = new RegExp(`\\b(${otros.map((c) => c.nombre).join("|")})\\b`)
+const enlazar = (frase: string) => frase.split(nombres).map((texto) => ({ texto, destino: otros.find((c) => c.nombre === texto)?.slug }))
+// Lo que va entre acentos graves es código.
+const codigo = (frase: string) => frase.split("`").map((texto, i) => ({ texto, es: i % 2 === 1 }))
+---
+
+<section id="cuando-usarlo" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Guía de uso</h2>
+
+  <h3 class="text-base font-semibold">Dónde usarlo</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {uso.donde.map((frase) => <li>{frase}</li>)}
+  </ul>
+
+  <h3 class="mt-4 text-base font-semibold">Dónde evitarlo</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {uso.evita.map((frase) => (
+      <li>{enlazar(frase).map((t) =>
+        t.destino ? <a href={`/catalogo/${t.destino}`} class="font-medium text-foreground underline underline-offset-4">{t.texto}</a> : t.texto,
+      )}</li>
+    ))}
+  </ul>
+
+  <h3 class="mt-4 text-base font-semibold">Cómo usarlo</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {uso.como.map((frase) => (
+      <li>{codigo(frase).map((t) => (t.es ? <code class="font-mono text-sm text-foreground">{t.texto}</code> : t.texto))}</li>
+    ))}
+  </ul>
+</section>

@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores, deslizadores y selectores de color hasta ventanas, tablas, barras laterales, alertas, notificaciones, centro de control y buscador. Incluye Liquid Glass y movimiento. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -24,9 +24,12 @@ Cada componente devuelve una descripción de qué dibujar: formas, textos e icon
 - `dokka add` copia el código a `src/components/<componente>/`, declara `mod components;` y añade las bases al `Cargo.toml`. Los componentes no están en crates.io.
 - Un componente se importa como `crate::components::search_field`; las bases, como `dokka_scene` y `dokka_theme`.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
-- No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, con `paint_panel`, `paint_overlay`, `paint_text` y `paint_icon`); en otras plataformas lo aporta la aplicación.
+- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como `table_step`, `sidebar_step`, `swatch_step`, `alert_key` o `sheet_key`. No hay soporte de lectores de pantalla.
+- El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada fotograma y vuelve a dibujar mientras devuelva `true`.
+- Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, el de las demos, con `paint_panel`, `paint_text`, `paint_icon`, `paint_drop` y más) y otro para Windows (`render/dokka-win-composition`). Los efectos de cristal más elaborados de las demos (desenfoques, formas fundidas, curvar la luz) están en el de navegador y en las propias demos.
+- Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
 - Usa solo las funciones y tipos que aparecen en la referencia.
 
 ## Instalación
@@ -219,6 +222,22 @@ Las dependencias van en un solo sentido, hacia el núcleo:
 ## Motor líquido
 
 Movimiento elástico y aspecto de cristal para cualquier pieza flotante (botones redondos, controles). No es para botones de texto ni de avisos. La app guarda un `Liquid` por pieza.
+
+- **hover**: El cursor entra o sale: la pieza se enciende un poco.
+- **press**: Se pulsa: crece y se ilumina mientras se mantiene.
+- **drag**: El cursor se mueve con el botón pulsado: la pieza lo sigue unos píxeles y se estira.
+- **release**: Se suelta: vuelve rebotando. Devuelve true si cuenta como clic.
+- **tick**: Avanza un fotograma. Devuelve true mientras haga falta otro.
+- **apply**: Mueve y deforma el panel; apply_icon y apply_text llevan lo de dentro.
+- **glass**: Da al panel el tinte y el filo de luz del cristal.
+- **reduced_motion**: Quita rebote, crecimiento y arrastre para quien pide menos movimiento.
+- **Bud**: Aparte de Liquid: deja salir gotas de una cápsula, unidas por cuellos que se rompen (set_open, tick y budding). Espera 2 segundos antes de salir. Lo usa el buscador con sus accesos.
+- **Lens**: El tirador se hincha en una lente de cristal y cruza así (press, drag, release, tick). Lo usa el interruptor.
+- **Swell**: El tirador se abre en lente mientras se mantiene (press, release, tick y lens_panel). Lo usa el deslizador.
+- **Unfold**: Un botón se despliega en una tarjeta flotante y vuelve a plegarse (set, frame, content y tick). Lo usa el selector de fecha.
+- **fuse**: Fusión de fluido: las formas que se acercan se hinchan una hacia la otra, se unen en un solo contorno liso y se separan (fuse, fluid_blend y Liquid::flex). Lo usa el centro de control.
+- **Glide**: Lleva un valor hasta otro frenando, sin rebote (set_target, tick, value). Lo usan el buscador al crecer y encogerse y las piezas que se despliegan, como Disclosure.
+- **Bounce**: Lleva un valor hasta otro pasándose un poco y volviendo (set_target, tick, value). Lo usa el indicador de volumen al salir del borde.
 
 ```bash
 cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-liquid
@@ -757,7 +776,9 @@ pub struct Label {
 /// Dónde está el icono respecto a la etiqueta.
 pub enum LabelSide {
     Below,
+    /// Icono a la izquierda: la etiqueta va a la derecha (dock a la izquierda).
     After,
+    /// Icono a la derecha: la etiqueta va a la izquierda (dock a la derecha).
     Before,
 }
 
@@ -837,7 +858,9 @@ pub struct PieceOwners {
     pub icons: Vec<Option<usize>>,
 }
 
-/// Punta que une el panel con el sitio pulsado. La base mide el doble que la altura.
+/// Punta que une el panel con el sitio pulsado.
+/// Nace en el borde del panel hacia el dock y usa su tinte y su borde.
+/// La base mide el doble que la altura.
 pub struct Pointer {
     pub center_x: f32,
     /// Centro vertical para puntas laterales; sin uso abajo.
@@ -846,6 +869,7 @@ pub struct Pointer {
     pub side: PointerSide,
 }
 
+/// Borde del panel donde nace la punta: hacia el dock.
 pub enum PointerSide {
     Bottom,
     Left,
@@ -867,6 +891,7 @@ pub struct Scene {
     pub panel_shadow: Option<Shadow>,
     /// Paneles extra sobre el fondo y bajo el resaltado, como la casilla de búsqueda.
     pub panels: Vec<Panel>,
+    /// El dock, el Launchpad y los paneles no los usan.
     pub flat_panels: Vec<Panel>,
     pub icons: Vec<Icon>,
     pub dots: Vec<Dot>,
@@ -882,9 +907,10 @@ pub struct Scene {
     pub overlay: Option<Overlay>,
     /// Segundo panel del menú (submenú), sobre el principal y sin punta.
     pub submenu: Option<Overlay>,
-    /// Cuánto se ve toda la escena, de 0 (oculta) a 1 (reposo).
+    /// Cuánto se ve toda la escena, de 0 (oculta) a 1 (reposo). El dock siempre vale 1.
     pub opacity: f32,
     /// Escala del contenido sobre el fondo, con origen en el centro del fondo.
+    /// El fondo solo se desvanece; el dock siempre vale 1.
     pub scale: f32,
     /// Desenfoque gaussiano del contenido en unidades lógicas, de 0 (nítido)
     /// al máximo del tema. Solo el Launchpad lo usa durante el zoom; el resto
@@ -1036,7 +1062,9 @@ pub struct DockPreferences {
     pub animate_launch: bool,
     /// Punto bajo las apps abiertas.
     pub show_indicators: bool,
+    /// El dock baja con una app a pantalla completa y queda la línea.
     pub auto_hide: bool,
+    /// Borde de la pantalla donde vive el dock.
     pub position: DockPosition,
 }
 
@@ -1178,6 +1206,7 @@ pub struct DockColors {
     pub placeholder: Color,
     pub divider: Color,
     pub running_dot: Color,
+    /// Relleno claro de la línea cuando el dock está oculto.
     pub home_line: Color,
     /// Borde oscuro de la línea, que la recorta sobre fondos claros.
     pub home_line_border: Color,
@@ -1206,6 +1235,8 @@ pub struct MediaColors {
     pub icon: Color,
 }
 
+/// Colores de la barra superior: mismo cristal claro del dock,
+/// texto oscuro y resaltado suave detrás del icono.
 pub struct MenubarColors {
     pub background: Color,
     pub border: Color,
@@ -1452,13 +1483,38 @@ Ventanas completas, ya armadas con varias piezas.
 
 Ventana de ajustes completa: lista lateral, buscador y ocho páginas.
 
-No guarda estado ni cambia nada en el equipo: recibe los valores, devuelve la escena y
-dice qué control hay en cada punto.
+Settings Window es una ventana de ajustes completa y ya montada. Tiene una barra lateral con buscador y las páginas General, Acerca de, Actualización, Almacenamiento, Fecha y hora, Idioma, Dock y Barra superior, con sus interruptores, deslizadores y listas. La app le da los valores y ella avisa de qué se pulsó.
+
+#### Dónde usarlo
+
+- Las preferencias de un escritorio propio.
+- Punto de partida para los ajustes de una app de sistema.
+- Una app con muchas secciones de configuración.
+
+#### Dónde evitarlo
+
+- Tu app tiene cuatro ajustes: monta una Window con Table y Switch.
+- Es una configuración inicial paso a paso: usa Setup Wizard.
+
+#### Cómo usarlo
+
+- Dibuja con `settings_window`, que devuelve un `SettingsWindow`; `hit` dice qué control hay en cada punto.
+- Guarda tú los valores y vuelve a dibujar al cambiarlos.
+- Al copiarla al proyecto puedes quitar o cambiar páginas.
+
+#### Referencia
+
+Ventana de ajustes completa: lista lateral con buscador y las páginas
+General, Acerca de, Actualización, Almacenamiento, Fecha y hora, Idioma,
+Dock y Barra superior.
+
+No guarda estado ni cambia nada en el equipo: recibe los valores, devuelve
+la escena y dice qué control hay en cada punto.
 
 - Módulo: `crate::components::settings_window`
 - Página con demo: /catalogo/settings_window
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_window/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_window/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/settings_window/src
 
 ```bash
 dokka add settings_window
@@ -1479,6 +1535,7 @@ pub enum SettingsPage {
     DateTime,
     /// Idioma y región.
     Language,
+    /// Ajustes del dock.
     Dock,
     /// Orden de la barra superior.
     Menubar,
@@ -1498,6 +1555,7 @@ pub struct StorageItem {
 
 /// Los valores que enseñan las páginas. Todos viven en tu aplicación.
 pub struct SettingsValues {
+    /// Ajustes del dock.
     pub dock: DockPreferences,
     /// Elementos de la barra superior en su orden: nombre y si se ve.
     pub menubar: Vec<(String, bool)>,
@@ -1628,11 +1686,15 @@ pub enum SettingsControl {
     Open(SettingsPage),
     /// La X de la cabecera: al pulsarla, pon `header` en `false`.
     CloseHeader,
+    /// Deslizador del tamaño de los iconos del dock.
     IconScale,
+    /// Interruptor de la lupa del dock.
     Magnification,
     /// Deslizador de la cantidad de lupa.
     Strength,
+    /// Posición del dock: 0 izquierda, 1 abajo, 2 derecha.
     Position(usize),
+    /// Ocultar el dock con apps a pantalla completa.
     AutoHide,
     /// Animar al abrir apps.
     AnimateLaunch,
@@ -1730,16 +1792,38 @@ pub fn settings_window(theme: &Theme, x: f32, y: f32, props: &SettingsWindowProp
 
 Asistente de instalación: bienvenida, opciones, progreso y final.
 
+Setup Wizard es el asistente de instalación de una aplicación, de principio a fin. Incluye las pantallas de bienvenida, opciones, progreso, final, error y desinstalación, con el nombre de la app que se le indique. El fondo de la ventana es transparente para poner detrás una imagen o un color propios.
+
+#### Dónde usarlo
+
+- El instalador de tu aplicación.
+- La primera puesta en marcha con permisos y preferencias.
+- La desinstalación con confirmación.
+
+#### Dónde evitarlo
+
+- No hay nada que decidir: instala y avisa con Notification.
+- Son unos pasos cortos dentro de una app abierta: usa Sheet.
+
+#### Cómo usarlo
+
+- Dibuja con `setup_wizard` indicando la pantalla (`SetupScreen`) y el nombre de la app.
+- `setup_wizard_hit` devuelve el control pulsado; tu código decide el siguiente paso e instala.
+- El fondo es transparente: pon detrás tu imagen o color.
+
+#### Referencia
+
 Asistente de instalación: bienvenida, opciones, progreso, final, error y
 desinstalación.
 
 Recibe la pantalla y el nombre de tu aplicación; no instala nada. El fondo
 de la ventana es transparente: pon detrás tu imagen o tu color.
 
+- Estilos: Bienvenida, Opciones, Instalando, Listo, Error, Desinstalar
 - Módulo: `crate::components::setup_wizard`
 - Página con demo: /catalogo/setup_wizard
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setup_wizard/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/setup_wizard/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/setup_wizard/src
 
 ```bash
 dokka add setup_wizard
@@ -1829,15 +1913,37 @@ pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>)
 
 Ventana de actualización: novedades, descarga, al día y error.
 
+Update Window es la ventana que acompaña todo el proceso de actualizar una aplicación. Tiene un estado para cada momento: buscando, novedades, descarga, instalación, al día y error. La app le indica en cuál está y su nombre, y la ventana dibuja lo que corresponde.
+
+#### Dónde usarlo
+
+- La opción «Buscar actualizaciones».
+- Contar qué cambia antes de instalar.
+- Seguir la descarga y la instalación.
+
+#### Dónde evitarlo
+
+- Solo quieres avisar de que existe una versión: usa Update Card.
+- Es la primera instalación: usa Setup Wizard.
+
+#### Cómo usarlo
+
+- Dibuja con `update_window` pasando el `UpdateState` y el nombre de la app.
+- `window_footer_hit` dice qué botón se pulsó; las notas se desplazan con `release_notes_scroll_step`.
+- El componente no busca ni descarga: cambia el estado según tu proceso.
+
+#### Referencia
+
 Ventana de actualización: buscando, novedades, descarga, instalación, al día
 y error.
 
 Recibe el estado y el nombre de tu aplicación; no busca ni descarga nada.
 
+- Estilos: Novedades, Buscando, Descarga, Instalando, Al día, Error
 - Módulo: `crate::components::update_window`
 - Página con demo: /catalogo/update_window
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_window/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/update_window/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/update_window/src
 
 ```bash
 dokka add update_window
@@ -1945,6 +2051,27 @@ pub fn update_window(theme: &Theme, x: f32, y: f32, props: &UpdateWindowProps<'_
 
 Ventana para elegir los controles del centro de control.
 
+Control Gallery es la ventana donde se elige qué aparece en el centro de control. A la izquierda lista las categorías y a la derecha muestra cada control tal como se verá, con el mismo tamaño y dibujo y su nombre debajo. Un botón Aceptar queda siempre abajo para terminar.
+
+#### Dónde usarlo
+
+- Personalizar el centro de control.
+- Un modo de edición donde se añaden piezas a un tablero.
+- Elegir accesos rápidos entre muchos, ordenados por categoría.
+
+#### Dónde evitarlo
+
+- No se puede personalizar nada: no la muestres.
+- Son opciones de sí o no: usa Table agrupada con Switch.
+
+#### Cómo usarlo
+
+- Dibuja con `gallery_panel` y resuelve el ratón con `gallery_hit`: categoría, control, búsqueda o Aceptar.
+- `visible_items` filtra según la categoría elegida y lo escrito.
+- Úsala junto a Control Center Panel en modo edición.
+
+#### Referencia
+
 Galería de controles del modo editar, estilo Tahoe.
 
 Ventana flotante de cristal claro con la columna de categorías a la
@@ -1956,7 +2083,7 @@ qué dibujar y dice qué zona se pulsa.
 - Módulo: `crate::components::control_gallery`
 - Página con demo: /catalogo/control_gallery
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_gallery/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/control_gallery/src
 
 ```bash
 dokka add control_gallery
@@ -2074,6 +2201,28 @@ pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<
 
 Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel.
 
+Menubar es la barra superior de un escritorio, completa y lista para usar. A la izquierda lleva el logotipo y el nombre de la app; a la derecha, los iconos de estado y la hora. Es transparente y de cada icono cuelga su panel (red, sonido, batería, calendario, buscador…), uno a la vez, que se desliza al pasar de un icono a otro.
+
+#### Dónde usarlo
+
+- La barra de un escritorio o capa de sistema propia.
+- Tener a mano red, sonido, batería, calendario y buscador.
+- Una app de monitorización con varios indicadores.
+
+#### Dónde evitarlo
+
+- Son herramientas de una ventana concreta: usa Toolbar.
+- Solo necesitas un indicador: usa su panel suelto.
+
+#### Cómo usarlo
+
+- Dibuja con `menubar` y resuelve con `menubar_hit`.
+- Guarda un `MenubarOpen` (`press`, `hover`, `away`, `tick`) para saber qué panel está abierto, y colócalo con `menubar_anchor`.
+- Elige el fondo difuminado o en bloque según lo que haya detrás.
+- Se instala con los paneles que abre.
+
+#### Referencia
+
 Barra superior completa: logo y nombre de la app a la izquierda; a la
 derecha el aviso de actualización, los iconos de estado y la hora. Es
 transparente y de cada icono cuelga su panel, uno a la vez.
@@ -2081,10 +2230,11 @@ transparente y de cada icono cuelga su panel, uno a la vez.
 Se instala con los paneles que abre. Tu aplicación guarda un `MenubarOpen`,
 decide qué panel corresponde a cada icono y lo coloca con `menubar_anchor`.
 
+- Estilos: Difuminado, Bloque
 - Módulo: `crate::components::menubar`
 - Página con demo: /catalogo/menubar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/menubar/src
 
 ```bash
 dokka add menubar
@@ -2240,12 +2390,34 @@ pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
 
 Cuadrícula de apps a pantalla completa.
 
+App Grid es una cuadrícula de apps a pantalla completa, como la vista para abrir aplicaciones de un escritorio. Reparte los iconos en siete columnas con el nombre debajo, resalta el que está bajo el cursor y calcula cuántos caben en cada página según la pantalla. Cuando una búsqueda no encuentra nada, muestra un mensaje en el centro.
+
+#### Dónde usarlo
+
+- El lanzador de apps de un escritorio propio.
+- Una biblioteca de juegos o de proyectos que se reconocen por su imagen.
+- Cualquier colección grande que se recorre por páginas.
+
+#### Dónde evitarlo
+
+- Son pocas apps de uso constante: usa Dock.
+- Importan varios datos de cada elemento (fecha, tamaño): usa Table.
+- El usuario ya sabe el nombre de lo que busca: usa Spotlight.
+
+#### Cómo usarlo
+
+- Calcula con `page_capacity` cuántas apps caben en la pantalla y pasa solo las de la página actual.
+- Dibuja con `app_highlight`, `app_icons` y `app_texts`; `app_at` dice qué app hay bajo el cursor.
+- Combínalo con Page Dots para las páginas y con Search Field para filtrar; si el filtro no encuentra nada, muestra `empty_label`.
+
+#### Referencia
+
 Cuadrícula de apps sin saber qué es el Launchpad.
 
 - Módulo: `crate::components::app_grid`
 - Página con demo: /catalogo/app_grid
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_grid/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/app_grid/src
 
 ```bash
 dokka add app_grid
@@ -2298,6 +2470,29 @@ Las piezas pequeñas con las que se construye lo demás.
 
 Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver.
 
+Button es el botón de la librería, la pieza con la que se lanza una acción. Tiene tres aspectos (principal, secundario y destructivo), una versión en píldora para los avisos y un botón redondo de cristal para cerrar o volver. El redondo es de Liquid Glass: se enciende con el cursor, crece al mantenerlo pulsado, se deja arrastrar un poco y vuelve a su sitio rebotando.
+
+#### Dónde usarlo
+
+- Acciones concretas como Guardar, Cancelar o Eliminar.
+- El pie de diálogos, ventanas y tarjetas.
+- El botón redondo, para cerrar o volver sobre contenido.
+
+#### Dónde evitarlo
+
+- La acción enciende o apaga algo: usa Switch.
+- Son varias acciones detrás de un solo botón: usa Dropdown Menu.
+- Se elige una vista entre varias: usa Segmented Control.
+
+#### Cómo usarlo
+
+- Dibuja con `button` y comprueba el clic con `button_hit`; tu aplicación le dice si el cursor está encima o pulsando.
+- Usa `Accent` solo en la acción más probable (una por vista), `Muted` en las demás y `Danger` en las destructivas.
+- Para el redondo usa `round_button` y, si quieres el cristal elástico, guarda un `Liquid` por botón y llama a `tick`.
+- Distingue la acción preferida por el estilo, no por el tamaño.
+
+#### Referencia
+
 Botón de esquinas suaves (principal, secundario o destructivo), su versión
 en píldora para avisos (`ButtonSize::Alert`) y botón redondo translúcido
 para cerrar o volver (`round_button`).
@@ -2307,10 +2502,11 @@ etiqueta, o el círculo y su dibujo. No guarda estado ni sabe qué hace al pulsa
 El botón redondo puede ser de cristal y elástico con [`Liquid`], un valor que
 guarda la app (viene de `dokka-liquid`).
 
+- Estilos: Button, Round Button, Alert Button
 - Módulo: `crate::components::button`
 - Página con demo: /catalogo/button
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/button/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/button/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/button/src
 
 ```bash
 dokka add button
@@ -2392,16 +2588,39 @@ pub fn button_hit(bounds: Rect, x: f32, y: f32) -> bool
 
 Progreso en barra, en aro y el indicador giratorio de macOS.
 
+Progress Bar reúne los indicadores de que algo está en marcha. La barra fina y el aro muestran cuánto va de una tarea; cuando no se puede saber, se mueven sin parar. Incluye además el indicador giratorio de macOS para las esperas cortas.
+
+#### Dónde usarlo
+
+- Descargas, copias e instalaciones.
+- La carga de un contenido.
+- El avance de un proceso largo dentro de una tarjeta.
+
+#### Dónde evitarlo
+
+- La espera es casi instantánea: no muestres nada.
+- Es el reparto del espacio de un disco: usa Storage Bar.
+- Son pasos de un formulario: usa Setup Wizard o Sheet.
+
+#### Cómo usarlo
+
+- Si sabes cuánto va, usa `progress_bar` o `progress_circle` con un valor de 0 a 1.
+- Si no, usa `progress_bar_busy`, `progress_circle_busy` o `progress_spinner` pasando los segundos y repintando cada fotograma.
+- Cambia a la versión medida en cuanto sepas el total y no alternes entre barra y aro.
+
+#### Referencia
+
 Indicadores de progreso: barra fina, aro y el giratorio de macOS.
 
 La barra y el aro reciben cuánto va, de 0 a 1. Cuando no se sabe, sus
 versiones `_busy` y el giratorio se mueven sin parar: reciben los segundos que
 llevan y la app les pide cada fotograma.
 
+- Estilos: Progress Bar, Circle Progress, macOS
 - Módulo: `crate::components::progress_bar`
 - Página con demo: /catalogo/progress_bar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/progress_bar/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/progress_bar/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/progress_bar/src
 
 ```bash
 dokka add progress_bar
@@ -2432,7 +2651,29 @@ pub fn progress_bar_busy(theme: &Theme, bounds: Rect, seconds: f32) -> [Panel; 2
 
 ### Switch
 
-Interruptor de encendido y apagado.
+Interruptor que enciende o apaga una opción al momento.
+
+Switch es el interruptor de encendido y apagado, con el aspecto de macOS Tahoe. Su tirador alargado cruza de un lado a otro mientras la pista cambia de color, y el cambio se aplica al momento. Al tocarlo, el tirador se hincha en una lente de cristal.
+
+#### Dónde usarlo
+
+- Activar Wi-Fi, notificaciones o el modo oscuro.
+- Encender una función entera que conviene que destaque.
+- Filas de una ventana de ajustes.
+
+#### Dónde evitarlo
+
+- Son varias opciones relacionadas o dependientes: usa Checkbox.
+- Hay tres o más estados: usa Segmented Control.
+- El cambio necesita confirmarse con un botón: usa Checkbox.
+
+#### Cómo usarlo
+
+- Calcula la zona con `switch_touch`, dibuja con `switch_panels` pasando `on` y cambia el dato al pulsar.
+- Para la lente guarda un `Lens` y usa `switch_liquid`, repintando mientras `tick` devuelva `true`.
+- Aplica el efecto al momento y pon al lado un texto que diga qué enciende.
+
+#### Referencia
 
 Interruptor estilo Tahoe: pista redondeada con tirador alargado.
 
@@ -2445,7 +2686,7 @@ transparente y cruza así mientras la pista cambia de color.
 - Módulo: `crate::components::switch`
 - Página con demo: /catalogo/switch
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/switch/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/switch/src
 
 ```bash
 dokka add switch
@@ -2483,6 +2724,27 @@ pub fn switch_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, lens: &L
 
 Deslizador con marca opcional del valor de fábrica.
 
+Slider es el deslizador: un riel con un tirador que se arrastra para ajustar un valor entre un mínimo y un máximo. Al mantenerlo pulsado, el tirador se abre en una lente transparente. También puede marcar el valor de fábrica, para volver a él de un vistazo.
+
+#### Dónde usarlo
+
+- Volumen y brillo.
+- Tamaño, velocidad o intensidad con vista previa.
+- Un ajuste con valor de fábrica al que volver.
+
+#### Dónde evitarlo
+
+- Hace falta una cifra exacta: usa Stepper o Text Field.
+- Solo hay unas pocas posiciones con nombre: usa Segmented Control.
+
+#### Cómo usarlo
+
+- Obtén el riel con `slider_track_bounds`, dibuja con `slider_panels` y convierte el cursor en valor (0 a 1) con `slider_hit` y `slider_value_at`.
+- Para la lente guarda un `Swell` y usa `slider_liquid`.
+- Aplica el cambio mientras se arrastra y escala el valor a tu rango.
+
+#### Referencia
+
 Deslizador estilo Tahoe: pista fina con relleno y tirador en cápsula. Da cuatro planos
 —barra, relleno, marca y tirador— y el valor bajo un punto. El relleno y la marca existen
 siempre (de tamaño cero si no se ven) y su estilo no cambia al arrastrar: así no se
@@ -2493,7 +2755,7 @@ se mantiene, el tirador se abre en una lente transparente (`slider_liquid`).
 - Módulo: `crate::components::slider`
 - Página con demo: /catalogo/slider
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/slider/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/slider/src
 
 ```bash
 dokka add slider
@@ -2595,6 +2857,29 @@ pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
 
 Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez.
 
+Segmented Control es un conjunto de opciones unidas en una sola cápsula, donde se ve cuál está elegida. La pastilla se hincha como una lente al pulsarla, se puede arrastrar de una opción a otra y encaja sin rebotar. Sirve como pestañas, como selector de color relleno o para marcar varias a la vez.
+
+#### Dónde usarlo
+
+- Cambiar de vista: día, semana, mes.
+- Un modo con dos a cinco opciones cortas.
+- Formato de texto, marcando varias a la vez.
+
+#### Dónde evitarlo
+
+- Son muchas opciones o con nombres largos: usa Dropdown List.
+- Es encender o apagar una cosa: usa Switch.
+- Son secciones de toda la app: usa Sidebar.
+
+#### Cómo usarlo
+
+- Dibuja con `segmented_panels` y `segmented_texts`; `segmented_at` dice la opción pulsada.
+- Para la lente que se arrastra guarda un `SegmentedGlide` (`press`, `drag`, `release`, `tick`) y usa `segmented_liquid`.
+- Para varias a la vez usa `segmented_toggles`.
+- Segmentos del mismo ancho, con texto o con icono, sin mezclar.
+
+#### Referencia
+
 Segmentado estilo Tahoe para elegir una opción entre varias.
 
 Tres aspectos (`SegmentedStyle`): gris con pastilla blanca (ajustes),
@@ -2606,10 +2891,11 @@ hecha). Para elegir varias a la vez, `segmented_toggles`.
 No sabe qué ajusta: recibe los textos y el índice elegido; si la isla usa
 otro tipo, lo traduce.
 
+- Estilos: Pestañas, Relleno, Varias
 - Módulo: `crate::components::segmented_control`
 - Página con demo: /catalogo/segmented_control
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/segmented_control/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/segmented_control/src
 
 ```bash
 dokka add segmented_control
@@ -2711,15 +2997,37 @@ pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
 
 Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida.
 
+Page Dots es la fila de puntos que indica cuántas páginas hay y en cuál se está. Va dentro de una cápsula de cristal por la que se puede arrastrar para pasar de página. En el estilo Líquido, el punto activo viaja como una gota que se estira y rebota al llegar.
+
+#### Dónde usarlo
+
+- Las pantallas de bienvenida de una app.
+- Una galería que se pasa foto a foto.
+- Las páginas de un lanzador.
+
+#### Dónde evitarlo
+
+- Hay muchas páginas: muestra «3 de 40» o usa Table.
+- Se salta a cualquiera por su nombre: usa Sidebar o Segmented Control.
+
+#### Cómo usarlo
+
+- Los puntos sueltos son `page_dots` y `dot_at`; la cápsula de Apple es `control_capsule`, `control_dots` y `control_page`.
+- Para la gota líquida guarda un `DotFlow`, llama a `go` al cambiar de página y a `tick` cada fotograma.
+- Céntralos abajo del contenido y úsalos solo en páginas con orden.
+
+#### Referencia
+
 Puntos de página sin saber qué es el Launchpad. Sirven solos, dentro de
 una cápsula como el control de páginas de Apple (`control_dots`,
 `control_capsule`) o con el punto activo hecho gota líquida (`DotFlow`,
 `drop_outlines`).
 
+- Estilos: Cristal, Líquido
 - Módulo: `crate::components::page_dots`
 - Página con demo: /catalogo/page_dots
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/page_dots/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/page_dots/src
 
 ```bash
 dokka add page_dots
@@ -2786,6 +3094,27 @@ pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
 
 Botones de anterior y siguiente en una cápsula.
 
+Nav Pill es una cápsula de cristal con dos flechas, anterior y siguiente, separadas por una línea corta. El cuerpo entero se hincha y se enciende al pulsarlo, se deja arrastrar como si fuera de goma y vuelve a su sitio. El lado que no puede avanzar se muestra apagado.
+
+#### Dónde usarlo
+
+- Atrás y adelante entre carpetas o páginas visitadas.
+- Pasar de mes en un calendario.
+- Recorrer resultados uno a uno.
+
+#### Dónde evitarlo
+
+- Se sube y baja una cantidad: usa Stepper.
+- Hay un número fijo de páginas que conviene ver: usa Page Dots.
+
+#### Cómo usarlo
+
+- Dibuja con `nav_pill_panel`, `nav_pill_highlight`, `nav_pill_divider` y `nav_pill_icons`; `nav_pill_at` dice qué mitad se pulsó.
+- Indica qué lados están disponibles para que el otro se vea apagado.
+- Para el cristal elástico pasa un `Liquid` en las props y llama a `tick`.
+
+#### Referencia
+
 Píldora segmentada de navegación estilo Tahoe: cápsula con dos
 chevrones Lucide y una línea corta en el centro. No sabe qué navega:
 recibe su rectángulo, qué lados están disponibles y el hover.
@@ -2796,7 +3125,7 @@ pulsar, se enciende, se deja arrastrar como goma y vuelve.
 - Módulo: `crate::components::nav_pill`
 - Página con demo: /catalogo/nav_pill
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/nav_pill/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/nav_pill/src
 
 ```bash
 dokka add nav_pill
@@ -2861,12 +3190,33 @@ pub fn nav_pill_contains(bounds: Rect, x: f32, y: f32) -> bool
 
 Botones de cerrar, minimizar y ampliar la ventana.
 
+Window Controls son los tres botones redondos de la esquina de una ventana: cerrar, minimizar y ampliar. Muestran su símbolo al acercar el cursor y se vuelven grises cuando la ventana no está activa.
+
+#### Dónde usarlo
+
+- Ventanas sin el marco del sistema.
+- Cabeceras que dibujas tú.
+- Paneles propios que se pueden cerrar.
+
+#### Dónde evitarlo
+
+- Ya usas Window, que los incluye.
+- Solo hace falta cerrar un panel flotante: usa el botón redondo de Button.
+
+#### Cómo usarlo
+
+- Crea `TrafficButtons::new` una vez y dibuja con `traffic_icons` indicando foco y cursor.
+- `traffic_at` devuelve cerrar, minimizar o ampliar; la acción es tuya.
+- Déjalos arriba a la izquierda, alineados con el título.
+
+#### Referencia
+
 
 
 - Módulo: `crate::components::window_controls`
 - Página con demo: /catalogo/window_controls
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window_controls/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/window_controls/src
 
 ```bash
 dokka add window_controls
@@ -2906,12 +3256,36 @@ pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
 
 Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas.
 
+Search Field es la casilla de búsqueda que va dentro de una app, con su lupa, un texto de ayuda y una X para borrar lo escrito. Puede filtrar los apartados de una barra lateral, desplegar un menú de sugerencias bajo la barra de herramientas o encabezar un lanzador de apps.
+
+#### Dónde usarlo
+
+- Filtrar los apartados de una barra lateral.
+- Buscar notas, archivos o mensajes dentro de una app.
+- La cabecera de un lanzador.
+
+#### Dónde evitarlo
+
+- Se busca en todo el equipo: usa Spotlight.
+- Se rellena un dato con sugerencias: usa Combo Box.
+- Hay pocos elementos a la vista: no hace falta.
+
+#### Cómo usarlo
+
+- Dibuja con `search_panel`, `search_magnifier`, `search_label` y `search_cursor`.
+- Filtra mientras se escribe con `search_matches` y borra con `search_clear` y Escape.
+- Para sugerencias usa `suggestion_menu` y `suggestion_at`.
+- El texto de ayuda debe decir qué se puede buscar.
+
+#### Referencia
+
 Casilla de búsqueda sin saber qué es el Launchpad.
 
+- Estilos: Ajustes, Barra, Launchpad
 - Módulo: `crate::components::search_field`
 - Página con demo: /catalogo/search_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/search_field/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/search_field/src
 
 ```bash
 dokka add search_field
@@ -3015,6 +3389,28 @@ pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size:
 
 Campo de texto con ayuda, foco, selección y botón para borrar.
 
+Text Field es el campo para escribir una línea de texto, al estilo de macOS. Muestra un texto de ayuda cuando está vacío, un anillo cuando tiene el foco y una X para borrar. Permite mover el cursor y seleccionar con el ratón o el teclado.
+
+#### Dónde usarlo
+
+- Nombre, correo o dirección en un formulario.
+- Renombrar un archivo o un elemento.
+- La respuesta rápida de una notificación.
+
+#### Dónde evitarlo
+
+- Las respuestas se conocen de antemano: usa Dropdown List o Combo Box.
+- Es una búsqueda: usa Search Field.
+- Es un número con poco recorrido: añade Stepper.
+
+#### Cómo usarlo
+
+- Guarda un `TextEdit` y pásale las teclas con `insert`, `backspace`, `left` o `select_all`.
+- Dibuja con `text_field`; `text_field_hit` distingue el texto de la X y `text_field_index` coloca el cursor.
+- Pon texto de ayuda, un ancho acorde a lo esperado y valida cuando tenga sentido.
+
+#### Referencia
+
 Campo de texto de una línea al estilo macOS: texto de ayuda, anillo de foco,
 selección y botón para borrar.
 
@@ -3024,7 +3420,7 @@ dibuja. Tu aplicación decide quién tiene el foco y le pasa las teclas.
 - Módulo: `crate::components::text_field`
 - Página con demo: /catalogo/text_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/text_field/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/text_field/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/text_field/src
 
 ```bash
 dokka add text_field
@@ -3120,6 +3516,29 @@ pub fn text_field_index(bounds: Rect, edit: &TextEdit, x: f32, measure: &dyn Fn(
 
 Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe.
 
+Toolbar es la barra de herramientas de una ventana. No es una franja continua, sino grupos sueltos de cristal sobre el contenido: la navegación y el título a la izquierda, las acciones y la lupa a la derecha. La lupa se despliega en un buscador y lo que no cabe se guarda tras un botón de dos flechas.
+
+#### Dónde usarlo
+
+- Un explorador de archivos.
+- Un editor de notas, texto o imágenes.
+- Cualquier ventana con navegación, título y acciones.
+
+#### Dónde evitarlo
+
+- Son comandos de todo el sistema: usa Menubar.
+- Es una sola acción: usa Button.
+- Son lugares de la app: usa Sidebar.
+
+#### Cómo usarlo
+
+- Crea los botones con `ToolbarButton::new`, agrúpalos por afinidad y dibuja con `toolbar`.
+- `toolbar_hit` resuelve el ratón; lo que no cabe sale con `toolbar_overflow_rows` en un Dropdown Menu.
+- Guarda un `ToolbarPress` por grupo para el efecto elástico.
+- Pocas acciones: las demás, tras el botón de dos flechas.
+
+#### Referencia
+
 Barra de herramientas de una ventana, como las de macOS: no es una franja
 con botones, son grupos sueltos de cristal sobre el contenido. Un botón solo
 va en un círculo y varios relacionados, en una cápsula. A la izquierda van
@@ -3133,10 +3552,12 @@ Para que al pulsar un botón se alce una lente que se desliza a sus vecinos
 (y para la marca de un grupo como iconos o lista), guarda un
 `SegmentedGlide` y pásalo a [`toolbar_slide`].
 
+- Estilos: Archivos, Notas
+- Fondo: Flotante, Con fondo
 - Módulo: `crate::components::toolbar`
 - Página con demo: /catalogo/toolbar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/toolbar/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/toolbar/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/toolbar/src
 
 ```bash
 dokka add toolbar
@@ -3363,13 +3784,34 @@ pub fn toolbar_slide(theme: &Theme, props: &ToolbarProps<'_>, piece: &mut Toolba
 
 Almacenamiento de un disco: espacio usado, barra por categorías y leyenda.
 
+Storage Bar muestra de qué está ocupado un disco. La tarjeta completa presenta el nombre del disco, el espacio usado, una barra dividida en categorías de colores y su leyenda. Al señalar una categoría, las demás se aclaran para que destaque.
+
+#### Dónde usarlo
+
+- La página de almacenamiento de unos ajustes.
+- Un gestor de discos.
+- El reparto de una cuota en la nube.
+
+#### Dónde evitarlo
+
+- Es el avance de una tarea: usa Progress Bar.
+- Hay que ordenar o actuar sobre cada elemento: usa Table.
+
+#### Cómo usarlo
+
+- La tarjeta completa es `storage_card`; su `hit` dice qué categoría está señalada. Solo la barra: `storage_bar`.
+- Pasa los tamaños ya formateados y la parte de cada categoría de 0 a 1.
+- Colores con `storage_color` y pocas categorías: agrupa el resto en «Otros».
+
+#### Referencia
+
 Almacenamiento: la barra por categorías y la tarjeta completa, con el disco,
 el espacio usado y la leyenda.
 
 - Módulo: `crate::components::storage_bar`
 - Página con demo: /catalogo/storage_bar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/storage_bar/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/storage_bar/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/storage_bar/src
 
 ```bash
 dokka add storage_bar
@@ -3444,14 +3886,37 @@ pub fn storage_bar(theme: &Theme, bounds: Rect, segments: &[StorageSegment]) -> 
 
 Casillas cuadradas y botones de opción circulares, como los de macOS.
 
+Checkbox reúne las dos casillas de selección de macOS, cada una con su texto a la derecha. La casilla cuadrada marca o desmarca una opción y puede quedar a medias, con un guion, cuando solo parte de un grupo está activa. El botón de opción es circular y sirve para elegir una sola entre varias.
+
+#### Dónde usarlo
+
+- Opciones independientes que se pueden combinar.
+- Aceptar unas condiciones o recordar una elección.
+- Elegir una entre dos a cinco alternativas, con el botón de opción.
+
+#### Dónde evitarlo
+
+- Es un ajuste importante que se aplica al momento: usa Switch.
+- Hay más de cinco opciones excluyentes: usa Dropdown List.
+- Es una acción y no un estado: usa Button.
+
+#### Cómo usarlo
+
+- Dibuja con `checkbox` o `radio_button` y detecta el clic con `checkbox_hit`, que incluye el texto.
+- Para una casilla que gobierna a otras, calcula su estado con `check_group_state`: queda en `Mixed` si no coinciden.
+- En un grupo de botones de opción, tu aplicación deja marcado solo uno.
+
+#### Referencia
+
 Casilla de verificación y botón de opción como los de macOS, con su texto
 a la derecha. La casilla es cuadrada y puede quedar a medias; el botón de
 opción es redondo y de un grupo solo se elige uno.
 
+- Estilos: Cuadrado, Circular
 - Módulo: `crate::components::checkbox`
 - Página con demo: /catalogo/checkbox
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/checkbox/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/checkbox/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/checkbox/src
 
 ```bash
 dokka add checkbox
@@ -3485,14 +3950,36 @@ pub fn checkbox_hit(x: f32, center_y: f32, text_width: f32, px: f32, py: f32) ->
 
 Aviso con punto de color, fichas de destinatarios y contador de avisos.
 
+Tag reúne tres etiquetas pequeñas como las de macOS. El Aviso es una cápsula teñida con un punto de color que señala un estado; la Ficha convierte un texto escrito, como un destinatario, en una pieza que se puede seleccionar y borrar; y el Contador es el número rojo sobre un icono.
+
+#### Dónde usarlo
+
+- Marcar una versión de prueba, algo nuevo o un error.
+- Los destinatarios de un correo o los filtros activos.
+- Los mensajes sin leer sobre un icono.
+
+#### Dónde evitarlo
+
+- Hay que pulsarla para hacer algo: usa Button.
+- Es una explicación larga: usa Tooltip o Notification.
+
+#### Cómo usarlo
+
+- Usa `notice` con su `NoticeKind`, `token` junto a un `TokenList` que atiende las teclas y `badge` para el contador.
+- Mide el ancho con `notice_width` o `token_width`.
+- Una o dos palabras y no dependas solo del color.
+
+#### Referencia
+
 Tres etiquetas pequeñas como las de macOS: el aviso con su punto de color
 (`notice`), la ficha de un campo de destinatarios (`token`, `TokenList`) y el
 contador rojo sobre un icono (`badge`).
 
+- Estilos: Aviso, Ficha, Contador
 - Módulo: `crate::components::tag`
 - Página con demo: /catalogo/tag
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tag/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/tag/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/tag/src
 
 ```bash
 dokka add tag
@@ -3575,6 +4062,27 @@ Información a la vista sobre el escritorio.
 
 Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos.
 
+Widgets son tarjetas que muestran información en el escritorio sin tener que abrir nada. Incluye calendario, reloj, baterías, tiempo, música y recordatorios, en tamaño pequeño, mediano y grande, y a todo color, transparentes o tintados. La misma tarjeta base sirve para crear widgets propios.
+
+#### Dónde usarlo
+
+- El escritorio: reloj, calendario y tiempo.
+- Datos que cambian durante el día y se miran de un vistazo.
+- Un panel lateral de resumen.
+
+#### Dónde evitarlo
+
+- Hay que escribir o completar una tarea: abre la app.
+- Son controles rápidos del sistema: usa Control Center Panel.
+
+#### Cómo usarlo
+
+- Pide el tamaño con `widget_size` y dibuja con el de cada tipo, como `clock_widget` o `weather_widget`.
+- Para uno propio usa `widget_card` y los colores de `widget_palette`.
+- Una sola idea por widget y los datos los aporta tu aplicación.
+
+#### Referencia
+
 Widgets de escritorio: calendario, reloj, baterías, tiempo, música y
 recordatorios, en tres tamaños y tres estilos (a todo color, transparente y
 teñido), en claro y en oscuro.
@@ -3582,10 +4090,14 @@ teñido), en claro y en oscuro.
 Todos se dibujan sobre la misma tarjeta: [`widget_card`] da el fondo y
 [`widget_palette`] los colores, también para hacer widgets propios.
 
+- Estilos: Todos, Calendario, Reloj, Batería, Tiempo, Música, Recordatorios
+- Tamaño: Pequeño, Mediano, Grande
+- Estilo: Color, Transparente, Tintado
+- Tinte: Morado, Azul, Verde, Naranja
 - Módulo: `crate::components::widgets`
 - Página con demo: /catalogo/widgets
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/widgets/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/widgets/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/widgets/src
 
 ```bash
 dokka add widgets
@@ -3842,19 +4354,49 @@ La barra de apps y las piezas que la forman.
 
 Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse.
 
-No guarda estado ni anima: tu aplicación le da los iconos, dónde está el cursor y, si
-quiere el salto al abrir, cuánto sube cada uno.
+Dock es la barra de apps del escritorio de macOS, hecha de cristal. Agranda los iconos al acercar el cursor, muestra el nombre del que se señala, marca con un punto las apps abiertas y separa con una línea las ventanas minimizadas. Puede ir en distintos bordes de la pantalla y, al ocultarse, deja una pequeña línea para volver a llamarlo.
 
+#### Dónde usarlo
+
+- El lanzador principal de un escritorio propio.
+- Apps y ventanas minimizadas siempre a mano.
+- Una barra de herramientas flotante de pocas piezas con icono.
+
+#### Dónde evitarlo
+
+- Quieres moverte entre las secciones de una app: usa Sidebar o Segmented Control.
+- Hay decenas de apps: usa App Grid.
+- Son acciones de un documento: usa Toolbar.
+
+#### Cómo usarlo
+
+- Calcula la geometría con `dock_layout` y dibuja con `dock`; `dock_hit` devuelve el índice del icono bajo el cursor.
+- Pasa en las props la posición del cursor para la ampliación, y repinta cuando se mueva.
+- Al ocultarlo, dibuja `home_line` y usa `home_line_touch` para volver a mostrarlo.
+- Combínalo con Preview Card para las ventanas de cada app.
+
+#### Referencia
+
+Dock: la barra de apps con lupa al pasar el cursor, puntos de app abierta,
+separador, ventanas minimizadas y la etiqueta del icono señalado.
+
+Al ocultarse el dock queda una línea en el borde (`home_line`).
+
+No guarda estado ni anima: tu aplicación le da los iconos, dónde está el
+cursor y, si quiere el salto al abrir, cuánto sube cada uno.
+
+- Estilos: Dock, Home Line
 - Módulo: `crate::components::dock`
 - Página con demo: /catalogo/dock
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dock/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/dock/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dock/src
 
 ```bash
 dokka add dock
 ```
 
 ```rust
+/// Una cosa que ocupa un lugar en el dock.
 pub struct DockItem {
     /// Imagen del icono; sin ella se ve un cuadro neutro.
     pub image: Option<IconImage>,
@@ -3864,10 +4406,11 @@ pub struct DockItem {
     pub running: bool,
     /// Ventana minimizada: se dibuja su miniatura y el icono como insignia.
     pub minimized: Option<u64>,
-    /// 0 en reposo.
+    /// Cuánto se levanta del dock, para el salto al abrir. 0 en reposo.
     pub lift: f32,
 }
 
+/// Lo que necesita el dock.
 pub struct DockProps<'a> {
     /// Iconos en orden.
     pub items: &'a [DockItem],
@@ -3879,11 +4422,13 @@ pub struct DockProps<'a> {
     pub scale: f32,
     /// Cuánto crece el icono bajo el cursor: de 0 (sin lupa) a 1 (completa).
     pub magnification: f32,
+    /// Cursor, si está sobre el dock.
     pub cursor: Option<(f32, f32)>,
 }
 
 /// Dónde queda cada cosa.
 pub struct DockLayout {
+    /// El fondo del dock.
     pub bar: Rect,
     /// El hueco de cada icono, en el mismo orden.
     pub slots: Vec<Rect>,
@@ -3897,13 +4442,17 @@ pub fn home_line_bounds(screen: Rect, position: DockPosition) -> Rect
 /// La cápsula de la línea.
 pub fn home_line(theme: &Theme, bounds: Rect) -> Panel
 
+/// Zona que despliega el dock oculto: más ancha que la línea y pegada al borde,
+/// para llegar sin puntería fina.
 pub fn home_line_touch(screen: Rect, position: DockPosition) -> Rect
 
+/// Coloca el dock contra el borde de `screen` que digan sus propiedades.
 pub fn dock_layout(screen: Rect, props: &DockProps<'_>) -> DockLayout
 
 /// Número del icono bajo el punto.
 pub fn dock_hit(layout: &DockLayout, x: f32, y: f32) -> Option<usize>
 
+/// La escena completa del dock.
 pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
 ```
 
@@ -3915,16 +4464,38 @@ La franja de arriba y lo que se despliega al pulsar sus iconos.
 
 Menú de batería con modos de energía y tus dispositivos, en lista o en anillos.
 
+Battery Panel es el menú de batería de macOS: un cristal que cuelga de la barra con el porcentaje del equipo, de dónde se alimenta y el acceso a los ajustes. En el estilo Lista añade los modos de energía, los aparatos conectados y las apps que más gastan; en el estilo Anillos dibuja un anillo por cada aparato y marca con un rayo el que está cargando.
+
+#### Dónde usarlo
+
+- Colgado del icono de batería de una barra superior.
+- Elegir el modo de energía y ver qué gasta más.
+- Revisar la carga de ratón, auriculares y teléfono.
+
+#### Dónde evitarlo
+
+- El equipo no tiene batería ni accesorios que la usen: no lo muestres.
+- Quieres tenerla siempre a la vista en el escritorio: usa Widgets.
+
+#### Cómo usarlo
+
+- Dibuja con `battery_panel` tras medirlo con `battery_panel_size`; la lista sirve para actuar y los anillos para consultar.
+- `battery_hit` devuelve el modo, la app o los ajustes pulsados: el cambio lo aplica tu aplicación.
+- Crea `BatteryPanelIcons` una vez y reutilízalo.
+
+#### Referencia
+
 Panel de batería que cuelga de la barra, como el de macOS Tahoe: un solo
 cristal con el porcentaje del equipo, de dónde se alimenta y los ajustes.
 En lista añade los modos de energía, los aparatos (con la batería de
 Golden Gate, que lleva el número dentro) y las apps que más gastan; en
 anillos, una rejilla con un anillo por aparato.
 
+- Estilos: Lista, Anillos
 - Módulo: `crate::components::battery_panel`
 - Página con demo: /catalogo/battery_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/battery_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/battery_panel/src
 
 ```bash
 dokka add battery_panel
@@ -4006,6 +4577,27 @@ pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, pro
 
 Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN.
 
+Network Panel es el menú de red de macOS Tahoe, un cristal que cuelga de la barra. Reúne el interruptor de Wi-Fi, el punto de acceso personal, las redes conocidas con su candado, las demás redes en un apartado que se despliega, la VPN y los ajustes. Con cable muestra la conexión y, sin ninguna red disponible, solo el aviso.
+
+#### Dónde usarlo
+
+- Colgado del icono de red de una barra superior.
+- Conectarse a una red sin abrir los ajustes.
+- Ver el estado de la conexión y la VPN.
+
+#### Dónde evitarlo
+
+- Hay que configurar la red a fondo: usa Settings Window.
+- Solo indicas si hay conexión: usa una Tag.
+
+#### Cómo usarlo
+
+- Mide con `network_size`, dibuja con `network_panel` y resuelve con `network_hit`; con teclado, `network_next`.
+- Anima el interruptor de Wi-Fi con `network_animate_switch`.
+- No busca ni conecta redes: pásale la lista y actúa tú.
+
+#### Referencia
+
 Menú de red que cuelga de la barra, como el de macOS Tahoe.
 
 Con Wi-Fi: interruptor, punto de acceso personal, redes conocidas con su
@@ -4015,10 +4607,11 @@ conectada lleva el círculo azul.
 
 No guarda estado ni conecta nada: recibe las redes y devuelve qué se pulsó.
 
+- Estilos: Wi-Fi, Ethernet, Sin internet
 - Módulo: `crate::components::network_panel`
 - Página con demo: /catalogo/network_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/network_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/network_panel/src
 
 ```bash
 dokka add network_panel
@@ -4146,6 +4739,26 @@ pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &N
 
 Lista para cambiar de idioma.
 
+Language Panel es la lista para cambiar de idioma que cuelga de la barra superior. En un cristal oscuro muestra una fila por idioma instalado, con su código a la derecha, una marca en el que está en uso y, al final, el acceso a los ajustes. En la barra, el idioma activo se representa con su código en texto.
+
+#### Dónde usarlo
+
+- Colgado de la barra superior.
+- Cambiar de teclado o de idioma sin entrar en los ajustes.
+- Apps usadas en varios idiomas a la vez.
+
+#### Dónde evitarlo
+
+- El idioma se elige una sola vez: usa Dropdown List dentro de los ajustes.
+
+#### Cómo usarlo
+
+- Mide con `language_size`, dibuja con `language_panel` y resuelve con `language_hit`.
+- Pasa los idiomas instalados con su nombre completo; el que está en uso lleva la marca.
+- El componente no cambia el idioma: lo hace tu aplicación.
+
+#### Referencia
+
 Lista de idiomas estilo Tahoe: un solo cristal oscuro con título,
 una fila compacta por idioma con marca y código, línea y ajustes.
 En la barra el idioma es su código en texto.
@@ -4153,7 +4766,7 @@ En la barra el idioma es su código en texto.
 - Módulo: `crate::components::language_panel`
 - Página con demo: /catalogo/language_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/language_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/language_panel/src
 
 ```bash
 dokka add language_panel
@@ -4203,6 +4816,27 @@ pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, langua
 
 Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control.
 
+Music Panel es el control de reproducción de música, como los de macOS Tahoe. Muestra la carátula y el título, y permite pausar, cambiar de canción, arrastrar el avance y activar aleatorio o repetir. Tiene tres formas: la barra del MiniPlayer, la carátula grande con los controles encima y el cuadro del Centro de control.
+
+#### Dónde usarlo
+
+- Un reproductor propio.
+- Un mini reproductor siempre a la vista.
+- El control rápido de la música desde la barra o el centro de control.
+
+#### Dónde evitarlo
+
+- Hay que recorrer la biblioteca o las listas: usa Table.
+- Solo quieres cambiar el volumen: usa Volume Panel.
+
+#### Cómo usarlo
+
+- Dibuja con `music_panel` según el estilo y resuelve con `music_panel_hit`; `music_panel_progress` convierte un clic en posición de la canción.
+- En el estilo de carátula grande, prepara antes la imagen con `music_panel_cover`.
+- El componente no reproduce audio: pásale la canción y su avance.
+
+#### Referencia
+
 Reproductor de música, como los de macOS Tahoe, en tres estilos: la barra
 del MiniPlayer, la carátula grande con los controles encima y el cuadro del
 Centro de control.
@@ -4213,10 +4847,11 @@ el contenido. Sin canción, los controles salen atenuados.
 
 Al estilo grande pásale la carátula preparada con [`music_panel_cover`].
 
+- Estilos: MiniPlayer, Carátula grande, Centro de control
 - Módulo: `crate::components::music_panel`
 - Página con demo: /catalogo/music_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/music_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/music_panel/src
 
 ```bash
 dokka add music_panel
@@ -4320,6 +4955,27 @@ pub fn music_panel(theme: &Theme, icons: &MusicPanelIcons, style: MusicStyle, bo
 
 Volumen, silencio y salida de audio.
 
+Volume Panel es el menú de sonido que cuelga de la barra, hecho de cristal. Muestra el nivel con su porcentaje y un deslizador, las salidas de audio disponibles, el interruptor para silenciar y el acceso a los ajustes.
+
+#### Dónde usarlo
+
+- Colgado del icono de altavoz de la barra.
+- Pasar de altavoces a auriculares.
+- Silenciar o ajustar sin abrir los ajustes.
+
+#### Dónde evitarlo
+
+- Solo confirmas un cambio hecho con el teclado: usa Volume HUD.
+- Es el volumen de un reproductor concreto: usa Slider.
+
+#### Cómo usarlo
+
+- Mide con `volume_panel_size` según las salidas, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.
+- Al arrastrar, convierte la posición con `volume_slider_value`.
+- El audio real lo cambia tu aplicación.
+
+#### Referencia
+
 Panel de volumen estilo Tahoe: título con porcentaje, barra fina con
 tirador en cápsula entre dos altavoces, sección de salidas si hay,
 silenciar (con el componente `switch`) y ajustes separados por líneas.
@@ -4334,7 +4990,7 @@ el golpe y el arrastre salen de él.
 - Módulo: `crate::components::volume_panel`
 - Página con demo: /catalogo/volume_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/volume_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/volume_panel/src
 
 ```bash
 dokka add volume_panel
@@ -4411,6 +5067,27 @@ pub fn volume_panel_lenses(theme: &Theme, bounds: Rect, props: &VolumePanelProps
 
 Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla.
 
+Volume HUD es el indicador que aparece un momento al pulsar las teclas de volumen. Tiene tres estilos: Golden Gate, una barra con el nombre del altavoz; Clásico, el cuadrado con un altavoz grande y cuadritos; e iPhone, una barra vertical que brota del borde de la pantalla.
+
+#### Dónde usarlo
+
+- Al pulsar las teclas de volumen.
+- Al cambiar el nivel con botones físicos.
+- Confirmar el silencio sin robar el foco.
+
+#### Dónde evitarlo
+
+- El usuario quiere elegir la salida o silenciar con el ratón: usa Volume Panel.
+- Es un ajuste fijo en una ventana: usa Slider.
+
+#### Cómo usarlo
+
+- Sube y baja el nivel con `volume_hud_step`, colócalo con `volume_hud_bounds` y dibuja con `volume_hud`; el de borde es `volume_hud_edge`.
+- Muéstralo al cambiar el volumen y escóndelo tú tras un momento.
+- No lee el teclado ni cambia el audio.
+
+#### Referencia
+
 Indicador de volumen: el cristal que sale al pulsar las teclas de volumen, en
 tres estilos: Golden Gate, el cuadrado clásico y el de iPhone.
 
@@ -4422,10 +5099,11 @@ recortando a `track`, rellena `fill` con `fill_color`; y encima pon `icon`.
 No guarda estado, no lee el teclado ni se esconde solo: tu aplicación le da
 el nivel, decide cuándo mostrarlo y lo coloca con `volume_hud_bounds`.
 
+- Estilos: Golden Gate, Clásico, iPhone
 - Módulo: `crate::components::volume_hud`
 - Página con demo: /catalogo/volume_hud
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_hud/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/volume_hud/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/volume_hud/src
 
 ```bash
 dokka add volume_hud
@@ -4507,6 +5185,26 @@ pub fn volume_hud(theme: &Theme, bounds: Rect, props: &VolumeHudProps) -> Overla
 
 Aviso de una nueva versión, para instalar o dejar para luego.
 
+Update Card es una tarjeta pequeña que avisa de que hay una versión nueva, colgada de un icono de la barra. Muestra la versión, una descripción de dos líneas y los botones Más tarde e Instalar. Para las versiones de prueba, el botón principal pasa a ser Probar.
+
+#### Dónde usarlo
+
+- Avisar de una versión nueva desde la barra.
+- Ofrecer una versión de prueba.
+- Posponer una actualización sin interrumpir.
+
+#### Dónde evitarlo
+
+- Hay que mostrar novedades o el avance: usa Update Window.
+- Es un aviso que no tiene que ver con versiones: usa Notification.
+
+#### Cómo usarlo
+
+- Mide con `update_card_size`, dibuja con `update_card_panel` y resuelve con `update_card_hit`.
+- Pasa el nombre de tu app y la versión; la descarga la hace tu código.
+
+#### Referencia
+
 Tarjeta de actualización que cuelga del icono de la barra.
 
 Un solo cristal claro con la insignia azul, el título con la versión,
@@ -4514,10 +5212,11 @@ la descripción en dos líneas y abajo dos `button` del mismo ancho:
 "Más tarde" (secundario) e "Instalar" (principal; "Probar" con versión de
 prueba).
 
+- Estilos: Estable, Prueba
 - Módulo: `crate::components::update_card`
 - Página con demo: /catalogo/update_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/update_card/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/update_card/src
 
 ```bash
 dokka add update_card
@@ -4569,6 +5268,27 @@ pub fn update_card_size() -> Size
 
 Apps abiertas en segundo plano, para abrirlas o salir de ellas.
 
+Background Panel es el panel de las apps que siguen funcionando sin ventana a la vista. En un solo cristal muestra una fila por app, con su icono y su nombre: al pulsar la fila se abre y con la X se sale de ella. Si no hay ninguna, lo dice en lugar de quedarse en blanco.
+
+#### Dónde usarlo
+
+- Colgado de un icono de la barra superior.
+- Ver lo que sigue funcionando por detrás y cerrarlo.
+- El papel de la bandeja del sistema en un escritorio propio.
+
+#### Dónde evitarlo
+
+- Quieres cambiar entre apps con ventana: usa Dock o Preview Card.
+- Son acciones sueltas y no apps: usa Menu Panel.
+
+#### Cómo usarlo
+
+- Crea cada entrada con `BackgroundApp::new` y mide el panel con `background_size`.
+- Dibuja con `background_panel` y resuelve con `background_hit`: la fila abre la app y la X sale de ella; tu aplicación hace el trabajo.
+- Con las flechas del teclado, avanza con `background_next`.
+
+#### Referencia
+
 Apps en segundo plano, en un solo cristal como el resto de menús de la
 barra: título, una fila por app (icono real y nombre) con su X para salir
 de ella y, sin apps, el mensaje de vacío.
@@ -4578,7 +5298,7 @@ No abre ni cierra nada: devuelve qué se pulsó.
 - Módulo: `crate::components::background_panel`
 - Página con demo: /catalogo/background_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/background_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/background_panel/src
 
 ```bash
 dokka add background_panel
@@ -4627,6 +5347,28 @@ pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], hig
 
 Centro de control con red, música, brillo y sonido.
 
+Control Center Panel es el centro de control al estilo de macOS Tahoe: una rejilla de piezas de cristal con los ajustes rápidos del equipo, como la red, la música, el brillo y el sonido. Cada pieza crece y se enciende al pulsarla, y las que se acercan al moverlas se funden entre sí como un líquido. Tiene además un modo de edición para quitar controles.
+
+#### Dónde usarlo
+
+- Colgado de la barra superior de un escritorio.
+- Reunir lo que se cambia a menudo: red, brillo, sonido y música.
+- Una app de sistema que quiera atajos rápidos.
+
+#### Dónde evitarlo
+
+- Son preferencias que se tocan de vez en cuando: usa Settings Window.
+- Solo es el sonido: usa Volume Panel.
+- Son acciones de un documento: usa Toolbar.
+
+#### Cómo usarlo
+
+- Mide con `control_center_size` y dibuja con `control_center_panel`, o con `control_center_liquid` para las piezas elásticas.
+- `control_center_hit` dice qué control se pulsó; `control_center_slider_value` convierte el arrastre en volumen.
+- El componente no toca el sistema: tu aplicación cambia la red, el brillo o el sonido.
+
+#### Referencia
+
 Una carpeta por zona (`capsules`, `music`, `circles`, `slider`, `brightness`) con ayudas
 comunes en `paint`, el reparto en `layout` y la burbuja de editar con sus botones "−" en
 `edit`. No conoce ninguna isla ni llama a Windows: describe qué dibujar y qué zona se
@@ -4635,7 +5377,7 @@ pulsa.
 - Módulo: `crate::components::control_center_panel`
 - Página con demo: /catalogo/control_center_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/control_center_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/control_center_panel/src
 
 ```bash
 dokka add control_center_panel
@@ -4808,16 +5550,37 @@ Para encontrar y abrir aplicaciones.
 
 Convierte cualquier icono en una baldosa cuadrada.
 
+App Tile es la baldosa cuadrada y muy redondeada en la que se presenta el icono de una app. Los iconos llegan con formas distintas: los que ya llenan un cuadrado ocupan toda la baldosa y las siluetas, como un círculo o un escudo, se centran sobre un degradado claro sacado de sus propios colores. El resultado es que todas las apps se ven con el mismo tamaño y la misma forma.
+
+#### Dónde usarlo
+
+- Iconos de apps instaladas que llegan con formas distintas.
+- Un lanzador, un buscador o una lista donde todos deben verse parejos.
+- Delante de App Grid o Dock para uniformar sus iconos.
+
+#### Dónde evitarlo
+
+- Son iconos de acciones (guardar, borrar): van sin baldosa, dentro de un Button o una Toolbar.
+- Es una foto o una carátula: muéstrala tal cual.
+
+#### Cómo usarlo
+
+- Llama a `app_tile` con el icono original y el tema; devuelve la imagen ya compuesta o nada si no puede.
+- Hazlo una vez por icono y guarda el resultado: no lo repitas en cada fotograma.
+
+#### Referencia
+
 Baldosa uniforme de app: el icono sobre un cuadrado muy redondeado.
 
 Los iconos llegan con formas distintas. Si ya llenan un cuadrado, ocupan toda la baldosa;
 si son una silueta (un círculo, un escudo) se centran sobre un degradado claro sacado de
 sus propios colores. Así todas las apps se ven del mismo tamaño y forma.
 
+- Estilos: Silueta, Cuadrado
 - Módulo: `crate::components::app_tile`
 - Página con demo: /catalogo/app_tile
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/app_tile/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/app_tile/src
 
 ```bash
 dokka add app_tile
@@ -4832,6 +5595,27 @@ pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
 
 Buscador del sistema: barra, accesos rápidos y resultados con filtros.
 
+Spotlight es el buscador del sistema, como el de macOS: una barra de cristal que flota sobre todo lo demás. Si se deja vacía, de ella brotan accesos redondos a apps, archivos, personas y acciones; al escribir muestra los resultados, con etiquetas para filtrarlos y una propuesta de autocompletado.
+
+#### Dónde usarlo
+
+- El lanzador de un escritorio, abierto con un atajo.
+- La paleta de comandos de una app grande.
+- Buscar apps, archivos, personas y acciones a la vez.
+
+#### Dónde evitarlo
+
+- Solo se busca dentro de una ventana: usa Search Field.
+- Se elige de una lista pequeña: usa Combo Box.
+
+#### Cómo usarlo
+
+- Filtra con `filter_spotlight_items`, mide con `spotlight_size` y dibuja con `spotlight_panel`.
+- `spotlight_hit` resuelve el ratón y `spotlight_completion` da el texto sugerido.
+- Tu aplicación busca y le pasa los resultados; ábrelo centrado y ciérralo con Escape.
+
+#### Referencia
+
 Spotlight, el buscador del sistema, en tres momentos: la barra sola; la barra con sus
 accesos redondos (apps, archivos, personas y acciones) cuando aún no se ha
 escrito; y los resultados, con etiquetas para filtrar y la propuesta de
@@ -4843,7 +5627,7 @@ resultados, cuánto se han abierto los accesos y el ancho de lo escrito.
 - Módulo: `crate::components::spotlight`
 - Página con demo: /catalogo/spotlight
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/spotlight/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/spotlight/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/spotlight/src
 
 ```bash
 dokka add spotlight
@@ -4958,6 +5742,29 @@ Aparecen por encima del resto cuando hacen falta.
 
 Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña.
 
+Alert es la alerta de macOS: una tarjeta de cristal que aparece en el centro de la ventana, la oscurece y no deja seguir hasta que se responde. Muestra un icono, un título, una explicación corta y hasta tres botones en cápsula, y puede sumar un triángulo de precaución, una casilla o un campo de contraseña. Aparece creciendo, se sacude cuando la respuesta no vale y responde a Intro y Escape.
+
+#### Dónde usarlo
+
+- Confirmar una acción que no se puede deshacer, como borrar para siempre.
+- Pedir una contraseña antes de un cambio delicado.
+- Informar de un error que impide continuar y exige respuesta.
+
+#### Dónde evitarlo
+
+- La acción es frecuente o se puede deshacer: hazla sin preguntar y ofrece deshacer.
+- Solo quieres informar de que algo terminó: usa Notification.
+- Hay que rellenar varios datos: usa Sheet.
+
+#### Cómo usarlo
+
+- Crea los botones con `AlertButton::new` y su `AlertRole`; en una acción destructiva usa `Destructive` y no marques ningún principal.
+- Dibuja con `alert`, resuelve el ratón con `alert_hit` y pasa las teclas a `alert_key` para Intro y Escape.
+- Guarda un `AlertMotion`: `open` al mostrarla, `shake` si la respuesta no vale, `close` al salir, y llama a `tick` cada fotograma hasta que `is_gone`.
+- Escribe un título que diga qué va a pasar y botones con el verbo (Eliminar, no Aceptar).
+
+#### Referencia
+
 Alerta al estilo macOS: icono, título y texto a la izquierda y botones en
 cápsula, centrada sobre una ventana que se oscurece. Puede llevar triángulo
 de precaución, una casilla y un campo de texto o de contraseña.
@@ -4965,10 +5772,11 @@ de precaución, una casilla y un campo de texto o de contraseña.
 [`alert`] la dibuja, [`alert_hit`] dice qué se pulsa, [`alert_key`] qué botón
 pulsa una tecla y [`AlertMotion`] la hace aparecer, irse y sacudirse.
 
+- Estilos: Confirmar, Destructiva, Contraseña
 - Módulo: `crate::components::alert`
 - Página con demo: /catalogo/alert
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/alert/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/alert/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/alert/src
 
 ```bash
 dokka add alert
@@ -5084,6 +5892,29 @@ pub const ALERT_RADIUS: f32;
 
 Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo.
 
+Sheet es la hoja de macOS: una tarjeta de cristal que baja desde la parte superior de su ventana y la atenúa hasta que se cierra. Lleva un título, un texto, el contenido que haga falta (campos, casillas, listas) y los botones abajo a la derecha. También puede subir desde abajo, como en iPhone y iPad, y estirarse jalando de su barrita.
+
+#### Dónde usarlo
+
+- Guardar un archivo eligiendo nombre y carpeta.
+- Mostrar las novedades de una versión.
+- Un asistente corto de pocos pasos.
+
+#### Dónde evitarlo
+
+- La tarea es larga o hay que seguir usando la ventana: ábrela en otra Window.
+- Es una confirmación breve: usa Alert.
+- Son unos detalles junto a un control: usa Popover.
+
+#### Cómo usarlo
+
+- Define las filas con `SheetItem` y los botones con `SheetButton::new`, el principal el último.
+- Dibuja con `sheet`, resuelve con `sheet_hit` y pasa Intro y Escape a `sheet_key`.
+- Anima con `SheetMotion`; la inferior que se estira usa `SheetDrawer`.
+- Una sola hoja cada vez, y no juntes Cancelar, Atrás y el principal.
+
+#### Referencia
+
 Hoja al estilo macOS (el "sheet"): una tarjeta de cristal que flota sobre su
 ventana, atenuada hasta que se cierra, para una tarea corta. Lleva título,
 texto, un contenido a tu gusto y los botones abajo a la derecha.
@@ -5095,10 +5926,11 @@ alto.
 Con [`SheetPlace::Bottom`] sube desde abajo como en iPhone y iPad, y
 [`SheetDrawer`] la deja jalar de su barrita.
 
+- Estilos: Guardar, Novedades, Pasos, Inferior
 - Módulo: `crate::components::sheet`
 - Página con demo: /catalogo/sheet
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sheet/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/sheet/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/sheet/src
 
 ```bash
 dokka add sheet
@@ -5179,12 +6011,15 @@ pub enum SheetItem<'a> {
 
 /// Qué dice la hoja y cómo está.
 pub struct SheetProps<'a> {
+    /// Si cuelga de arriba o sube desde abajo.
     pub place: SheetPlace,
     /// Solo abajo: las filas desde esta se ven al jalarla hacia arriba.
     pub fold: Option<usize>,
+    /// Título de la hoja.
     pub title: &'a str,
     /// Texto bajo el título; vacío si no lleva.
     pub body: &'a str,
+    /// Filas del contenido: campos, casillas, listas…
     pub items: &'a [SheetItem<'a>],
     /// De izquierda a derecha: el principal el último. Mejor no juntar
     /// Cancelar, Atrás y el principal.
@@ -5193,7 +6028,9 @@ pub struct SheetProps<'a> {
     pub focused: Option<usize>,
     /// Fase del parpadeo del cursor.
     pub caret_visible: bool,
+    /// Lo que está bajo el cursor.
     pub hovered: Option<SheetHit>,
+    /// Botón que se mantiene pulsado.
     pub pressed: Option<usize>,
 }
 
@@ -5293,6 +6130,28 @@ pub const SHEET_RADIUS: f32;
 
 Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados.
 
+Notification es la notificación de macOS: una tarjeta de cristal que entra por la derecha sin interrumpir lo que se está haciendo, con icono, título y texto. Al acercar el cursor aparecen la X y las acciones; se puede responder ahí mismo, descartarla jalándola hacia un lado y apilar las de una misma app.
+
+#### Dónde usarlo
+
+- Un mensaje recibido mientras se hace otra cosa.
+- Una descarga o exportación terminada.
+- Un recordatorio con acciones como Responder o Posponer.
+
+#### Dónde evitarlo
+
+- Es un error o exige respuesta antes de seguir: usa Alert.
+- La información debe quedarse a la vista: usa una Tag o un Widgets.
+- Contiene datos privados: no la muestres en pantalla.
+
+#### Cómo usarlo
+
+- Dibuja con `notification` y resuelve con `notification_hit`; para agrupar las de una app usa `notification_stack`.
+- Guarda un `NotificationMotion::arrive` con su duración, avísale con `hover`, `press`, `drag` y `release`, y quítala cuando `is_gone`.
+- Texto breve (título y hasta tres líneas) y no repitas el mismo aviso.
+
+#### Referencia
+
 Notificación al estilo macOS: banner de cristal con icono, título y texto.
 Al pasar el cursor salen la ✕ y las acciones, se puede responder ahí mismo,
 se descarta jalándola hacia la derecha y las de una app se apilan.
@@ -5300,10 +6159,11 @@ se descarta jalándola hacia la derecha y las de una app se apilan.
 [`notification`] la dibuja, [`notification_stack`] coloca un grupo y
 [`NotificationMotion`] la hace entrar, esperar e irse sin rebotar.
 
+- Estilos: Banner, Con acciones, Apiladas, Brotar
 - Módulo: `crate::components::notification`
 - Página con demo: /catalogo/notification
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/notification/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/notification/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/notification/src
 
 ```bash
 dokka add notification
@@ -5508,12 +6368,37 @@ pub const NOTIFICATION_RADIUS: f32;
 
 Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock.
 
+Tooltip son las ayudas flotantes que explican algo sin ocupar sitio. La Ayuda aparece al dejar el ratón quieto sobre un control; el Consejo es una tarjeta con título, texto y X que presenta una función; y la etiqueta Dock muestra el nombre de un icono con una punta que lo señala.
 
+#### Dónde usarlo
 
+- Nombrar botones que solo tienen icono.
+- Presentar una función nueva una vez.
+- El nombre de cada icono de un Dock.
+
+#### Dónde evitarlo
+
+- La información es necesaria para completar la tarea: escríbela a la vista.
+- Hay botones o datos que editar: usa Popover.
+
+#### Cómo usarlo
+
+- Para la ayuda guarda un `HelpDelay` y dibuja `help_tag`; para el consejo usa `tip_above` o `tip_below` con `tip_close`; la etiqueta es `tooltip`.
+- Texto corto que diga qué se puede hacer.
+- No repitas lo que ya dice el control.
+
+#### Referencia
+
+Tres ayudas flotantes como las de Apple: la etiqueta con punta que nombra un
+icono del Dock (`tooltip`), la ayuda del Mac que explica un control al dejar
+el ratón quieto (`help_tag`, `HelpDelay`) y el consejo, una tarjeta con
+título, texto y ✕ que señala una función (`tip_above`, `tip_below`).
+
+- Estilos: Ayuda, Consejo, Dock
 - Módulo: `crate::components::tooltip`
 - Página con demo: /catalogo/tooltip
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/tooltip/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/tooltip/src
 
 ```bash
 dokka add tooltip
@@ -5582,6 +6467,8 @@ pub const TIP_RADIUS: f32;
 pub fn tooltip(theme: &Theme, text: &str, center_x: f32, target_top: f32) -> Label
 
 /// Etiqueta al lado del icono, hacia dentro.
+/// `target_side` es el borde del icono hacia dentro; `after` la pone a la
+/// derecha (dock a la izquierda) y si no a la izquierda.
 pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, after: bool) -> Label
 ```
 
@@ -5589,13 +6476,35 @@ pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, 
 
 Menú contextual con punta y submenús, como el de la línea del Dock.
 
+Menu Panel es el menú contextual de macOS, el que aparece con el clic derecho. Lista las acciones en filas con resaltado, admite líneas separadoras, marcas en la opción elegida y submenús. Su punta sale del mismo cuerpo y señala lo que se pulsó sin taparlo.
+
+#### Dónde usarlo
+
+- El clic derecho sobre un archivo, un icono o la línea del Dock.
+- Opciones de vista con marcas.
+- Acciones agrupadas con un nivel de submenú.
+
+#### Dónde evitarlo
+
+- Es la única forma de llegar a una acción: ponla también en un sitio visible.
+- Cuelga de un botón a la vista: usa Dropdown Menu.
+- Se elige el valor de un campo: usa Dropdown List.
+
+#### Cómo usarlo
+
+- Crea las filas con `MenuRow::item`, `MenuRow::checked` y `MenuRow::submenu`.
+- Mide con `menu_size`, dibuja con `menu_overlay` y resuelve con `menu_row_at`; los submenús usan `submenu_overlay`.
+- Pocas entradas, las más usadas primero; oculta las que no apliquen y no pases de un nivel de submenú.
+
+#### Referencia
+
 Menú propio del clic derecho: filas de texto con resaltado, punta
 e iconos de marca elegida y chevrón.
 
 - Módulo: `crate::components::menu_panel`
 - Página con demo: /catalogo/menu_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menu_panel/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/menu_panel/src
 
 ```bash
 dokka add menu_panel
@@ -5655,6 +6564,9 @@ pub fn menu_size(rows: &[MenuRow]) -> Size
 /// Panel con resaltado, líneas, punta, textos e iconos.
 pub fn menu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip_x: f32, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
 
+/// Menú lateral con la punta hacia el dock.
+/// `tip` es la altura de la punta y si nace en el borde izquierdo (dock a la
+/// izquierda).
 pub fn menu_overlay_side(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip: (f32, bool), rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
 
 /// Mismo cristal y resaltado que el menú, sin punta.
@@ -5671,16 +6583,40 @@ pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
 
 Un botón que se convierte en una lista corta de acciones.
 
+Dropdown Menu es un botón que se convierte en una lista corta de acciones. Al pulsarlo se ilumina, se hincha como una gota y se asienta en forma de menú, con acciones grandes acompañadas de icono, separadores y acciones de peligro en otro color. El estilo Compacto nace de un botón redondo de tres puntos.
+
+#### Dónde usarlo
+
+- Compartir, duplicar o eliminar un archivo.
+- Las acciones de una tarjeta o de una fila.
+- El botón de tres puntos de una barra (estilo Compacto).
+
+#### Dónde evitarlo
+
+- Se elige un valor que debe quedar a la vista: usa Dropdown List.
+- Es el menú del clic derecho: usa Menu Panel.
+- Es una sola acción: usa Button.
+
+#### Cómo usarlo
+
+- Crea las filas con `DropdownRow::item` y márcalas con `icon` o `destructive`; añade `Separator` entre grupos.
+- Coloca con `dropdown_menu_bounds`, dibuja con `dropdown_menu` y resuelve con `dropdown_menu_hit`; `dropdown_menu_next` sirve para las flechas.
+- Para la animación de gota guarda un `DropdownDrop` y llama a `tick`.
+- Pocas acciones y con nombre corto; la peligrosa al final.
+
+#### Referencia
+
 Menú desplegable: un botón se convierte en una lista corta de acciones, con
 separadores y acciones de peligro, en dos estilos (ver [`DropdownStyle`]).
 
 No guarda estado: tu aplicación le da las acciones y cuál está resaltada,
 decide cuándo abrirlo y qué hace cada una.
 
+- Estilos: Con iconos, Compacto
 - Módulo: `crate::components::dropdown_menu`
 - Página con demo: /catalogo/dropdown_menu
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_menu/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/dropdown_menu/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dropdown_menu/src
 
 ```bash
 dokka add dropdown_menu
@@ -5795,6 +6731,27 @@ pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[
 
 Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música.
 
+Preview Card es una vista previa de las ventanas de una app, que brota de su icono en el Dock y se recoge en él. Es casi toda imagen: muestra una ventana por página, con el nombre sobre un difuminado en la parte de abajo. Desde la tarjeta se puede cerrar o fijar la ventana y controlar la música.
+
+#### Dónde usarlo
+
+- Al pasar por un icono del Dock o de una barra de tareas.
+- Elegir entre varias ventanas de la misma app.
+- Controlar la música sin abrir el reproductor.
+
+#### Dónde evitarlo
+
+- No tienes imágenes de las ventanas: usa Menu Panel con sus nombres.
+- Es un explorador de todas las ventanas: usa una cuadrícula.
+
+#### Cómo usarlo
+
+- Guarda un `StackMotion`: `open` desde el centro del icono, `close` al salir y `tick` cada fotograma.
+- Coloca con `stack_bounds` y dibuja `stack_thumbnails`, `stack_blur`, `stack_title` y `stack_dots`.
+- Las miniaturas en vivo las aporta tu aplicación.
+
+#### Referencia
+
 Vistas en vivo de las ventanas de una app, con su título y controles de música.
 
 `stack_*` es la tarjeta agrupada: una ventana por página, difuminado abajo
@@ -5803,7 +6760,7 @@ y `StackMotion` para abrirla desde su icono. `preview_card` las pone en fila.
 - Módulo: `crate::components::preview_card`
 - Página con demo: /catalogo/preview_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/preview_card/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/preview_card/src
 
 ```bash
 dokka add preview_card
@@ -5944,6 +6901,28 @@ pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
 
 Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola.
 
+Popover es la ventana emergente de macOS: un panel pequeño que aparece junto a algo, con una punta que lo señala sin taparlo, y muestra su contenido en tarjetas. Se cierra al pulsar fuera. Si se arrastra se despega: pierde la punta, gana una cabecera con su X y se queda donde se suelte.
+
+#### Dónde usarlo
+
+- Ver o editar un evento del calendario.
+- Opciones de una herramienta junto a su botón.
+- Detalles de un elemento sin salir de la vista.
+
+#### Dónde evitarlo
+
+- El contenido es grande o tiene varios pasos: usa Sheet.
+- Es una explicación corta de un control: usa Tooltip.
+- Es una lista de acciones: usa Dropdown Menu.
+
+#### Cómo usarlo
+
+- Colócalo con `popover_beside`, que evita tapar lo que lo abrió; dibuja `popover_panel` con el contorno de `popover_outline` y agrupa con `popover_card`.
+- Ciérralo al pulsar fuera; si se arrastra, cambia a `popover_detached` y atiende `popover_close`.
+- Muestra uno cada vez y guarda lo editado al cerrarlo.
+
+#### Referencia
+
 Paneles flotantes: su fondo y su colocación sobre un punto, y el popover de
 macOS, una ventana con punta que señala lo que la abrió sin taparlo. Si se
 arrastra se despega (`popover_detached`): pierde la punta y gana una
@@ -5954,7 +6933,7 @@ El contenido lo pone quien lo usa, en tarjetas (`popover_card`).
 - Módulo: `crate::components::popover`
 - Página con demo: /catalogo/popover
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popover/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/popover/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/popover/src
 
 ```bash
 dokka add popover
@@ -6024,13 +7003,33 @@ Para construir ventanas de ajustes, instalación y actualización.
 
 Cabecera de página con icono, título y ayuda, que se puede cerrar.
 
+Page Header es la tarjeta que encabeza una página de ajustes. Presenta la sección con un icono de color, un título y hasta dos líneas que explican para qué sirve, antes de llegar a los controles. Puede llevar una X en la esquina para quien ya no quiera verla.
+
+#### Dónde usarlo
+
+- El comienzo de una página de ajustes.
+- Presentar una función la primera vez que se visita.
+- Secciones como Almacenamiento o Actualización.
+
+#### Dónde evitarlo
+
+- No hay nada que explicar: pon solo el título de la Window.
+- Es un aviso que cambia: usa Notification.
+
+#### Cómo usarlo
+
+- Dibuja con `page_header` y reserva `page_header_height`.
+- Si se puede cerrar, comprueba la X con `page_header_close_bounds` y guarda que no vuelva a salir.
+
+#### Referencia
+
 Cabecera de una página de ajustes: tarjeta con icono, título y dos líneas de
 ayuda, y una X opcional en la esquina para quien no quiera verla.
 
 - Módulo: `crate::components::page_header`
 - Página con demo: /catalogo/page_header
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_header/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/page_header/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/page_header/src
 
 ```bash
 dokka add page_header
@@ -6079,6 +7078,28 @@ pub fn page_header(theme: &Theme, x: f32, y: f32, width: f32, header: &PageHeade
 
 Casilla con la opción elegida; el menú para cambiarla se abre encima.
 
+Dropdown List es el botón desplegable de macOS: una casilla que muestra la opción elegida, con dos flechas a un lado. Al pulsarla, el menú se abre justo encima con esa opción en el mismo sitio y marcada, de modo que cambiar a la de al lado es un movimiento mínimo.
+
+#### Dónde usarlo
+
+- Idioma, zona horaria o tamaño de papel.
+- Un ajuste con varias opciones fijas y poco sitio.
+- Filas de formularios y ventanas de ajustes.
+
+#### Dónde evitarlo
+
+- Las entradas son acciones y no valores: usa Dropdown Menu.
+- Se puede escribir algo distinto: usa Combo Box.
+- Hay dos o tres opciones: usa Segmented Control o Checkbox.
+
+#### Cómo usarlo
+
+- Dibuja la casilla con `dropdown_list_button`; al pulsarla coloca el menú con `dropdown_list_menu_bounds` y dibuja `dropdown_list_menu`.
+- `dropdown_list_hit` devuelve la opción bajo el cursor; guarda tú cuál está elegida.
+- Pon siempre una opción elegida de partida.
+
+#### Referencia
+
 Menú de opciones al estilo macOS (el "pop-up button"): la casilla muestra la
 opción elegida y al pulsarla el menú se abre encima, con esa opción justo en
 su sitio.
@@ -6089,7 +7110,7 @@ resaltada, y decide cuándo abrirlo.
 - Módulo: `crate::components::dropdown_list`
 - Página con demo: /catalogo/dropdown_list
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_list/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/dropdown_list/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dropdown_list/src
 
 ```bash
 dokka add dropdown_list
@@ -6131,6 +7152,28 @@ pub fn dropdown_list_menu(theme: &Theme, bounds: Rect, props: &DropdownListProps
 
 Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas.
 
+Date Picker es el selector de fecha y hora, con las formas que usa Apple. El estilo Compacto muestra la fecha en una cápsula que se despliega en un calendario; En línea lo abre dentro de la propia fila; Calendario es el que sale al pulsar el reloj; Hora se elige girando ruedas y Campo la ajusta con flechas. Al tocar el título del calendario se salta de mes y año sin pasar uno a uno.
+
+#### Dónde usarlo
+
+- Citas, vencimientos y recordatorios.
+- La hora de una alarma o de un apagado programado.
+- Los ajustes de fecha y hora.
+
+#### Dónde evitarlo
+
+- La fecha es lejana y conocida, como la de nacimiento: deja escribirla en Text Field.
+- Es un número que no es fecha: usa Stepper.
+- Solo quieres mostrar la fecha: escribe el texto.
+
+#### Cómo usarlo
+
+- Dibuja la fila con `date_picker_row` y la cápsula con `date_picker_pill`; el calendario es el de `calendar_panel` y las horas usan `Wheel`.
+- Calcula con `date_add` y `month_shift` en lugar de sumar días a mano.
+- Elige el estilo según el sitio: compacto en formularios, calendario cuando importa el día de la semana, campo para ajustes pequeños.
+
+#### Referencia
+
 Selector de fecha y hora con las formas de Apple y Liquid Glass:
 
 - **Compacto**: una fila con la fecha en una cápsula; al tocarla se
@@ -6142,10 +7185,11 @@ Selector de fecha y hora con las formas de Apple y Liquid Glass:
 
 Tocar el título del calendario cambia los días por ruedas de mes y año.
 
+- Estilos: Compacto, En línea, Calendario, Hora, Campo
 - Módulo: `crate::components::date_picker`
 - Página con demo: /catalogo/date_picker
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/date_picker/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/date_picker/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/date_picker/src
 
 ```bash
 dokka add date_picker
@@ -6181,16 +7225,39 @@ pub const ROW_HEIGHT: f32;
 
 Ruedas que se arrastran, se lanzan y caen en una opción.
 
+Wheel Picker es el selector de ruedas: columnas que giran como un tambor para elegir un valor en cada una. Se arrastran, se lanzan con inercia y se detienen justo en una opción; al llegar al final se estiran como goma y vuelven.
+
+#### Dónde usarlo
+
+- La hora de una alarma o de un temporizador.
+- Elegir en pantallas táctiles.
+- Valores ordenados y previsibles, como mes y año.
+
+#### Dónde evitarlo
+
+- Se usa con ratón y teclado y la lista es corta: usa Dropdown List.
+- Hay que ver un calendario: usa Date Picker.
+- Es un ajuste de uno en uno: usa Stepper.
+
+#### Cómo usarlo
+
+- Guarda un `Wheel` por columna con `Wheel::new` y llama a `press`, `drag`, `release` y `tick`.
+- Dibuja con `wheel_columns`; `wheel_column_at` dice qué columna se toca.
+- Lee el valor elegido con `index` cuando se detenga.
+
+#### Referencia
+
 Ruedas para elegir, como un tambor: se arrastran, se lanzan y caen justo en
 una opción. Las que se acaban se estiran como goma y vuelven.
 
 No sabe qué elige: recibe las columnas con sus textos y un [`Wheel`] por
 columna, que la aplicación guarda y hace avanzar.
 
+- Estilos: Hora, Fecha y hora
 - Módulo: `crate::components::wheel_picker`
 - Página con demo: /catalogo/wheel_picker
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/wheel_picker/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/wheel_picker/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/wheel_picker/src
 
 ```bash
 dokka add wheel_picker
@@ -6265,6 +7332,28 @@ pub const WHEEL_HEIGHT: f32;
 
 La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo.
 
+Window es la ventana donde va todo lo demás: un cuadro de esquinas redondeadas con los botones de cerrar, minimizar y ampliar, el título, un filo fino y su sombra. Cambia de aspecto cuando está inactiva y se ofrece con barra de herramientas, solo con título o como panel pequeño.
+
+#### Dónde usarlo
+
+- La base de cualquier ventana de tu app.
+- Paneles de utilidades pequeños.
+- El contenedor de Sidebar, Toolbar y contenido.
+
+#### Dónde evitarlo
+
+- Es una pregunta breve ligada a otra ventana: usa Alert.
+- Es una tarea corta de esa ventana: usa Sheet.
+- Es un detalle junto a un control: usa Popover.
+
+#### Cómo usarlo
+
+- Dibuja con `window` y resuelve con `window_hit`: botones, arrastre o cambio de tamaño.
+- Tu aplicación mueve, agranda e indica si está activa; el contenido va recortado al radio de la ventana.
+- Usa `window_radius` para que lo de dentro tenga esquinas acordes.
+
+#### Referencia
+
 La ventana: el cuadro de esquinas redondeadas donde va todo lo demás, con
 sus semáforos, su título, el filo y la sombra. Activa o inactiva.
 
@@ -6273,10 +7362,12 @@ guarda estado: tu aplicación la mueve, la agranda y le dice si está activa.
 El contenido lo pones tú dentro de `WindowParts::content`, recortado al
 radio de `WindowParts::frame`.
 
+- Estilos: Con barra, Solo título, Panel
+- Esquina: Tahoe, Golden Gate
 - Módulo: `crate::components::window`
 - Página con demo: /catalogo/window
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/window/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/window/src
 
 ```bash
 dokka add window
@@ -6350,6 +7441,28 @@ pub fn window_hit(bounds: Rect, style: WindowStyle, x: f32, y: f32) -> Option<Wi
 
 Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado.
 
+Sidebar es la barra lateral de macOS, la que organiza las zonas de una ventana. Tiene secciones con título que se pliegan, filas con icono, nombre y contador, un segundo nivel y la fila elegida en azul. Puede flotar sobre el contenido, llegar hasta el borde de la ventana o quedar fija a un lado.
+
+#### Dónde usarlo
+
+- Carpetas de un explorador de archivos.
+- Cuadernos y etiquetas de una app de notas.
+- Las categorías de una ventana de ajustes.
+
+#### Dónde evitarlo
+
+- Solo hay dos o tres vistas: usa Segmented Control.
+- La jerarquía tiene más de dos niveles: usa Table en árbol.
+- Son acciones y no lugares: usa Toolbar.
+
+#### Cómo usarlo
+
+- Dibuja con `sidebar` y resuelve con `sidebar_hit`; `sidebar_step` mueve la selección con las flechas.
+- Guarda tú qué sección está abierta, qué fila elegida y el desplazamiento.
+- Elige flotante, al borde o fija según si el contenido debe pasar por debajo.
+
+#### Referencia
+
 Barra lateral al estilo macOS: secciones con título que se pliegan, filas
 con icono, nombre y contador, un segundo nivel y la elegida en azul. Flota
 separada de los bordes (Tahoe) o llega hasta ellos (Golden Gate). Tu
@@ -6359,10 +7472,12 @@ contenido puede pasar por debajo o ir a su lado, sin taparse.
 [`sidebar_step`] mueve la elección con las flechas. No guarda estado: tu
 aplicación le dice qué está abierto, elegido y desplazado.
 
+- Estilos: Flotante, Al borde, Fijo
+- Contenido: Archivos, Notas, Ajustes
 - Módulo: `crate::components::sidebar`
 - Página con demo: /catalogo/sidebar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sidebar/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/sidebar/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/sidebar/src
 
 ```bash
 dokka add sidebar
@@ -6475,6 +7590,28 @@ pub fn sidebar_hit(parts: &SidebarParts, x: f32, y: f32) -> Option<SidebarHit>
 
 Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol.
 
+Table es el componente para mostrar datos en filas, como las listas y tablas de macOS. En el estilo Agrupada son tarjetas como las de Ajustes; en Columnas se ordena por encabezado, se ensanchan las columnas y se eligen varias filas; y en Árbol las filas despliegan otras dentro de ellas.
+
+#### Dónde usarlo
+
+- Archivos, canciones o procesos con varias columnas.
+- Las filas de una pantalla de ajustes (estilo agrupado).
+- Estructuras de carpetas (estilo árbol).
+
+#### Dónde evitarlo
+
+- Lo que importa es la imagen de cada elemento: usa App Grid.
+- Es la navegación principal de la app: usa Sidebar.
+- Son dos o tres opciones: usa Checkbox o Segmented Control.
+
+#### Cómo usarlo
+
+- Dibuja con `table` o `grouped_list` y resuelve con `table_hit`: fila, triángulo, encabezado o línea de columna.
+- Usa `table_sort`, `table_resize`, `table_select` y `table_step` para ordenar, ensanchar, seleccionar y moverte con flechas.
+- Texto corto por celda y encabezados que describan cada columna.
+
+#### Referencia
+
 Lista y tabla al estilo macOS.
 
 - [`grouped_list`]: tarjetas redondeadas con encabezado y pie, como en
@@ -6486,10 +7623,11 @@ No guardan estado: tu aplicación les dice qué está elegido, ordenado,
 abierto y desplazado. [`table_select`], [`table_step`], [`table_sort`] y
 [`table_resize`] hacen las cuentas habituales.
 
+- Estilos: Agrupada, Columnas, Árbol
 - Módulo: `crate::components::table`
 - Página con demo: /catalogo/table
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/table/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/table/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/table/src
 
 ```bash
 dokka add table
@@ -6635,7 +7773,29 @@ pub fn table_sort(rows: &mut [TableRow], column: usize, ascending: bool)
 
 ### Stepper
 
-Cápsula pequeña que sube y baja un valor: de cristal, se deja jalar y repite al mantenerla.
+Sube y baja un valor de paso en paso. De cristal, se deja jalar y repite al mantenerlo.
+
+Stepper es una cápsula pequeña con dos botones que suben y bajan un valor de paso en paso. No muestra el número por sí mismo: acompaña al campo o al texto que lo enseña. Al mantenerlo pulsado repite cada vez más rápido, y tiene la forma vertical del Mac y la horizontal de iPhone y iPad.
+
+#### Dónde usarlo
+
+- Número de copias o de invitados.
+- Tamaño de letra o minutos de un temporizador.
+- Ajustes finos junto a una casilla donde también se escribe.
+
+#### Dónde evitarlo
+
+- El recorrido es grande y no importa la cifra exacta: usa Slider.
+- Se pasa de página o de elemento: usa Nav Pill.
+- Se elige una hora completa: usa Wheel Picker o Date Picker.
+
+#### Cómo usarlo
+
+- Dibuja con `stepper` y muestra el valor tú: él no lo enseña.
+- Con `stepper_hit` sabes el lado y con `stepper_step` calculas el nuevo valor dentro del rango.
+- Guarda un `StepperHold` para repetir al mantenerlo y activa `at_min` y `at_max` en los límites.
+
+#### Referencia
 
 El *stepper* de Apple: una cápsula pequeña que sube y baja un valor. No lo
 muestra: va al lado de lo que sí (un campo o un texto). Es de cristal: al
@@ -6644,10 +7804,11 @@ pulsarlo se hincha, se enciende y se deja jalar (`Liquid`).
 [`stepper`] la dibuja, [`stepper_hit`] dice qué lado está bajo el cursor,
 [`stepper_step`] hace la cuenta y [`StepperHold`] repite al mantenerlo.
 
+- Estilos: Mac, Horizontal
 - Módulo: `crate::components::stepper`
 - Página con demo: /catalogo/stepper
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/stepper/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/stepper/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/stepper/src
 
 ```bash
 dokka add stepper
@@ -6674,6 +7835,7 @@ pub enum StepperSide {
 
 /// Cómo está.
 pub struct StepperProps {
+    /// Flechas arriba y abajo (Mac) o − y + (horizontal).
     pub style: StepperStyle,
     /// Ya está en el máximo: no se puede subir.
     pub at_max: bool,
@@ -6722,6 +7884,28 @@ pub fn stepper_step(value: i64, side: StepperSide, increment: i64, range: (i64, 
 
 Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren.
 
+Disclosure agrupa los controles que muestran y ocultan detalles, para que una ventana no enseñe todo a la vez. El triángulo con texto abre una zona de opciones, el botón cuadrado de cristal amplía el control que tiene al lado y los grupos son tarjetas que se abren al pulsar su título. En los tres, el contenido sale frenando, sin saltos.
+
+#### Dónde usarlo
+
+- Opciones avanzadas de una exportación o impresión.
+- Ampliar un diálogo de guardar con el árbol de carpetas.
+- Preguntas frecuentes o secciones largas de ayuda.
+
+#### Dónde evitarlo
+
+- Lo escondido es lo que casi todos necesitan: déjalo a la vista.
+- Son vistas del mismo nivel que se alternan: usa Segmented Control.
+- Son carpetas con muchos niveles: usa Table en árbol o Sidebar.
+
+#### Cómo usarlo
+
+- Elige `disclosure_triangle` para una zona de opciones, `disclosure_button` junto al control que amplía y `disclosure_group` para tarjetas.
+- Pasa `open` entre 0 y 1, anímalo con `Glide` y recorta el contenido a lo que haya salido.
+- Pon un texto que diga qué se va a mostrar y no más de un botón de este tipo por vista.
+
+#### Referencia
+
 Mostrar y ocultar detalles, como en macOS.
 
 - [`disclosure_triangle`]: una flecha con su texto, que gira al abrir.
@@ -6732,10 +7916,11 @@ Mostrar y ocultar detalles, como en macOS.
 Todas reciben `open`, de 0 (cerrado) a 1 (abierto): tu aplicación lo anima
 (por ejemplo con `Glide`) y recorta el contenido a lo que haya salido.
 
+- Estilos: Triángulo, Botón, Grupos
 - Módulo: `crate::components::disclosure`
 - Página con demo: /catalogo/disclosure
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/disclosure/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/disclosure/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/disclosure/src
 
 ```bash
 dokka add disclosure
@@ -6778,6 +7963,27 @@ pub const GROUP_HEADER: f32;
 
 Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices.
 
+Color Well es una casilla pintada con un color que, al pulsarla, permite cambiarlo. Puede abrir un globo de cristal con muestras rápidas o la ventana de colores completa, con rueda, deslizadores, lápices, opacidad, cuentagotas y casillas para guardar los favoritos. Los colores también se pueden arrastrar de una casilla a otra.
+
+#### Dónde usarlo
+
+- El color del texto o del fondo en un editor.
+- El color de una etiqueta, categoría o calendario.
+- El tema o color de acento de una app.
+
+#### Dónde evitarlo
+
+- Solo hay unos pocos colores con significado (estados): ofrécelos con nombre en Segmented Control o Dropdown List.
+- El color no lo puede cambiar el usuario: pinta una Tag.
+
+#### Cómo usarlo
+
+- Dibuja la casilla con `color_well` y pinta en orden las `Layer` que devuelve.
+- Al pulsarla, abre `swatch_popover` para los colores rápidos o `color_picker` dentro de una Window para el control total.
+- En la ventana, usa `picker_hit` para saber qué se pulsó y `picker_drag` mientras se arrastra; guarda el valor como `ColorValue`.
+
+#### Referencia
+
 Casilla de color y selector, como los de macOS.
 
 - [`color_well`]: la casilla pintada del color elegido.
@@ -6788,10 +7994,11 @@ Casilla de color y selector, como los de macOS.
 
 Todo se devuelve como una lista de [`Layer`] que se pinta en orden.
 
+- Estilos: Muestras, Selector
 - Módulo: `crate::components::color_well`
 - Página con demo: /catalogo/color_well
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/color_well/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/color_well/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/color_well/src
 
 ```bash
 dokka add color_well
@@ -6942,6 +8149,29 @@ pub fn color_wheel(side: u32, brightness: f32) -> Arc<Bitmap>
 
 Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado.
 
+Combo Box es una casilla donde se puede escribir cualquier cosa o elegir de una lista que se abre debajo. Une la libertad de un campo de texto con la rapidez de las opciones habituales; lo que se escribe a mano no se añade a la lista. En el estilo Autocompletar termina la palabra mientras se escribe y filtra las sugerencias.
+
+#### Dónde usarlo
+
+- El tamaño de letra o el porcentaje de zoom.
+- La ciudad o el país en un formulario que admite otros.
+- Direcciones, rutas o búsquedas ya usadas.
+
+#### Dónde evitarlo
+
+- Solo valen las opciones de la lista: usa Dropdown List.
+- No hay opciones que sugerir: usa Text Field.
+- Se busca contenido y no se rellena un dato: usa Search Field.
+
+#### Cómo usarlo
+
+- Guarda lo escrito en un `TextEdit`; dibuja la casilla con `combo_box` y la lista con `combo_list`.
+- Filtra con `combo_matches` y, si quieres autocompletado, aplica `combo_complete` tras cada letra.
+- Pon un valor inicial de la propia lista y una etiqueta delante que diga qué se espera.
+- No añadas a la lista lo que el usuario escribe a mano.
+
+#### Referencia
+
 Casilla donde se escribe lo que se quiera o se elige de una lista, como el
 combo box de macOS. Lo escrito a mano no se añade a la lista.
 
@@ -6949,10 +8179,11 @@ combo box de macOS. Lo escrito a mano no se añade a la lista.
 debajo, [`combo_matches`] filtra y [`combo_complete`] autocompleta. Lo
 escrito se guarda en un [`TextEdit`].
 
+- Estilos: Lista, Autocompletar
 - Módulo: `crate::components::combo_box`
 - Página con demo: /catalogo/combo_box
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/combo_box/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/combo_box/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/combo_box/src
 
 ```bash
 dokka add combo_box
@@ -6960,8 +8191,11 @@ dokka add combo_box
 
 ```rust
 pub struct ComboProps<'a> {
+    /// Texto de ayuda cuando está vacía.
     pub placeholder: &'a str,
+    /// Se está escribiendo en ella.
     pub focused: bool,
+    /// Fase del parpadeo del cursor.
     pub caret_visible: bool,
     /// La lista está abierta.
     pub open: bool,
@@ -7025,13 +8259,34 @@ pub const COMBO_ROWS: usize;
 
 Desenfoque progresivo en el borde de una lista o cabecera.
 
+Gradual Blur es un desenfoque que va creciendo hacia un borde. El contenido que pasa por debajo se apaga poco a poco en lugar de cortarse con una línea, como en las barras de macOS. Se puede elegir el borde, la fuerza y el color del fondo sobre el que se usa.
+
+#### Dónde usarlo
+
+- Cabeceras y pies fijos sobre listas que se desplazan.
+- Barras sin fondo sobre contenido de colores.
+- El pie de una imagen con texto encima.
+
+#### Dónde evitarlo
+
+- Debajo no se mueve nada: usa un color liso.
+- Hay que leer el contenido hasta el borde: deja una separación normal.
+
+#### Cómo usarlo
+
+- Describe el efecto con `gradual_blur`, indicando el borde donde es más fuerte, el color de fondo y su intensidad.
+- Pinta primero el contenido, luego el desenfoque y encima los controles.
+- Tu renderizador es quien desenfoca: comprueba que lo soporta.
+
+#### Referencia
+
 Desenfoque progresivo estilo macOS, para cualquier borde con contenido
 que pasa por debajo (cabeceras, pies, listas).
 
 - Módulo: `crate::components::gradual_blur`
 - Página con demo: /catalogo/gradual_blur
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/gradual_blur/src/lib.rs
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/gradual_blur/src
 
 ```bash
 dokka add gradual_blur

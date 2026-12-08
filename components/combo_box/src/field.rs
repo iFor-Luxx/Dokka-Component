@@ -18,8 +18,11 @@ const CLEAR_ROOM: f32 = 24.0;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ComboProps<'a> {
+    /// Texto de ayuda cuando está vacía.
     pub placeholder: &'a str,
+    /// Se está escribiendo en ella.
     pub focused: bool,
+    /// Fase del parpadeo del cursor.
     pub caret_visible: bool,
     /// La lista está abierta.
     pub open: bool,

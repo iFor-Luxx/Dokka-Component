@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/empty"
 import { Button } from "@/components/ui/button"
 import type { Componente } from "@/data/componentes"
+import { uso } from "@/data/uso"
 
 interface Props {
   componente: Componente
@@ -34,7 +35,7 @@ const oculto = (g: (typeof grupos)[number]) =>
     <h1 class="font-serif text-5xl leading-none tracking-tight">{c.nombre}</h1>
     {c.nuevo && <Badge variant="secondary">Nuevo</Badge>}
   </div>
-  <p class="max-w-[480px] text-base text-muted-foreground">{c.descripcion}</p>
+  <p class="text-base leading-7 text-muted-foreground">{uso[c.slug]?.texto ?? c.descripcion}</p>
   {grupos.length > 0 && (
     <div class="-mb-2 flex max-w-full flex-wrap justify-end gap-2 self-end">
       {grupos.map((grupo) => (

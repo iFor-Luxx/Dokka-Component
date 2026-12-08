@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores, deslizadores y selectores de color hasta ventanas, tablas, barras laterales, alertas, notificaciones, centro de control y buscador. Incluye Liquid Glass y movimiento. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -11,9 +11,12 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - `dokka add` copia el código a `src/components/<componente>/`, declara `mod components;` y añade las bases al `Cargo.toml`. Los componentes no están en crates.io.
 - Un componente se importa como `crate::components::search_field`; las bases, como `dokka_scene` y `dokka_theme`.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar.
-- No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, con `paint_panel`, `paint_overlay`, `paint_text` y `paint_icon`); en otras plataformas lo aporta la aplicación.
+- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como `table_step`, `sidebar_step`, `swatch_step`, `alert_key` o `sheet_key`. No hay soporte de lectores de pantalla.
+- El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada fotograma y vuelve a dibujar mientras devuelva `true`.
+- Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, el de las demos, con `paint_panel`, `paint_text`, `paint_icon`, `paint_drop` y más) y otro para Windows (`render/dokka-win-composition`). Los efectos de cristal más elaborados de las demos (desenfoques, formas fundidas, curvar la luz) están en el de navegador y en las propias demos.
+- Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
 - Usa solo las funciones y tipos que aparecen en la referencia.
 
 ## Documentación
@@ -29,62 +32,62 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 ## Pantallas
 
 - [Settings Window](/catalogo/settings_window): Ventana de ajustes completa: lista lateral, buscador y ocho páginas. `dokka add settings_window`
-- [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. `dokka add setup_wizard`
-- [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. `dokka add update_window`
+- [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. Estilos: Bienvenida, Opciones, Instalando, Listo, Error, Desinstalar. `dokka add setup_wizard`
+- [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. Estilos: Novedades, Buscando, Descarga, Instalando, Al día, Error. `dokka add update_window`
 - [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. `dokka add control_gallery`
-- [Menubar](/catalogo/menubar): Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. `dokka add menubar`
+- [Menubar](/catalogo/menubar): Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. Estilos: Difuminado, Bloque. `dokka add menubar`
 - [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. `dokka add app_grid`
 
 ## Controles básicos
 
-- [Button](/catalogo/button): Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. `dokka add button`
-- [Progress Bar](/catalogo/progress_bar): Progreso en barra, en aro y el indicador giratorio de macOS. `dokka add progress_bar`
-- [Switch](/catalogo/switch): Interruptor de encendido y apagado. `dokka add switch`
+- [Button](/catalogo/button): Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. Estilos: Button, Round Button, Alert Button. `dokka add button`
+- [Progress Bar](/catalogo/progress_bar): Progreso en barra, en aro y el indicador giratorio de macOS. Estilos: Progress Bar, Circle Progress, macOS. `dokka add progress_bar`
+- [Switch](/catalogo/switch): Interruptor que enciende o apaga una opción al momento. `dokka add switch`
 - [Slider](/catalogo/slider): Deslizador con marca opcional del valor de fábrica. `dokka add slider`
-- [Segmented Control](/catalogo/segmented_control): Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. `dokka add segmented_control`
-- [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. `dokka add page_dots`
+- [Segmented Control](/catalogo/segmented_control): Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. Estilos: Pestañas, Relleno, Varias. `dokka add segmented_control`
+- [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. Estilos: Cristal, Líquido. `dokka add page_dots`
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
-- [Search Field](/catalogo/search_field): Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. `dokka add search_field`
+- [Search Field](/catalogo/search_field): Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. Estilos: Ajustes, Barra, Launchpad. `dokka add search_field`
 - [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
-- [Toolbar](/catalogo/toolbar): Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. `dokka add toolbar`
+- [Toolbar](/catalogo/toolbar): Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. Estilos: Archivos, Notas. Fondo: Flotante, Con fondo. `dokka add toolbar`
 - [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
-- [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. `dokka add checkbox`
-- [Tag](/catalogo/tag): Aviso con punto de color, fichas de destinatarios y contador de avisos. `dokka add tag`
+- [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. Estilos: Cuadrado, Circular. `dokka add checkbox`
+- [Tag](/catalogo/tag): Aviso con punto de color, fichas de destinatarios y contador de avisos. Estilos: Aviso, Ficha, Contador. `dokka add tag`
 
 ## Widgets
 
-- [Widgets](/catalogo/widgets): Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos. `dokka add widgets`
+- [Widgets](/catalogo/widgets): Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos. Estilos: Todos, Calendario, Reloj, Batería, Tiempo, Música, Recordatorios. Tamaño: Pequeño, Mediano, Grande. Estilo: Color, Transparente, Tintado. Tinte: Morado, Azul, Verde, Naranja. `dokka add widgets`
 
 ## Dock
 
-- [Dock](/catalogo/dock): Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse. `dokka add dock`
+- [Dock](/catalogo/dock): Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse. Estilos: Dock, Home Line. `dokka add dock`
 
 ## Barra superior
 
-- [Battery Panel](/catalogo/battery_panel): Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. `dokka add battery_panel`
-- [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. `dokka add network_panel`
+- [Battery Panel](/catalogo/battery_panel): Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. Estilos: Lista, Anillos. `dokka add battery_panel`
+- [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. Estilos: Wi-Fi, Ethernet, Sin internet. `dokka add network_panel`
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
-- [Music Panel](/catalogo/music_panel): Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. `dokka add music_panel`
+- [Music Panel](/catalogo/music_panel): Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. Estilos: MiniPlayer, Carátula grande, Centro de control. `dokka add music_panel`
 - [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio. `dokka add volume_panel`
-- [Volume HUD](/catalogo/volume_hud): Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. `dokka add volume_hud`
-- [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. `dokka add update_card`
+- [Volume HUD](/catalogo/volume_hud): Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. Estilos: Golden Gate, Clásico, iPhone. `dokka add volume_hud`
+- [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. Estilos: Estable, Prueba. `dokka add update_card`
 - [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano, para abrirlas o salir de ellas. `dokka add background_panel`
 - [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. `dokka add control_center_panel`
 
 ## Apps y búsqueda
 
-- [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. `dokka add app_tile`
+- [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. Estilos: Silueta, Cuadrado. `dokka add app_tile`
 - [Spotlight](/catalogo/spotlight): Buscador del sistema: barra, accesos rápidos y resultados con filtros. `dokka add spotlight`
 
 ## Flotantes
 
-- [Alert](/catalogo/alert): Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. `dokka add alert`
-- [Sheet](/catalogo/sheet): Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo. `dokka add sheet`
-- [Notification](/catalogo/notification): Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados. `dokka add notification`
-- [Tooltip](/catalogo/tooltip): Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. `dokka add tooltip`
+- [Alert](/catalogo/alert): Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. Estilos: Confirmar, Destructiva, Contraseña. `dokka add alert`
+- [Sheet](/catalogo/sheet): Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo. Estilos: Guardar, Novedades, Pasos, Inferior. `dokka add sheet`
+- [Notification](/catalogo/notification): Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados. Estilos: Banner, Con acciones, Apiladas, Brotar. `dokka add notification`
+- [Tooltip](/catalogo/tooltip): Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. Estilos: Ayuda, Consejo, Dock. `dokka add tooltip`
 - [Menu Panel](/catalogo/menu_panel): Menú contextual con punta y submenús, como el de la línea del Dock. `dokka add menu_panel`
-- [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. `dokka add dropdown_menu`
+- [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. Estilos: Con iconos, Compacto. `dokka add dropdown_menu`
 - [Preview Card](/catalogo/preview_card): Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música. `dokka add preview_card`
 - [Popover](/catalogo/popover): Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola. `dokka add popover`
 
@@ -92,13 +95,13 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 - [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda, que se puede cerrar. `dokka add page_header`
 - [Dropdown List](/catalogo/dropdown_list): Casilla con la opción elegida; el menú para cambiarla se abre encima. `dokka add dropdown_list`
-- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. `dokka add date_picker`
-- [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. `dokka add wheel_picker`
-- [Window](/catalogo/window): La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo. `dokka add window`
-- [Sidebar](/catalogo/sidebar): Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. `dokka add sidebar`
-- [Table](/catalogo/table): Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. `dokka add table`
-- [Stepper](/catalogo/stepper): Cápsula pequeña que sube y baja un valor: de cristal, se deja jalar y repite al mantenerla. `dokka add stepper`
-- [Disclosure](/catalogo/disclosure): Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren. `dokka add disclosure`
-- [Color Well](/catalogo/color_well): Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. `dokka add color_well`
-- [Combo Box](/catalogo/combo_box): Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado. `dokka add combo_box`
+- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. Estilos: Compacto, En línea, Calendario, Hora, Campo. `dokka add date_picker`
+- [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. Estilos: Hora, Fecha y hora. `dokka add wheel_picker`
+- [Window](/catalogo/window): La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo. Estilos: Con barra, Solo título, Panel. Esquina: Tahoe, Golden Gate. `dokka add window`
+- [Sidebar](/catalogo/sidebar): Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. Estilos: Flotante, Al borde, Fijo. Contenido: Archivos, Notas, Ajustes. `dokka add sidebar`
+- [Table](/catalogo/table): Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. Estilos: Agrupada, Columnas, Árbol. `dokka add table`
+- [Stepper](/catalogo/stepper): Sube y baja un valor de paso en paso. De cristal, se deja jalar y repite al mantenerlo. Estilos: Mac, Horizontal. `dokka add stepper`
+- [Disclosure](/catalogo/disclosure): Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren. Estilos: Triángulo, Botón, Grupos. `dokka add disclosure`
+- [Color Well](/catalogo/color_well): Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. Estilos: Muestras, Selector. `dokka add color_well`
+- [Combo Box](/catalogo/combo_box): Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado. Estilos: Lista, Autocompletar. `dokka add combo_box`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

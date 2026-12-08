@@ -1,0 +1,42 @@
+---
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { propsDe } from "@/data/props"
+
+interface Props {
+  slug: string
+}
+
+const { slug } = Astro.props
+
+const fuentes = import.meta.glob("/components/*/src/*.rs", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>
+
+const props = Object.entries(fuentes)
+  .filter(([ruta]) => ruta.startsWith(`/components/${slug}/src/`))
+  .flatMap(([, codigo]) => propsDe(codigo))
+---
+
+{props.length > 0 && (
+  <section id="props" class="flex scroll-mt-24 flex-col gap-5">
+    <h2 class="font-serif text-3xl tracking-tight">Props</h2>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-40">Prop</TableHead>
+          <TableHead>Qué hace</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {props.map((p) => (
+          <TableRow>
+            <TableCell className="align-top font-mono text-sm">{p.nombre}</TableCell>
+            <TableCell className="whitespace-normal align-top text-muted-foreground">{p.descripcion}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </section>
+)}

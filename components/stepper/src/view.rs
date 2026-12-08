@@ -27,6 +27,7 @@ pub enum StepperSide {
 /// Cómo está.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct StepperProps {
+    /// Flechas arriba y abajo (Mac) o − y + (horizontal).
     pub style: StepperStyle,
     /// Ya está en el máximo: no se puede subir.
     pub at_max: bool,

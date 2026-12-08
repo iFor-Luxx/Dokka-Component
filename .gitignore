@@ -25,6 +25,7 @@ pnpm-debug.log*
 
 # Archivos locales (no se comparten)
 CLAUDE.md
+.claude/
 .vscode/
 
 # Compilados de Rust

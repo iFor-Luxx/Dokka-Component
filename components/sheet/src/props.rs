@@ -85,12 +85,15 @@ pub enum SheetItem<'a> {
 /// Qué dice la hoja y cómo está.
 #[derive(Debug, Clone, Default)]
 pub struct SheetProps<'a> {
+    /// Si cuelga de arriba o sube desde abajo.
     pub place: SheetPlace,
     /// Solo abajo: las filas desde esta se ven al jalarla hacia arriba.
     pub fold: Option<usize>,
+    /// Título de la hoja.
     pub title: &'a str,
     /// Texto bajo el título; vacío si no lleva.
     pub body: &'a str,
+    /// Filas del contenido: campos, casillas, listas…
     pub items: &'a [SheetItem<'a>],
     /// De izquierda a derecha: el principal el último. Mejor no juntar
     /// Cancelar, Atrás y el principal.
@@ -99,7 +102,9 @@ pub struct SheetProps<'a> {
     pub focused: Option<usize>,
     /// Fase del parpadeo del cursor.
     pub caret_visible: bool,
+    /// Lo que está bajo el cursor.
     pub hovered: Option<SheetHit>,
+    /// Botón que se mantiene pulsado.
     pub pressed: Option<usize>,
 }
 

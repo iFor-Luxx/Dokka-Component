@@ -8,6 +8,7 @@ const root = import.meta.dir
 const BOM = String.fromCharCode(0xfeff)
 const { componentes } = await import(`${root}/src/data/componentes.ts`)
 const d = await import(`${root}/src/data/sitio.ts`)
+const { uso } = await import(`${root}/src/data/uso.ts`)
 const repo = "https://github.com/iFor-Luxx/Dokka-Component"
 const read = (f: string) => readFileSync(join(root, f), "utf8").replace(/\r/g, "")
 
@@ -38,7 +39,7 @@ const cierre = (s: string, desde: number) => {
 const firma = (s: string) => s.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/,? \)/g, ")").trim()
 
 // Frases de los comentarios que hablan de otro producto y no pintan nada aquí.
-const AJENO = /Dokka(?! Components)|Preferencias|\b[Dd]ock\b|\b[Ll]a app de Windows/
+const AJENO = /Dokka(?! Components)|Preferencias|\b[Ll]a app de Windows/
 const comentario = (lineas: string[], marca = "///", sangria = "") => {
   if (!lineas.length) return []
   const texto = lineas.map((l) => l.trim().replace(/^\/\/[\/!] ?/, ""))
@@ -144,12 +145,17 @@ const porSlug = (slug: string) => {
   if (!c) throw new Error("sin componente " + slug)
   return c
 }
+const nombres = (a: any[]) => a.map((x) => x.nombre).join(", ")
+const variantes = (c: any): string[] => [
+  ...(c.estilos ? [`Estilos: ${nombres(c.estilos)}`] : []),
+  ...(c.ajustes ?? []).map((a: any) => `${a.nombre}: ${nombres(a.opciones)}`),
+]
 const enFamilias: string[] = d.familias.flatMap((f: any) => f.slugs)
 if (enFamilias.length !== componentes.length) throw new Error("familias y componentes no coinciden")
 
 const intro = `# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: ${componentes.length} componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: ${componentes.length} componentes, desde interruptores, deslizadores y selectores de color hasta ventanas, tablas, barras laterales, alertas, notificaciones, centro de control y buscador. Incluye Liquid Glass y movimiento. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.`
 
@@ -160,9 +166,12 @@ const reglas = `## Notas para generar código
 - \`dokka add\` copia el código a \`src/components/<componente>/\`, declara \`mod components;\` y añade las bases al \`Cargo.toml\`. Los componentes no están en crates.io.
 - Un componente se importa como \`crate::components::search_field\`; las bases, como \`dokka_scene\` y \`dokka_theme\`.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, \`dokka_theme::light()\`; sus colores son campos públicos y se pueden modificar.
-- No incluye soporte de teclado, foco ni lectores de pantalla: eso lo pone la aplicación.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (\`render/dokka-web-canvas\`, con \`paint_panel\`, \`paint_overlay\`, \`paint_text\` y \`paint_icon\`); en otras plataformas lo aporta la aplicación.
+- Solo existe el tema claro, \`dokka_theme::light()\`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como \`table_step\`, \`sidebar_step\`, \`swatch_step\`, \`alert_key\` o \`sheet_key\`. No hay soporte de lectores de pantalla.
+- El movimiento lo avanza la aplicación: guarda el valor (\`Liquid\`, \`Glide\`, \`AlertMotion\`…), llama a \`tick\` en cada fotograma y vuelve a dibujar mientras devuelva \`true\`.
+- Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un \`enum\` o una función aparte.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (\`render/dokka-web-canvas\`, el de las demos, con \`paint_panel\`, \`paint_text\`, \`paint_icon\`, \`paint_drop\` y más) y otro para Windows (\`render/dokka-win-composition\`). Los efectos de cristal más elaborados de las demos (desenfoques, formas fundidas, curvar la luz) están en el de navegador y en las propias demos.
+- Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
 - Usa solo las funciones y tipos que aparecen en la referencia.`
 
 writeFileSync(
@@ -185,7 +194,7 @@ ${lineas(
   d.familias.map(
     (f: any) => `## ${f.nombre}
 
-${lineas(f.slugs.map((s: string) => `- [${porSlug(s).nombre}](/catalogo/${s}): ${porSlug(s).descripcion} \`dokka add ${s}\``))}
+${lineas(f.slugs.map((s: string) => `- [${porSlug(s).nombre}](/catalogo/${s}): ${porSlug(s).descripcion}${variantes(porSlug(s)).map((v) => ` ${v}.`).join("")} \`dokka add ${s}\``))}
 `,
   ),
 )}`,
@@ -225,6 +234,13 @@ const base = (crate: string) => {
   return `### ${crate}\n\n${bloque("rust", unir(piezas) + extra)}\n`
 }
 
+const puntos = (titulo: string, a: string[]) => `#### ${titulo}\n\n${a.map((x) => `- ${x}`).join("\n")}\n\n`
+const guia = (slug: string) => {
+  const u = uso[slug]
+  if (!u) throw new Error("sin guía de uso: " + slug)
+  return `${u.texto}\n\n${puntos("Dónde usarlo", u.donde)}${puntos("Dónde evitarlo", u.evita)}${puntos("Cómo usarlo", u.como)}#### Referencia\n\n`
+}
+
 const referencia = (slug: string) => {
   const c = porSlug(slug)
   const demo = existsSync(join(root, `demos/${slug}/src/lib.rs`))
@@ -232,11 +248,11 @@ const referencia = (slug: string) => {
 
 ${c.descripcion}
 
-${moduloDe(slug)}
+${guia(slug)}${moduloDe(slug)}
 
-- Módulo: \`crate::components::${slug}\`
+${variantes(c).map((v) => `- ${v}\n`).join("")}- Módulo: \`crate::components::${slug}\`
 - Página con demo: /catalogo/${slug}
-- Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/blob/main/demos/${slug}/src/lib.rs` : ""}
+- Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/tree/main/demos/${slug}/src` : ""}
 
 ${bloque("bash", `dokka add ${slug}`)}
 
@@ -307,6 +323,8 @@ ${lista(d.nucleo)}
 ## Motor líquido
 
 Movimiento elástico y aspecto de cristal para cualquier pieza flotante (botones redondos, controles). No es para botones de texto ni de avisos. La app guarda un \`Liquid\` por pieza.
+
+${lista(d.motorLiquido)}
 
 ${bloque("bash", `cargo add --git ${repo} dokka-liquid`)}
 
