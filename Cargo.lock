@@ -331,7 +331,17 @@ name = "dokka-demo-menubar"
 version = "0.0.2"
 dependencies = [
  "dokka-battery-panel",
+ "dokka-demo-battery-panel",
+ "dokka-demo-control-center-panel",
+ "dokka-demo-date-picker",
+ "dokka-demo-language-panel",
+ "dokka-demo-music-panel",
+ "dokka-demo-network-panel",
+ "dokka-demo-spotlight",
+ "dokka-demo-update-card",
+ "dokka-demo-volume-panel",
  "dokka-icons",
+ "dokka-menu-panel",
  "dokka-menubar",
  "dokka-scene",
  "dokka-theme",
@@ -761,8 +771,20 @@ dependencies = [
 name = "dokka-menubar"
 version = "0.0.2"
 dependencies = [
+ "dokka-battery-panel",
+ "dokka-calendar-panel",
+ "dokka-control-center-panel",
+ "dokka-gradual-blur",
+ "dokka-language-panel",
+ "dokka-liquid",
+ "dokka-menu-panel",
+ "dokka-music-panel",
+ "dokka-network-panel",
  "dokka-scene",
+ "dokka-spotlight",
  "dokka-theme",
+ "dokka-update-card",
+ "dokka-volume-panel",
 ]
 
 [[package]]
@@ -828,6 +850,7 @@ name = "dokka-preview-card"
 version = "0.0.2"
 dependencies = [
  "dokka-icons",
+ "dokka-liquid",
  "dokka-popup-panel",
  "dokka-scene",
  "dokka-theme",

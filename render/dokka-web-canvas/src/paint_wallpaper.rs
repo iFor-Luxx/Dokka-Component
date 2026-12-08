@@ -9,6 +9,9 @@ pub fn paint_wallpaper(
     height: f32,
     dark: bool,
 ) -> Result<(), JsValue> {
+    if crate::embedded::is_embedded() {
+        return Ok(());
+    }
     let (w, h) = (f64::from(width), f64::from(height));
     let colors = if dark {
         ["#2a1d3d", "#4a2b33", "#16222f"]

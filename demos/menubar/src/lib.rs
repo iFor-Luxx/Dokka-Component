@@ -1,22 +1,52 @@
-//! Demo de la barra superior: resalta lo que hay bajo el cursor.
+//! Demo de la barra superior: pulsa un icono y se abre su panel; con uno
+//! abierto, pasa a otro. Se cierra al pulsar fuera o con Escape.
+
+mod app_menu;
+mod layer;
+mod panels;
+mod stage;
 
 use std::sync::Arc;
 
 use dokka_battery_panel::BatteryPanelIcons;
 use dokka_icons::{TrayIcons, menubar_icon, update_tray_icon};
-use dokka_menubar::{MenubarEntry, MenubarHit, MenubarProps, menubar, menubar_hit};
-use dokka_scene::{Color, IconImage, Panel, Rect};
+use dokka_menubar::{
+    MenubarBackdrop, MenubarEntry, MenubarHit, MenubarMotion, MenubarOpen, MenubarProps,
+    MenubarStyle, menubar, menubar_anchor, menubar_backdrop, menubar_cell, menubar_hit,
+};
+use dokka_scene::{IconImage, Rect, Size};
 use dokka_theme::Theme;
-use dokka_web_canvas::{Demo, Input, Response, paint_panel, paint_scene, run};
+use dokka_web_canvas::{
+    Demo, Input, Response, contains, paint_frost, paint_gradual_blur, paint_scene, paint_wallpaper,
+    run, site_is_dark,
+};
+use panels::{Panels, SEARCH};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
+
+/// Cuánto baja Spotlight para quedar hacia el centro de la pantalla.
+const SEARCH_DROP: f32 = 80.0;
 
 struct MenubarDemo {
     theme: Theme,
     entries: Vec<MenubarEntry>,
     mark: IconImage,
     update: IconImage,
-    active: Option<MenubarHit>,
+    /// Lo que está bajo el cursor.
+    hovered: Option<MenubarHit>,
+    open: MenubarOpen,
+    panels: Panels,
+    /// El panel tiene el botón pulsado: sigue recibiendo el arrastre.
+    held: bool,
+    style: MenubarStyle,
+    motion: MenubarMotion,
+    last_frame: Option<f64>,
+    /// El fondo con su difuminado, ya pintado, y con qué se pintó.
+    backdrop: layer::Layer,
+    painted_with: Option<(bool, MenubarStyle)>,
+    /// Fotos de los paneles que se están animando, y si hay que repetirlas.
+    shots: Vec<stage::Shot>,
+    stale: bool,
 }
 
 impl MenubarDemo {
@@ -29,49 +59,224 @@ impl MenubarDemo {
             entries: self.entries.get(skip..).unwrap_or_default(),
             update: Some(self.update.clone()),
             clock: "10:09",
-            active: self.active,
+            active: self.open.current().or(self.hovered),
         }
+    }
+
+    /// Cuánto hay que mover el panel abierto para que cuelgue de su icono, y
+    /// la zona que ocupa ya movido.
+    fn place(&self, hit: MenubarHit, size: (f32, f32)) -> Option<((f32, f32), Rect)> {
+        let own = self.panels.get(hit)?.panel(size)?;
+        // Spotlight no cuelga de la lupa: sale en medio de la pantalla.
+        if hit == SEARCH {
+            let lower = Rect {
+                y: own.y + SEARCH_DROP,
+                ..own
+            };
+            return Some(((0.0, SEARCH_DROP), lower));
+        }
+        let wanted = Size {
+            width: own.width,
+            height: own.height,
+        };
+        let there = menubar_anchor(size.0, &self.props(size.0), hit, wanted);
+        Some(((there.x - own.x, there.y - own.y), there))
+    }
+
+    /// El centro del icono de `hit`, de donde brota su panel.
+    fn icon_center(&self, hit: MenubarHit, width: f32) -> Option<f32> {
+        let cell = menubar_cell(width, &self.props(width), hit)?;
+        Some(match hit {
+            // El hueco del menú es toda la barra: el logo está a la izquierda.
+            MenubarHit::Menu => cell.x + 8.0,
+            _ => cell.x + cell.width / 2.0,
+        })
+    }
+
+    /// Spotlight y el Centro de control no son una tarjeta: brotan aparte.
+    fn is_card(&self, hit: MenubarHit) -> bool {
+        hit != SEARCH && hit != MenubarHit::Entry(6)
+    }
+
+    /// Cuenta al movimiento qué hay abierto ahora y dónde.
+    fn follow(&mut self, size: (f32, f32)) {
+        let open = self
+            .open
+            .current()
+            .and_then(|hit| self.place(hit, size).map(|(_, there)| (hit, there)));
+        let morph = open.is_some_and(|(hit, _)| {
+            self.is_card(hit) && self.motion.panel().is_some_and(|old| self.is_card(old))
+        });
+        let before = (self.motion.panel(), open.map(|(hit, _)| hit));
+        self.motion.follow(open, morph);
+        // Al abrir, cambiar o cerrar, las fotos viejas no valen.
+        if before.0 != before.1 {
+            self.stale = true;
+        }
+    }
+
+    /// Pasa una entrada al panel abierto, en sus propias coordenadas.
+    fn forward(&mut self, input: Input, size: (f32, f32)) -> Response {
+        let Some(hit) = self.open.current() else {
+            return Response::default();
+        };
+        let Some(((dx, dy), _)) = self.place(hit, size) else {
+            return Response::default();
+        };
+        let input = match input {
+            Input::Move { x, y } => Input::Move {
+                x: x - dx,
+                y: y - dy,
+            },
+            Input::Down { x, y } => Input::Down {
+                x: x - dx,
+                y: y - dy,
+            },
+            Input::Up { x, y } => Input::Up {
+                x: x - dx,
+                y: y - dy,
+            },
+            other => other,
+        };
+        self.panels
+            .get_mut(hit)
+            .map_or_else(Response::default, |panel| panel.input(input, size))
     }
 }
 
 impl Demo for MenubarDemo {
+    fn set_variant(&mut self, id: &str) -> bool {
+        self.style = match id {
+            "difuminado" => MenubarStyle::Fade,
+            "bloque" => MenubarStyle::Block,
+            _ => return false,
+        };
+        true
+    }
+
     fn preferred_height(&self, _width: f32) -> Option<f32> {
-        Some(160.0)
+        Some(600.0)
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        // La barra es blanca sobre el fondo de pantalla: aquí, un azul oscuro.
-        let wallpaper = Color::rgba(46, 62, 96, 255);
-        paint_panel(
-            ctx,
-            &Panel {
-                bounds: Rect {
-                    x: 0.0,
-                    y: 0.0,
-                    width: size.0,
-                    height: size.1,
-                },
-                corner_radius: 0.0,
-                border_width: 0.0,
-                tint: wallpaper,
-                border: wallpaper,
-            },
-        )?;
-        paint_scene(ctx, &menubar(&self.theme, size.0, &self.props(size.0)))
+        let look = (site_is_dark(), self.style);
+        if !self.backdrop.fits(size) || self.painted_with != Some(look) {
+            self.backdrop.resize(size)?;
+            paint_wallpaper(&self.backdrop.ctx, size.0, size.1, look.0)?;
+            match menubar_backdrop(size.0, self.style) {
+                MenubarBackdrop::Fade(veil) => paint_gradual_blur(&self.backdrop.ctx, &veil)?,
+                MenubarBackdrop::Block { panel, radius } => {
+                    paint_frost(&self.backdrop.ctx, &panel, radius)?
+                }
+            }
+            self.painted_with = Some(look);
+            self.stale = true;
+        }
+        self.backdrop.blit(ctx)?;
+        paint_scene(ctx, &menubar(&self.theme, size.0, &self.props(size.0)))?;
+        // El panel abierto puede haber cambiado de tamaño.
+        if self.open.current() == self.motion.panel() {
+            self.follow(size);
+        }
+        self.paint_panel_motion(ctx, size)
+    }
+
+    fn tick(&mut self, now_ms: f64) -> bool {
+        let seconds = self.last_frame.map_or(1.0 / 60.0, |last| {
+            ((now_ms - last) / 1000.0).clamp(0.0, 0.05) as f32
+        });
+        let moving = self.motion.tick(seconds);
+        // Parado, el reloj se olvida: la siguiente animación empieza de cero.
+        self.last_frame = moving.then_some(now_ms);
+        let panel = self
+            .open
+            .current()
+            .and_then(|hit| self.panels.get_mut(hit))
+            .is_some_and(|panel| panel.tick(now_ms));
+        moving || panel
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
-        let before = self.active;
-        match input {
-            Input::Move { x, y } => {
-                self.active = menubar_hit(size.0, &self.props(size.0), x, y);
-            }
-            Input::Leave => self.active = None,
-            _ => {}
+        let before = self.open;
+        let response = self.handle(input, size);
+        if self.open != before {
+            self.follow(size);
+            return Response {
+                redraw: true,
+                ..response
+            };
         }
-        Response {
-            redraw: before != self.active,
-            pointer: self.active.is_some(),
+        response
+    }
+}
+
+impl MenubarDemo {
+    fn handle(&mut self, input: Input, size: (f32, f32)) -> Response {
+        let redraw = Response {
+            redraw: true,
+            pointer: true,
+        };
+        let on_bar = |demo: &Self, x, y| menubar_hit(size.0, &demo.props(size.0), x, y);
+        let over_panel = |demo: &Self, x, y| {
+            demo.open
+                .current()
+                .and_then(|hit| demo.place(hit, size))
+                .is_some_and(|(_, area)| contains(&area, x, y))
+        };
+        match input {
+            Input::Down { x, y } => {
+                if let Some(hit) = on_bar(self, x, y) {
+                    self.open.press(hit);
+                    redraw
+                } else if over_panel(self, x, y) {
+                    self.held = true;
+                    self.forward(input, size)
+                } else {
+                    self.open.close();
+                    redraw
+                }
+            }
+            Input::Move { x, y } => {
+                if self.held {
+                    return self.forward(input, size);
+                }
+                let before = (self.hovered, self.open);
+                self.hovered = on_bar(self, x, y);
+                if let Some(hit) = self.hovered {
+                    self.open.hover(hit);
+                    return Response {
+                        redraw: before != (self.hovered, self.open),
+                        pointer: true,
+                    };
+                }
+                let inner = self.forward(input, size);
+                Response {
+                    redraw: inner.redraw || before != (self.hovered, self.open),
+                    pointer: inner.pointer && over_panel(self, x, y),
+                }
+            }
+            Input::Up { .. } => {
+                self.held = false;
+                let inner = self.forward(input, size);
+                Response {
+                    redraw: inner.redraw,
+                    pointer: inner.pointer,
+                }
+            }
+            Input::Leave => {
+                self.held = false;
+                let had = self.hovered.take().is_some();
+                let inner = self.forward(input, size);
+                Response {
+                    redraw: had || inner.redraw,
+                    pointer: false,
+                }
+            }
+            Input::Key { ref key } if key == "Escape" => {
+                self.open.close();
+                redraw
+            }
+            _ => self.forward(input, size),
         }
     }
 }
@@ -100,6 +305,16 @@ pub fn start() -> Result<(), JsValue> {
         update: IconImage::Drawing(Arc::new(update_tray_icon(theme.menubar.text))),
         theme,
         entries,
-        active: None,
+        hovered: None,
+        open: MenubarOpen::default(),
+        panels: Panels::new()?,
+        held: false,
+        style: MenubarStyle::default(),
+        motion: MenubarMotion::default(),
+        last_frame: None,
+        backdrop: layer::Layer::new()?,
+        painted_with: None,
+        shots: Vec::new(),
+        stale: true,
     })
 }

@@ -9,7 +9,9 @@ const CELL: f64 = 32.0;
 /// "Navy" (azul marino) en modo oscuro y "Paper" (papel claro) en modo claro,
 /// los dos con una cuadrícula fina y tenue. Sigue el tema del sitio.
 pub fn paint_backdrop(ctx: &CanvasRenderingContext2d, width: f32, height: f32) {
-    paint_backdrop_in(ctx, width, height, site_is_dark());
+    if !crate::embedded::is_embedded() {
+        paint_backdrop_in(ctx, width, height, site_is_dark());
+    }
 }
 
 fn paint_backdrop_in(ctx: &CanvasRenderingContext2d, width: f32, height: f32, dark: bool) {

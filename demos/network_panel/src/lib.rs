@@ -128,6 +128,13 @@ impl NetworkDemo {
 }
 
 impl Demo for NetworkDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        Some(dokka_scene::Rect {
+            height: self.height.value(),
+            ..self.bounds(size)
+        })
+    }
+
     fn preferred_height(&self, _width: f32) -> Option<f32> {
         Some(self.tallest() + MARGIN * 2.0)
     }
@@ -233,8 +240,8 @@ impl Demo for NetworkDemo {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let dark = site_is_dark();
     let theme = glass::theme(dark);
     let mut demo = NetworkDemo {
@@ -252,5 +259,10 @@ pub fn start() -> Result<(), JsValue> {
         last_frame: None,
     };
     demo.height = Glide::at(network_size(&demo.data()).height);
-    run(demo)
+    Ok(demo)
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

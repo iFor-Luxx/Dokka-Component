@@ -32,7 +32,7 @@ export const nucleo = [
 ]
 
 // Ventanas completas, armadas con varias piezas. Van aparte en la barra y en el catálogo.
-export const pantallas = ["settings_window", "setup_wizard", "update_window", "control_gallery"]
+export const pantallas = ["settings_window", "setup_wizard", "update_window", "control_gallery", "menubar"]
 
 // Familias del catálogo, en el orden en que se muestran.
 export const familias = [
@@ -59,7 +59,7 @@ export const familias = [
   {
     nombre: "Barra superior",
     descripcion: "La franja de arriba y lo que se despliega al pulsar sus iconos.",
-    slugs: ["menubar", "battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "volume_hud", "update_card", "background_panel", "control_center_panel"],
+    slugs: ["battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "volume_hud", "update_card", "background_panel", "control_center_panel"],
   },
   {
     nombre: "Apps y búsqueda",

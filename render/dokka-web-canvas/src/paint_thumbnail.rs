@@ -5,8 +5,8 @@ use web_sys::CanvasRenderingContext2d;
 use crate::rounded_rect::trace_rounded_rect;
 
 /// Marcador de una miniatura de ventana. En Windows la captura la da el
-/// sistema; en el navegador no existe, así que se pinta una ventana de muestra:
-/// fondo claro, franja de título y sus tres botones.
+/// sistema; en el navegador no existe, así que se pinta una ventana de muestra,
+/// lisa y con unas líneas de contenido, sin botones.
 pub fn paint_thumbnail(
     ctx: &CanvasRenderingContext2d,
     thumbnail: &Thumbnail,
@@ -19,28 +19,16 @@ pub fn paint_thumbnail(
     ctx.set_line_width(1.0);
     ctx.set_stroke_style_str("rgba(0, 0, 0, 0.18)");
     ctx.stroke();
-    let title = bounds.height * 0.18;
-    ctx.save();
-    ctx.clip();
-    ctx.set_fill_style_str("rgba(0, 0, 0, 0.08)");
-    ctx.fill_rect(
-        f64::from(bounds.x),
-        f64::from(bounds.y),
-        f64::from(bounds.width),
-        f64::from(title),
-    );
-    ctx.restore();
-    let dot = f64::from(title * 0.22);
-    for (index, color) in ["#ff5f57", "#febc2e", "#28c840"].into_iter().enumerate() {
-        ctx.begin_path();
-        ctx.arc(
-            f64::from(bounds.x + radius) + index as f64 * dot * 3.0,
-            f64::from(bounds.y + title / 2.0),
-            dot,
-            0.0,
-            std::f64::consts::TAU,
-        )?;
-        ctx.set_fill_style_str(color);
+    // Contenido de muestra: en Windows aquí va la imagen real de la ventana.
+    ctx.set_fill_style_str("rgba(0, 0, 0, 0.09)");
+    for (index, part) in [0.45_f32, 0.8, 0.68, 0.74].into_iter().enumerate() {
+        let line = Rect {
+            x: bounds.x + bounds.width * 0.1,
+            y: bounds.y + bounds.height * (0.14 + index as f32 * 0.13),
+            width: bounds.width * 0.8 * part,
+            height: bounds.height * 0.055,
+        };
+        trace_rounded_rect(ctx, line, line.height / 2.0)?;
         ctx.fill();
     }
     Ok(())

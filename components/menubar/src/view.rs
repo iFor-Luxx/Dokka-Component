@@ -1,4 +1,4 @@
-use dokka_scene::{Panel, Rect, Scene, Size};
+use dokka_scene::{Color, Panel, Rect, Scene, Size};
 use dokka_theme::{Theme, menubar as measures, menubar_tray};
 
 use crate::battery::{menubar_battery, menubar_battery_size};
@@ -69,6 +69,20 @@ pub fn menubar_cells(width: f32, props: &MenubarProps<'_>) -> (Vec<Rect>, Option
         .as_ref()
         .map(|_| place(menubar_item_size().width));
     (cells, update)
+}
+
+/// El hueco de lo que haya en `hit`.
+pub fn menubar_cell(width: f32, props: &MenubarProps<'_>, hit: MenubarHit) -> Option<Rect> {
+    let (cells, update) = menubar_cells(width, props);
+    match hit {
+        MenubarHit::Menu => Some(Rect {
+            x: measures::SIDE_PADDING,
+            ..bar_bounds(width)
+        }),
+        MenubarHit::Clock => Some(clock_cell(width)),
+        MenubarHit::Update => update,
+        MenubarHit::Entry(index) => cells.get(index).copied(),
+    }
 }
 
 fn inside(area: Rect, x: f32, y: f32) -> bool {
@@ -147,8 +161,15 @@ pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene {
             bounds: bar_bounds(width),
             corner_radius: 0.0,
             border_width: measures::BORDER_WIDTH,
-            tint: theme.menubar.background,
-            border: theme.menubar.border,
+            // Transparente, como en macOS Tahoe: se ve el fondo de pantalla.
+            tint: Color {
+                alpha: 0,
+                ..theme.menubar.background
+            },
+            border: Color {
+                alpha: 0,
+                ..theme.menubar.border
+            },
         },
         panel_shadow: None,
         panels: Vec::new(),

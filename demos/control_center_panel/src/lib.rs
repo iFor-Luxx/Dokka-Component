@@ -48,6 +48,10 @@ impl CenterDemo {
 }
 
 impl Demo for CenterDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        Some(self.bounds(size))
+    }
+
     fn preferred_height(&self, _width: f32) -> Option<f32> {
         let panel = control_center_size(
             self.props.cells,
@@ -235,8 +239,8 @@ fn fluid(ctx: &CanvasRenderingContext2d, overlay: &mut Overlay, blend: f32) -> R
     Ok(())
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let theme = dokka_theme::light();
     let props = ControlCenterProps {
         network: NetworkState {
@@ -264,7 +268,7 @@ pub fn start() -> Result<(), JsValue> {
         volume_swell: Default::default(),
         brightness_swell: Default::default(),
     };
-    run(CenterDemo {
+    Ok(CenterDemo {
         icons: ControlCenterIcons::new(&theme),
         theme,
         props,
@@ -272,4 +276,9 @@ pub fn start() -> Result<(), JsValue> {
         presses: [Liquid::default(); 13],
         last_frame: None,
     })
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

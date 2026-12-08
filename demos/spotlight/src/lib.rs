@@ -17,6 +17,17 @@ use web_sys::CanvasRenderingContext2d;
 use crate::state::SearchDemo;
 
 impl Demo for SearchDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        // La barra y todo lo que se abre bajo ella.
+        let (bar, scale) = (Self::bounds(size), Self::scale(size));
+        Some(dokka_scene::Rect {
+            x: bar.x * scale,
+            y: bar.y * scale,
+            width: bar.width * scale,
+            height: size.1 - bar.y * scale,
+        })
+    }
+
     fn preferred_height(&self, _width: f32) -> Option<f32> {
         Some(490.0)
     }
@@ -48,8 +59,8 @@ impl Demo for SearchDemo {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let images: Rc<RefCell<Vec<Option<Arc<Bitmap>>>>> =
         Rc::new(RefCell::new(vec![None; data::APPS.len()]));
     for (index, (_, file)) in data::APPS.iter().enumerate() {
@@ -60,5 +71,10 @@ pub fn start() -> Result<(), JsValue> {
             }
         })?;
     }
-    run(SearchDemo::new(images))
+    Ok(SearchDemo::new(images))
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

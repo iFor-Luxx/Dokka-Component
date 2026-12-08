@@ -2070,6 +2070,159 @@ pub fn clamp_grid_scroll(gallery: Rect, selected: usize, query: &str, with_brigh
 pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<Drawing>, badges: &[Arc<Drawing>], gallery: Rect, props: &ControlGalleryProps) -> Overlay
 ```
 
+### Menubar
+
+Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel.
+
+Barra superior completa: logo y nombre de la app a la izquierda; a la
+derecha el aviso de actualización, los iconos de estado y la hora. Es
+transparente y de cada icono cuelga su panel, uno a la vez.
+
+Se instala con los paneles que abre. Tu aplicación guarda un `MenubarOpen`,
+decide qué panel corresponde a cada icono y lo coloca con `menubar_anchor`.
+
+- Módulo: `crate::components::menubar`
+- Página con demo: /catalogo/menubar
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar/src/lib.rs
+
+```bash
+dokka add menubar
+```
+
+```rust
+/// El movimiento del panel abierto.
+pub struct MenubarMotion {
+    // …campos privados
+}
+
+/// El panel abierto, como en el Mac: uno a la vez.
+pub struct MenubarOpen {
+    // …campos privados
+}
+
+/// Una cosa de la fila derecha.
+pub enum MenubarEntry {
+    /// Un icono de estado.
+    Icon(Option<IconImage>),
+    /// La batería, con su porcentaje si quieres mostrarlo.
+    Battery {
+    /// Dibujo de la batería.
+        image: Option<IconImage>,
+    /// Carga de 0 a 100; `None` deja solo el icono.
+        percent: Option<u8>,
+    },
+    /// El código del idioma, como "ES".
+    Language(String),
+}
+
+/// Qué hay en un punto de la barra.
+pub enum MenubarHit {
+    /// El logo del menú.
+    Menu,
+    /// Un elemento de la fila, por su número.
+    Entry(usize),
+    /// El aviso de actualización.
+    Update,
+    /// La hora.
+    Clock,
+}
+
+/// Lo que necesita la barra.
+pub struct MenubarProps<'a> {
+    /// Logo del menú.
+    pub mark: Option<IconImage>,
+    /// Nombre de la app activa.
+    pub app_name: &'a str,
+    /// Fila derecha, de izquierda a derecha.
+    pub entries: &'a [MenubarEntry],
+    /// Icono del aviso de actualización; `None` si no hay nada que avisar.
+    pub update: Option<IconImage>,
+    /// Hora ya formateada.
+    pub clock: &'a str,
+    /// Lo que está bajo el cursor o tiene su panel abierto.
+    pub active: Option<MenubarHit>,
+}
+
+/// Cómo se separa la barra de lo que hay detrás.
+pub enum MenubarStyle {
+    /// Difuminado progresivo, sin borde.
+    Fade,
+    /// Bloque difuminado con su borde recto.
+    Block,
+}
+
+/// El fondo de la barra, según su estilo.
+pub enum MenubarBackdrop {
+    /// Para el desenfoque progresivo.
+    Fade(GradualBlur),
+    /// Para un cristal parejo: desenfoca con `radius` y tiñe con el panel.
+    Block {
+    /// El hueco de la barra con su tinte.
+        panel: Panel,
+    /// Fuerza del desenfoque.
+        radius: f32,
+    },
+}
+
+impl MenubarMotion {
+    /// Dile qué panel está abierto y dónde va. `morph` indica que el anterior y
+    /// este son tarjetas y el cristal puede pasar de una a otra.
+    pub fn follow(&mut self, open: Option<(MenubarHit, Rect)>, morph: bool)
+    /// El panel que hay que pintar, también mientras se recoge.
+    pub fn panel(&self) -> Option<MenubarHit>
+    /// El panel que se está yendo mientras el cristal cambia.
+    pub fn previous(&self) -> Option<MenubarHit>
+    /// Dónde está ahora el cristal.
+    pub fn bounds(&self) -> Rect
+    /// De 0 (recogido) a 1 (abierto): vale como opacidad.
+    pub fn opening(&self) -> f32
+    /// De 0 (el anterior) a 1 (el nuevo) mientras el cristal cambia.
+    pub fn mix(&self) -> f32
+    /// Tamaño con el que se pinta, desde su icono.
+    pub fn scale(&self) -> f32
+    /// Desenfoque que le queda por aclarar.
+    pub fn blur(&self) -> f32
+    /// Avanza; `true` mientras algo se mueva.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl MenubarOpen {
+    /// Pulsar un icono abre su panel; pulsarlo otra vez lo cierra. Si lo acaba
+    /// de abrir el cursor al pasar, la pulsación lo deja abierto.
+    pub fn press(&mut self, hit: MenubarHit)
+    /// Con un panel abierto, pasar a otro icono cambia de panel.
+    pub fn hover(&mut self, hit: MenubarHit)
+    /// Cierra lo que haya, por ejemplo al pulsar fuera.
+    pub fn close(&mut self)
+    /// De quién es el panel abierto.
+    pub fn current(&self) -> Option<MenubarHit>
+}
+
+/// Dónde va un panel de tamaño `panel`: bajo su icono, centrado en él y sin
+/// salirse de una pantalla de ancho `width`.
+pub fn menubar_anchor(width: f32, props: &MenubarProps<'_>, hit: MenubarHit, panel: Size) -> Rect
+
+/// Píntalo sobre el fondo de pantalla y antes que la barra.
+pub fn menubar_backdrop(width: f32, style: MenubarStyle) -> MenubarBackdrop
+
+/// Medida de la barra para un ancho de pantalla.
+pub fn menubar_size(width: f32) -> Size
+
+/// Huecos de la fila derecha, en el orden de `entries`, y el del aviso de
+/// actualización. Se colocan desde la hora hacia la izquierda, sin dejar sitios.
+pub fn menubar_cells(width: f32, props: &MenubarProps<'_>) -> (Vec<Rect>, Option<Rect>)
+
+/// El hueco de lo que haya en `hit`.
+pub fn menubar_cell(width: f32, props: &MenubarProps<'_>, hit: MenubarHit) -> Option<Rect>
+
+/// Qué hay bajo el punto.
+pub fn menubar_hit(width: f32, props: &MenubarProps<'_>, x: f32, y: f32) -> Option<MenubarHit>
+
+/// La escena de la barra.
+pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
+```
+
 ## Controles básicos
 
 Las piezas pequeñas con las que se construye lo demás.
@@ -3447,83 +3600,6 @@ pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
 ## Barra superior
 
 La franja de arriba y lo que se despliega al pulsar sus iconos.
-
-### Menubar
-
-Barra superior con menú, iconos de estado y hora.
-
-Barra superior completa: logo y nombre de la app a la izquierda; a la
-derecha el aviso de actualización, los iconos de estado y la hora.
-
-No guarda estado ni abre paneles: tu aplicación le dice qué hay bajo el
-cursor y decide qué colgar de cada icono.
-
-- Módulo: `crate::components::menubar`
-- Página con demo: /catalogo/menubar
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/menubar/src/lib.rs
-
-```bash
-dokka add menubar
-```
-
-```rust
-/// Una cosa de la fila derecha.
-pub enum MenubarEntry {
-    /// Un icono de estado.
-    Icon(Option<IconImage>),
-    /// La batería, con su porcentaje si quieres mostrarlo.
-    Battery {
-    /// Dibujo de la batería.
-        image: Option<IconImage>,
-    /// Carga de 0 a 100; `None` deja solo el icono.
-        percent: Option<u8>,
-    },
-    /// El código del idioma, como "ES".
-    Language(String),
-}
-
-/// Qué hay en un punto de la barra.
-pub enum MenubarHit {
-    /// El logo del menú.
-    Menu,
-    /// Un elemento de la fila, por su número.
-    Entry(usize),
-    /// El aviso de actualización.
-    Update,
-    /// La hora.
-    Clock,
-}
-
-/// Lo que necesita la barra.
-pub struct MenubarProps<'a> {
-    /// Logo del menú.
-    pub mark: Option<IconImage>,
-    /// Nombre de la app activa.
-    pub app_name: &'a str,
-    /// Fila derecha, de izquierda a derecha.
-    pub entries: &'a [MenubarEntry],
-    /// Icono del aviso de actualización; `None` si no hay nada que avisar.
-    pub update: Option<IconImage>,
-    /// Hora ya formateada.
-    pub clock: &'a str,
-    /// Lo que está bajo el cursor o tiene su panel abierto.
-    pub active: Option<MenubarHit>,
-}
-
-/// Medida de la barra para un ancho de pantalla.
-pub fn menubar_size(width: f32) -> Size
-
-/// Huecos de la fila derecha, en el orden de `entries`, y el del aviso de
-/// actualización. Se colocan desde la hora hacia la izquierda, sin dejar sitios.
-pub fn menubar_cells(width: f32, props: &MenubarProps<'_>) -> (Vec<Rect>, Option<Rect>)
-
-/// Qué hay bajo el punto.
-pub fn menubar_hit(width: f32, props: &MenubarProps<'_>, x: f32, y: f32) -> Option<MenubarHit>
-
-/// La escena de la barra.
-pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
-```
 
 ### Battery Panel
 
@@ -4908,9 +4984,12 @@ pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[
 
 ### Preview Card
 
-Miniaturas de las ventanas abiertas de una app.
+Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música.
 
 Vistas en vivo de las ventanas de una app, con su título y controles de música.
+
+`stack_*` es la tarjeta agrupada: una ventana por página, difuminado abajo
+y `StackMotion` para abrirla desde su icono. `preview_card` las pone en fila.
 
 - Módulo: `crate::components::preview_card`
 - Página con demo: /catalogo/preview_card
@@ -4945,6 +5024,16 @@ pub struct PreviewHover {
     pub is_pinned: bool,
 }
 
+/// Una franja del difuminado: lo que haya en `bounds` se desenfoca `radius`.
+pub struct BlurBand {
+    pub bounds: Rect,
+    pub radius: f32,
+}
+
+pub struct StackMotion {
+    // …campos privados
+}
+
 /// Botones de cerrar y fijar, ya construidos con los colores de un tema.
 /// Se reutilizan entre fotogramas: el pintor solo repinta si cambia el dibujo.
 pub struct WindowButtonIcons {
@@ -4955,12 +5044,80 @@ impl MediaIcons {
     pub fn new(theme: &Theme) -> Self
 }
 
+impl StackMotion {
+    /// Abre sobre `center_x` en la página `page`. Si ya estaba abierta, viaja
+    /// hasta allí.
+    pub fn open(&mut self, center_x: f32, page: usize)
+    pub fn close(&mut self)
+    /// Pasa a la ventana `page`.
+    pub fn go(&mut self, page: usize)
+    /// `true` si está abierta o abriéndose.
+    pub fn is_shown(&self) -> bool
+    /// `true` mientras quede algo que pintar.
+    pub fn is_visible(&self) -> bool
+    /// De 0 (en el icono) a 1 (abierta).
+    pub fn progress(&self) -> f32
+    pub fn center_x(&self) -> f32
+    /// Página a la vista, con decimales mientras se pasa.
+    pub fn page(&self) -> f32
+    /// Escala desde el icono.
+    pub fn scale(&self) -> f32
+    pub fn opacity(&self) -> f32
+    /// Desenfoque de toda la tarjeta mientras crece.
+    pub fn blur(&self) -> f32
+    /// Avanza `seconds`; `true` mientras siga moviéndose.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
 impl WindowButtonIcons {
     pub fn new(theme: &Theme) -> Self
 }
 
 /// Zonas de anterior, reproducir/pausar y siguiente, sobre la imagen.
 pub fn media_buttons(bounds: Rect) -> [Rect; 3]
+
+/// Tamaño de la tarjeta.
+pub fn stack_size() -> Size
+
+/// La tarjeta centrada en `center_x`, con su borde inferior en `bottom`, sin
+/// salirse de una pantalla de ancho `screen_width`.
+pub fn stack_bounds(center_x: f32, bottom: f32, screen_width: f32) -> Rect
+
+/// Las miniaturas, una al lado de otra: `page` dice cuál está a la vista (con
+/// decimales mientras se pasa). Se pintan recortadas a la tarjeta.
+pub fn stack_thumbnails(card: Rect, windows: &[PreviewWindow], page: f32) -> Vec<Thumbnail>
+
+/// Franjas de arriba abajo; cada una llega hasta el borde y desenfoca más.
+pub fn stack_blur(card: Rect) -> Vec<BlurBand>
+
+/// Zonas de cerrar y fijar, arriba a la izquierda.
+pub fn stack_buttons(card: Rect) -> [Rect; 2]
+
+/// Los iconos de cerrar y fijar de la ventana a la vista.
+pub fn stack_button_icons(theme: &Theme, buttons: &WindowButtonIcons, card: Rect, is_pinned: bool) -> Vec<Icon>
+
+/// Anterior, reproducir o pausar y siguiente.
+pub fn stack_media(card: Rect, count: usize) -> [Rect; 3]
+
+/// La cápsula de cristal que sostiene los controles: a medio camino entre
+/// transparente y esmerilada, para que se note sin tapar. Los iconos en claro.
+pub fn stack_media_pill(card: Rect, count: usize) -> Panel
+
+/// Los iconos de la música sobre sus zonas.
+pub fn stack_media_icons(theme: &Theme, icons: &MediaIcons, card: Rect, count: usize, playing: &NowPlaying) -> Vec<Icon>
+
+/// El nombre de la ventana, sobre el difuminado.
+pub fn stack_title(card: Rect, title: &str, count: usize, has_media: bool) -> Text
+
+/// Un punto por ventana; el de la página a la vista es alargado y su forma pasa
+/// de uno a otro al cambiar. Con una sola ventana no hay.
+pub fn stack_dots(card: Rect, count: usize, page: f32) -> Vec<Panel>
+
+/// Página cuyo punto está bajo el cursor.
+pub fn stack_dot_at(card: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+
+/// Concéntrico con los botones de las esquinas: su hueco más su radio.
+pub const STACK_RADIUS: f32;
 
 /// Con música no hay títulos: la imagen y los botones bastan.
 pub fn preview_size(windows: usize, has_media: bool) -> Size

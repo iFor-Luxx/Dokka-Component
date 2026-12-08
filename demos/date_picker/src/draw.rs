@@ -1,5 +1,6 @@
 //! Pintado de las formas.
 
+use dokka_date_picker::DATE_PICKER_WIDTH;
 use dokka_date_picker::{
     Parts, WHEEL_HEIGHT, WheelColumn, calendar, calendar_panel, date_label, date_picker_card,
     date_picker_pill, date_picker_row, switch_liquid, switch_touch, time_label, wheel_columns,
@@ -200,6 +201,16 @@ impl PickerDemo {
 }
 
 impl Demo for PickerDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        let (x, y) = Self::clock_origin(size);
+        Some(dokka_scene::Rect {
+            x,
+            y,
+            width: DATE_PICKER_WIDTH,
+            height: self.calendar_height(),
+        })
+    }
+
     fn preferred_height(&self, _width: f32) -> Option<f32> {
         Some(490.0)
     }

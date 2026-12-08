@@ -43,6 +43,11 @@ pub trait Demo {
         false
     }
 
+    /// Dónde está lo que dibuja la demo, para colocarlo cuando va dentro de otra.
+    fn panel(&self, _size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        None
+    }
+
     /// Alto que necesita la demo para verse completa, en píxeles lógicos. El sitio ajusta el
     /// marco a este valor; con `None` se queda con su alto por defecto.
     fn preferred_height(&self, _width: f32) -> Option<f32> {

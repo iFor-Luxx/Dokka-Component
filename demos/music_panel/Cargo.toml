@@ -5,7 +5,11 @@ edition.workspace = true
 publish.workspace = true
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Para usarla dentro de otra demo: sin arranque propio.
+embedded = []
 
 [dependencies]
 dokka-scene.workspace = true

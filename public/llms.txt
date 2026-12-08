@@ -32,6 +32,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. `dokka add setup_wizard`
 - [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. `dokka add update_window`
 - [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. `dokka add control_gallery`
+- [Menubar](/catalogo/menubar): Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. `dokka add menubar`
 
 ## Controles básicos
 
@@ -59,7 +60,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Barra superior
 
-- [Menubar](/catalogo/menubar): Barra superior con menú, iconos de estado y hora. `dokka add menubar`
 - [Battery Panel](/catalogo/battery_panel): Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. `dokka add battery_panel`
 - [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. `dokka add network_panel`
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
@@ -81,7 +81,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Tooltip](/catalogo/tooltip): Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. `dokka add tooltip`
 - [Menu Panel](/catalogo/menu_panel): Menú contextual con punta y submenús, como el de la línea del Dock. `dokka add menu_panel`
 - [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. `dokka add dropdown_menu`
-- [Preview Card](/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app. `dokka add preview_card`
+- [Preview Card](/catalogo/preview_card): Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música. `dokka add preview_card`
 - [Popup Panel](/catalogo/popup_panel): Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola. `dokka add popup_panel`
 
 ## Piezas de ventanas

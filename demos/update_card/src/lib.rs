@@ -27,6 +27,10 @@ impl UpdateDemo {
 }
 
 impl Demo for UpdateDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        Some(Self::bounds(size))
+    }
+
     fn set_variant(&mut self, id: &str) -> bool {
         self.is_test = match id {
             "estable" => false,
@@ -83,15 +87,20 @@ impl Demo for UpdateDemo {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let dark = site_is_dark();
     let theme = glass::theme(dark);
-    run(UpdateDemo {
+    Ok(UpdateDemo {
         icons: UpdateCardIcons::new(&theme),
         theme,
         dark,
         hovered: None,
         is_test: false,
     })
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

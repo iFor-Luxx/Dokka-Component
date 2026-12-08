@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use dokka_icons::{media_next_icon, media_pause_icon, media_play_icon, media_previous_icon};
 use dokka_scene::{Controls, Drawing, Icon, IconImage, Panel, Rect};
 use dokka_theme::{Theme, popup as measures};
 
 use super::NowPlaying;
+use super::media_icons::{pause, play, skip};
 
 /// Iconos ya construidos con los colores de un tema. Se reutilizan entre fotogramas:
 /// el pintor solo repinta cuando recibe otro dibujo.
@@ -17,13 +17,23 @@ pub struct MediaIcons {
 }
 
 impl MediaIcons {
+    /// Anterior, reproducir o pausar (según suene) y siguiente.
+    pub(super) fn drawings(&self, playing: &NowPlaying) -> [Arc<Drawing>; 3] {
+        let toggle = if playing.is_playing {
+            &self.pause
+        } else {
+            &self.play
+        };
+        [&self.previous, toggle, &self.next].map(Arc::clone)
+    }
+
     pub fn new(theme: &Theme) -> Self {
         let color = theme.media.icon;
         Self {
-            previous: Arc::new(media_previous_icon(color)),
-            play: Arc::new(media_play_icon(color)),
-            pause: Arc::new(media_pause_icon(color)),
-            next: Arc::new(media_next_icon(color)),
+            previous: Arc::new(skip(color, false)),
+            play: Arc::new(play(color)),
+            pause: Arc::new(pause(color)),
+            next: Arc::new(skip(color, true)),
         }
     }
 }

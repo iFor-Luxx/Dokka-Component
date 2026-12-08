@@ -13,7 +13,7 @@ dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-preview-card = { path = "../../components/preview_card" }
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "CanvasGradient", "Document", "Element", "HtmlCanvasElement", "Window"] }
 
 [lints]
 workspace = true

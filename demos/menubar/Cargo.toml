@@ -14,8 +14,18 @@ dokka-web-canvas.workspace = true
 dokka-icons.workspace = true
 dokka-menubar = { path = "../../components/menubar" }
 dokka-battery-panel = { path = "../../components/battery_panel" }
+dokka-menu-panel = { path = "../../components/menu_panel" }
+dokka-demo-battery-panel = { path = "../battery_panel", features = ["embedded"] }
+dokka-demo-control-center-panel = { path = "../control_center_panel", features = ["embedded"] }
+dokka-demo-date-picker = { path = "../date_picker", features = ["embedded"] }
+dokka-demo-language-panel = { path = "../language_panel", features = ["embedded"] }
+dokka-demo-music-panel = { path = "../music_panel", features = ["embedded"] }
+dokka-demo-network-panel = { path = "../network_panel", features = ["embedded"] }
+dokka-demo-spotlight = { path = "../spotlight", features = ["embedded"] }
+dokka-demo-update-card = { path = "../update_card", features = ["embedded"] }
+dokka-demo-volume-panel = { path = "../volume_panel", features = ["embedded"] }
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "Document", "Element", "HtmlCanvasElement", "Window"] }
 
 [lints]
 workspace = true

@@ -8,8 +8,8 @@ mod state;
 
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let now = js_sys::Date::new_0();
     let today = (
         now.get_full_year() as u16,
@@ -24,5 +24,10 @@ pub fn start() -> Result<(), JsValue> {
     {
         demo.choose(style);
     }
-    dokka_web_canvas::run(demo)
+    Ok(demo)
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    dokka_web_canvas::run(demo()?)
 }

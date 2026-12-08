@@ -121,6 +121,10 @@ impl MusicDemo {
 }
 
 impl Demo for MusicDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        Some(self.bounds(size))
+    }
+
     fn set_variant(&mut self, id: &str) -> bool {
         self.style = match id {
             "mini" => MusicStyle::MiniPlayer,
@@ -242,12 +246,12 @@ impl Demo for MusicDemo {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let dark = site_is_dark();
     let theme = glass::theme(dark);
     let covers = |side| SONGS.iter().map(move |song| art::art(song.4, side));
-    run(MusicDemo {
+    Ok(MusicDemo {
         large: covers(art::LARGE)
             .map(|art| music_panel_cover(&art))
             .collect(),
@@ -264,4 +268,9 @@ pub fn start() -> Result<(), JsValue> {
         state: MusicPanelState::default(),
         last_frame: None,
     })
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

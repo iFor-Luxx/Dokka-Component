@@ -7,6 +7,18 @@ publish.workspace = true
 [dependencies]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
+dokka-liquid.workspace = true
+dokka-battery-panel = { path = "../battery_panel" }
+dokka-calendar-panel = { path = "../calendar_panel" }
+dokka-control-center-panel = { path = "../control_center_panel" }
+dokka-gradual-blur = { path = "../gradual_blur" }
+dokka-language-panel = { path = "../language_panel" }
+dokka-menu-panel = { path = "../menu_panel" }
+dokka-music-panel = { path = "../music_panel" }
+dokka-network-panel = { path = "../network_panel" }
+dokka-spotlight = { path = "../spotlight" }
+dokka-update-card = { path = "../update_card" }
+dokka-volume-panel = { path = "../volume_panel" }
 
 [lints]
 workspace = true

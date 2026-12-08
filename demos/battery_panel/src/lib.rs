@@ -96,6 +96,13 @@ impl BatteryDemo {
 }
 
 impl Demo for BatteryDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        Some(dokka_scene::Rect {
+            height: self.height.value(),
+            ..self.bounds(size)
+        })
+    }
+
     fn preferred_height(&self, _width: f32) -> Option<f32> {
         Some(FRAME_HEIGHT)
     }
@@ -208,8 +215,8 @@ impl Demo for BatteryDemo {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let loaded: Loaded = Rc::new(RefCell::new(None));
     let slot = Rc::clone(&loaded);
     load_bitmap("../iconos/google-chrome.svg", 128, move |bitmap| {
@@ -242,5 +249,10 @@ pub fn start() -> Result<(), JsValue> {
         last_frame: None,
     };
     demo.height = Glide::at(battery_panel_size(&demo.props()).height);
-    run(demo)
+    Ok(demo)
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

@@ -36,6 +36,10 @@ impl VolumeDemo {
 }
 
 impl Demo for VolumeDemo {
+    fn panel(&self, size: (f32, f32)) -> Option<dokka_scene::Rect> {
+        Some(self.bounds(size))
+    }
+
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         if site_is_dark() != self.dark {
             self.dark = site_is_dark();
@@ -139,8 +143,8 @@ impl Demo for VolumeDemo {
     }
 }
 
-#[wasm_bindgen(start)]
-pub fn start() -> Result<(), JsValue> {
+/// La demo lista para pintar, sola o dentro de otra.
+pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     let dark = site_is_dark();
     let theme = glass::theme(dark);
     let output = |name: &str, is_default: bool| AudioOutput {
@@ -148,7 +152,7 @@ pub fn start() -> Result<(), JsValue> {
         name: name.to_string(),
         is_default,
     };
-    run(VolumeDemo {
+    Ok(VolumeDemo {
         icons: VolumePanelIcons::new(&theme),
         theme,
         dark,
@@ -165,4 +169,9 @@ pub fn start() -> Result<(), JsValue> {
         mute_switch: Lens::at(false),
         last_frame: None,
     })
+}
+
+#[cfg_attr(not(feature = "embedded"), wasm_bindgen(start))]
+pub fn start() -> Result<(), JsValue> {
+    run(demo()?)
 }

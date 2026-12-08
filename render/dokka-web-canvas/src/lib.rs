@@ -6,10 +6,12 @@
 mod css_color;
 mod demo;
 mod device_scale;
+mod embedded;
 mod fonts;
 mod load_image;
 mod paint_backdrop;
 mod paint_drawing;
+mod paint_frost;
 mod paint_fused;
 mod paint_glass;
 mod paint_gradual_blur;
@@ -30,10 +32,12 @@ mod stage;
 
 pub use css_color::css_color;
 pub use demo::{Demo, Input, Response, centered, contains};
+pub use embedded::set_embedded;
 pub use fonts::load_icon_font;
 pub use load_image::load_bitmap;
 pub use paint_backdrop::{backdrop_color, paint_backdrop};
 pub use paint_drawing::{paint_drawing, paint_icon};
+pub use paint_frost::paint_frost;
 pub use paint_fused::{paint_fluid, paint_fused};
 pub use paint_glass::{glass_card, paint_glass, paint_veil};
 pub use paint_gradual_blur::paint_gradual_blur;
