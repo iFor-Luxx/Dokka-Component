@@ -1,8 +1,8 @@
 //! Pintado de las formas.
 
 use dokka_date_picker::{
-    Parts, WHEEL_HEIGHT, WheelColumn, calendar, date_label, date_picker_card, date_picker_pill,
-    date_picker_row, switch_liquid, switch_touch, time_label, wheel_columns,
+    Parts, WHEEL_HEIGHT, WheelColumn, calendar, calendar_panel, date_label, date_picker_card,
+    date_picker_pill, date_picker_row, switch_liquid, switch_touch, time_label, wheel_columns,
 };
 use dokka_scene::{Color, Divider, Panel, Rect, Shadow};
 use dokka_web_canvas::{
@@ -137,6 +137,16 @@ impl PickerDemo {
         Ok(())
     }
 
+    /// El calendario suelto, como el que se abre desde el reloj.
+    fn clock(&self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        let (x, y) = Self::clock_origin(size);
+        let props = self.calendar_props(1.0);
+        let panel = calendar_panel(&self.theme, &self.icons, x, y, &props);
+        card_shadow(ctx, &panel.card)?;
+        paint_panel(ctx, &panel.card)?;
+        paint(ctx, &panel.parts)
+    }
+
     fn wheel_style(&self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         let row = self.row(size);
         let height = row.height + self.drawer.value();
@@ -199,7 +209,8 @@ impl Demo for PickerDemo {
         match self.style {
             0 => self.compact(ctx, size),
             1 => self.inline_style(ctx, size),
-            3 => self.field.paint(ctx, &self.theme, self.row(size)),
+            2 => self.clock(ctx, size),
+            4 => self.field.paint(ctx, &self.theme, self.row(size)),
             _ => self.wheel_style(ctx, size),
         }
     }

@@ -78,11 +78,13 @@ pub const BADGE_TOP: f32 = 84.0;
 pub const BADGE_GLYPH_SIDE: f32 = 48.0;
 
 /// Casilla de "Borrar también mis ajustes".
-pub const CHECK_SIDE: f32 = 22.0;
-pub const CHECK_RADIUS: f32 = 6.0;
-pub const CHECK_GAP: f32 = 12.0;
+pub const CHECK_SIDE: f32 = 16.0;
+pub const CHECK_RADIUS: f32 = 5.5;
+pub const CHECK_GAP: f32 = 6.0;
+/// Alto de cada fila de casillas.
+pub const CHECK_ROW: f32 = 24.0;
 pub const CHECK_TOP: f32 = 300.0;
-pub const CHECK_TEXT_SIZE: f32 = 14.0;
+pub const CHECK_TEXT_SIZE: f32 = 13.0;
 
 /// Cuánto tarda el fundido del contenido al cambiar de pantalla, en segundos.
 pub const FADE_SECONDS: f32 = 0.18;

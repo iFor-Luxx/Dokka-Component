@@ -1,12 +1,16 @@
 use std::sync::Arc;
 
 use dokka_scene::{
-    Divider, Icon, IconImage, Overlay, Panel, PieceOwners, Rect, Size, Text, TextAlign,
+    Color, Divider, Icon, IconImage, Overlay, Panel, PieceOwners, Rect, Size, Text, TextAlign,
 };
 use dokka_theme::{Theme, network_language as measures, tray_glass as glass};
 
 use super::layout::{code_rect, row_rect, separator_rect, settings_row, title_row};
 use super::{LanguageEntry, LanguageHit, LanguageIcons};
+
+/// La etiqueta del idioma en uso va rellena de azul.
+const BLUE: Color = Color::rgba(10, 132, 255, 255);
+const WHITE: Color = Color::rgba(255, 255, 255, 255);
 
 /// Alto del panel para estos idiomas.
 pub fn language_size(languages: &[LanguageEntry]) -> Size {
@@ -29,7 +33,8 @@ pub fn language_panel(
     let title = title_row(bounds);
     let mut flat_panels = Vec::with_capacity(languages.len());
     for (index, language) in languages.iter().enumerate() {
-        flat_panels.push(code_box(theme, code_rect(bounds, index, language)));
+        let code = code_rect(bounds, index);
+        flat_panels.push(code_box(theme, code, language.is_active));
     }
     let mut texts = Vec::with_capacity(languages.len() * 2 + 2);
     texts.push(Text {
@@ -52,14 +57,18 @@ pub fn language_panel(
             color: theme.tray.text,
             align: TextAlign::Left,
         });
-        let code = code_rect(bounds, index, language);
+        let code = code_rect(bounds, index);
         texts.push(Text {
             x: code.x + code.width / 2.0,
             center_y: code.y + code.height / 2.0,
             content: language_code(language),
             size: measures::SUBTITLE_SIZE,
-            is_bold: false,
-            color: theme.tray.secondary,
+            is_bold: language.is_active,
+            color: if language.is_active {
+                WHITE
+            } else {
+                theme.tray.secondary
+            },
             align: TextAlign::Center,
         });
     }
@@ -80,8 +89,10 @@ pub fn language_panel(
         panel_icons.push(check_icon(theme, icons, row, language));
     }
     let chevron_side = measures::CHEVRON_SIDE;
+    // El chevrón queda en la columna de las etiquetas.
+    let column = settings.x + settings.width - measures::CODE_INSET - measures::CODE_WIDTH / 2.0;
     panel_icons.push(Icon {
-        x: settings.x + settings.width - glass::ROW_INSET - chevron_side,
+        x: column - chevron_side / 2.0,
         y: settings.y + (settings.height - chevron_side) / 2.0,
         side: chevron_side,
         image: Some(IconImage::Drawing(Arc::clone(icons.chevron()))),
@@ -141,13 +152,14 @@ fn capped(tile: Rect, maximum: f32) -> f32 {
         .max(0.0)
 }
 
-fn code_box(theme: &Theme, code: Rect) -> Panel {
+fn code_box(theme: &Theme, code: Rect, active: bool) -> Panel {
+    let tint = if active { BLUE } else { theme.tray.circle };
     Panel {
         bounds: code,
         corner_radius: capped(code, measures::CODE_RADIUS),
-        border_width: 1.0,
-        tint: theme.tray.circle,
-        border: theme.tray.tile_border,
+        border_width: 0.0,
+        tint,
+        border: tint,
     }
 }
 

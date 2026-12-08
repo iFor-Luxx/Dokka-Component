@@ -14,7 +14,7 @@ dokka-web-canvas.workspace = true
 dokka-date-picker = { path = "../../components/date_picker" }
 js-sys.workspace = true
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+web-sys = { workspace = true, features = ["Location", "Window", "CanvasRenderingContext2d"] }
 
 [lints]
 workspace = true

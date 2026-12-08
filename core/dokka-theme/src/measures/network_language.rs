@@ -13,7 +13,7 @@ pub const PANEL_WIDTH: f32 = 320.0;
 /// Aire dentro del cristal único.
 pub const PADDING: f32 = 12.0;
 /// Esquinas y borde del cristal único.
-pub const PANEL_RADIUS: f32 = 16.0;
+pub const PANEL_RADIUS: f32 = 18.0;
 pub const PANEL_BORDER_WIDTH: f32 = 1.0;
 /// Hueco entre piezas (se conserva por compatibilidad).
 pub const GAP: f32 = 10.0;
@@ -30,8 +30,8 @@ pub const STATUS_HEIGHT: f32 = 52.0;
 pub const ROW_HEIGHT: f32 = 34.0;
 /// Separación entre filas de idioma.
 pub const ROW_GAP: f32 = 4.0;
-/// Separación entre una fila y su línea.
-pub const SECTION_GAP: f32 = 8.0;
+/// Separación entre una fila y su línea, igual por arriba y por abajo.
+pub const SECTION_GAP: f32 = 6.0;
 /// Lado de los círculos de icono de red.
 pub const CIRCLE: f32 = 26.0;
 /// Lado del icono dentro del círculo.
@@ -44,10 +44,12 @@ pub const ICON_GAP: f32 = 10.0;
 pub const CHECK_SIDE: f32 = 16.0;
 /// Caja del código del idioma: recuadro pequeño a la derecha.
 pub const CODE_WIDTH: f32 = 34.0;
-pub const CODE_HEIGHT: f32 = 20.0;
+pub const CODE_HEIGHT: f32 = 22.0;
+/// Esquinas y margen concéntricos: el del resaltado menos el margen.
 pub const CODE_RADIUS: f32 = 6.0;
+pub const CODE_INSET: f32 = (ROW_HEIGHT - CODE_HEIGHT) / 2.0;
 /// Radio del resaltado suave de cada fila, concéntrico.
-pub const HIGHLIGHT_RADIUS: f32 = 10.0;
+pub const HIGHLIGHT_RADIUS: f32 = PANEL_RADIUS - tray_glass::ROW_MARGIN;
 /// El glifo llena el lienzo de 100: la fuente efectiva iguala al lado.
 pub const GLYPH_SIZE: f32 = DRAWING_SIDE;
 /// Tamaños de título y subtítulo (como `tray_glass`).
@@ -102,8 +104,9 @@ pub fn language_height(count: usize) -> f32 {
         + TITLE_HEIGHT
         + TITLE_GAP
         + rows
-        + SECTION_GAP
+        + SECTION_GAP * 2.0
         + tray_glass::SEPARATOR_HEIGHT
         + ROW_HEIGHT
-        + PADDING
+        // Abajo, el mismo margen que a los lados.
+        + tray_glass::ROW_MARGIN
 }

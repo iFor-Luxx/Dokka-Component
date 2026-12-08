@@ -10,7 +10,7 @@ export const vitrina = [
   { slug: "app_grid", nombre: "App Grid", clase: "aspect-video sm:col-span-2" },
   { slug: "music_panel", nombre: "Music Panel", clase: "h-96 [zoom:0.9]" },
   { slug: "volume_panel", nombre: "Volume Panel", clase: "h-96 [zoom:0.9]" },
-  { slug: "calendar_panel", nombre: "Calendar Panel", clase: "h-[29rem] [zoom:0.75]" },
+  { slug: "date_picker", estilo: "calendario", nombre: "Date Picker", clase: "h-[29rem] [zoom:0.75]" },
   { slug: "battery_panel", nombre: "Battery Panel", clase: "h-[29rem] [zoom:0.75]" },
 ]
 
@@ -59,7 +59,7 @@ export const familias = [
   {
     nombre: "Barra superior",
     descripcion: "La franja de arriba y lo que se despliega al pulsar sus iconos.",
-    slugs: ["menubar", "battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "volume_hud", "update_card", "background_panel", "control_center_panel", "calendar_panel"],
+    slugs: ["menubar", "battery_panel", "network_panel", "language_panel", "music_panel", "volume_panel", "volume_hud", "update_card", "background_panel", "control_center_panel"],
   },
   {
     nombre: "Apps y búsqueda",
@@ -74,7 +74,7 @@ export const familias = [
   {
     nombre: "Piezas de ventanas",
     descripcion: "Para construir ventanas de ajustes, instalación y actualización.",
-    slugs: ["page_header", "dropdown_list", "date_picker", "wheel_picker", "computer_art", "settings_list", "gradual_blur"],
+    slugs: ["page_header", "dropdown_list", "date_picker", "wheel_picker", "settings_list", "gradual_blur"],
   },
 ]
 

@@ -12,7 +12,6 @@ dokka-theme.workspace = true
 dokka-page-header = { path = "../page_header" }
 dokka-date-stepper = { path = "../date_stepper" }
 dokka-button = { path = "../button" }
-dokka-computer-art = { path = "../computer_art" }
 dokka-storage-bar = { path = "../storage_bar" }
 dokka-settings-group = { path = "../settings_group" }
 dokka-settings-list = { path = "../settings_list" }

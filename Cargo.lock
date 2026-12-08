@@ -81,14 +81,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-computer-art"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-control-center-panel"
 version = "0.0.2"
 dependencies = [
@@ -202,35 +194,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-calendar-panel"
-version = "0.0.2"
-dependencies = [
- "dokka-calendar-panel",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "js-sys",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-checkbox"
 version = "0.0.2"
 dependencies = [
  "dokka-checkbox",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-computer-art"
-version = "0.0.2"
-dependencies = [
- "dokka-computer-art",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -414,6 +381,7 @@ dependencies = [
 name = "dokka-demo-page-dots"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-page-dots",
  "dokka-scene",
  "dokka-theme",
@@ -439,6 +407,7 @@ dependencies = [
 name = "dokka-demo-popup-panel"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-popup-panel",
  "dokka-scene",
  "dokka-theme",
@@ -630,6 +599,7 @@ dependencies = [
 name = "dokka-demo-tooltip"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
  "dokka-tooltip",
@@ -842,6 +812,7 @@ dependencies = [
 name = "dokka-page-dots"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -933,7 +904,6 @@ name = "dokka-settings-window"
 version = "0.0.2"
 dependencies = [
  "dokka-button",
- "dokka-computer-art",
  "dokka-date-stepper",
  "dokka-gradual-blur",
  "dokka-icons",

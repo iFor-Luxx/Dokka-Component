@@ -8,12 +8,19 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+dokka-liquid.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-page-dots = { path = "../../components/page_dots" }
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+web-sys = { workspace = true, features = [
+    "CanvasRenderingContext2d",
+    "CanvasGradient",
+    "CanvasWindingRule",
+    "DomMatrix",
+    "HtmlCanvasElement",
+] }
 
 [lints]
 workspace = true

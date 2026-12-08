@@ -1,8 +1,10 @@
-//! Selector de fecha y hora con las tres formas de Apple y Liquid Glass:
+//! Selector de fecha y hora con las formas de Apple y Liquid Glass:
 //!
 //! - **Compacto**: una fila con la fecha en una cápsula; al tocarla se
 //!   despliega ([`Unfold`]) en un calendario flotante.
 //! - **En línea**: un interruptor abre el calendario dentro de la propia fila.
+//! - **Calendario**: el calendario suelto que se abre desde el reloj
+//!   ([`calendar_panel`]).
 //! - **Ruedas**: la hora se gira en columnas ([`Wheel`]).
 //!
 //! Tocar el título del calendario cambia los días por ruedas de mes y año.
@@ -14,9 +16,9 @@ mod row;
 pub use dates::{date_add, date_label, month_shift, time_label};
 // El calendario es el de Calendar Panel.
 pub use dokka_calendar_panel::{
-    CALENDAR_WIDTH as DATE_PICKER_WIDTH, CalendarHit, CalendarProps, Date, MONTH_WIDTHS, NavHalf,
-    NavPillIcons, Parts, calendar, calendar_height, calendar_hit, calendar_hovered,
-    calendar_nav_pill, calendar_wheels_center, month_names,
+    CALENDAR_WIDTH as DATE_PICKER_WIDTH, CalendarHit, CalendarPanel, CalendarProps, Date,
+    MONTH_WIDTHS, NavHalf, NavPillIcons, Parts, calendar, calendar_height, calendar_hit,
+    calendar_hovered, calendar_nav_pill, calendar_panel, calendar_wheels_center, month_names,
 };
 pub use dokka_date_stepper::{
     DateEditor, DateHit, DateStepper, DateStepperProps, Liquid, date_stepper, date_stepper_control,

@@ -41,7 +41,7 @@ const marcas = [
   <div class="mt-4 grid gap-4 sm:grid-cols-2">
     {vitrina.map((v) => (
       <iframe
-        src={`/demos/${v.slug}/index.html`}
+        src={`/demos/${v.slug}/index.html${v.estilo ? `?estilo=${v.estilo}` : ""}`}
         title={`Demo interactiva de ${v.nombre}`}
         loading="lazy"
         class={cn("w-full overflow-hidden rounded-xl border", v.clase)}

@@ -14,7 +14,7 @@ use crate::{SetupControl, SetupScreen, SetupWizardProps};
 
 const TITLE_TOP: f32 = 200.0;
 /// Medio ancho de la fila de la casilla.
-const CHECK_HALF: f32 = 150.0;
+const CHECK_HALF: f32 = 91.0;
 
 /// Medida de la ventana.
 pub fn setup_wizard_size() -> Size {
@@ -407,7 +407,7 @@ pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>)
                 window.x + measures::center_x() - CHECK_HALF,
                 window.y + measures::CHECK_TOP + measures::CHECK_TEXT_SIZE / 2.0,
                 "Borrar también mis ajustes",
-                remove_settings,
+                remove_settings.into(),
             );
             scene.flat_panels.push(panel);
             scene.icons.extend(mark);

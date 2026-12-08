@@ -6,6 +6,9 @@
 //! la escena y dice qué control hay en cada punto.
 
 mod builder;
+mod computer_art;
+mod computer_imac;
+mod computer_macbook;
 mod inline_editor;
 mod navigation_list;
 mod pages;

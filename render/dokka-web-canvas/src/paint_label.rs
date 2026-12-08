@@ -1,13 +1,70 @@
-use dokka_scene::{Label, LabelSide, Panel, Pointer, PointerSide, Rect, Text, TextAlign};
+use dokka_scene::{
+    Color, Label, LabelSide, Panel, Pointer, PointerSide, Rect, Shadow, Text, TextAlign,
+};
 use wasm_bindgen::JsValue;
 use web_sys::CanvasRenderingContext2d;
 
-use crate::paint_glass::paint_glass;
-use crate::paint_pointer::paint_pointer;
+use crate::paint_fused::paint_fluid;
 use crate::paint_text::{paint_text, set_font};
 
-/// Etiqueta flotante (el tooltip): píldora de cristal con punta, medida con su
-/// propio texto y colocada como `LabelLayer` de la app de Windows.
+const SHADOW: Shadow = Shadow {
+    color: Color::rgba(0, 0, 0, 55),
+    blur: 14.0,
+    offset: (0.0, 5.0),
+};
+
+/// La píldora con su punta: la base se une en curva y el vértice es redondo.
+fn outline(panel: &Panel, pointer: &Pointer) -> Vec<(f32, f32)> {
+    const STEPS: usize = 12;
+    let b = panel.bounds;
+    let radius = b.height / 2.0;
+    // Media base de la punta, sin llegar a los extremos redondos.
+    let half = (pointer.height * 1.5).min((b.width / 2.0 - radius).max(4.0));
+    let (left, right) = (b.x + radius, b.x + b.width - radius);
+    let middle = b.y + radius;
+    let mut out = Vec::new();
+    // De -1 a 1 a lo largo de la base; 1 de altura en el vértice.
+    let tip = |step: usize| {
+        let along = step as f32 / STEPS as f32 - 1.0;
+        let rise = (std::f32::consts::FRAC_PI_2 * along).cos().powf(1.8);
+        (along, rise * pointer.height)
+    };
+    let arc = |out: &mut Vec<(f32, f32)>, x: f32, from: f32| {
+        for step in 0..=STEPS * 2 {
+            let turns = from + 0.5 * step as f32 / (STEPS * 2) as f32;
+            let (sin, cos) = (turns * std::f32::consts::TAU).sin_cos();
+            out.push((x + radius * cos, middle + radius * sin));
+        }
+    };
+    arc(&mut out, right, 0.75);
+    // En los lados la punta sale del extremo redondo.
+    if pointer.side == PointerSide::Right {
+        for point in &mut out {
+            let along = ((point.1 - middle) / half).clamp(-1.0, 1.0);
+            let rise = (std::f32::consts::FRAC_PI_2 * along).cos().powf(1.8);
+            point.0 += rise * pointer.height;
+        }
+    }
+    if pointer.side == PointerSide::Bottom {
+        for step in 0..=STEPS * 2 {
+            let (along, rise) = tip(step);
+            out.push((pointer.center_x - along * half, b.y + b.height + rise));
+        }
+    }
+    let start = out.len();
+    arc(&mut out, left, 0.25);
+    if pointer.side == PointerSide::Left {
+        for point in out.iter_mut().skip(start) {
+            let along = ((point.1 - middle) / half).clamp(-1.0, 1.0);
+            let rise = (std::f32::consts::FRAC_PI_2 * along).cos().powf(1.8);
+            point.0 -= rise * pointer.height;
+        }
+    }
+    out
+}
+
+/// Etiqueta flotante (el tooltip): píldora de cristal con la punta en la misma
+/// pieza, medida con su propio texto y colocada como `LabelLayer` de Windows.
 pub fn paint_label(ctx: &CanvasRenderingContext2d, label: &Label) -> Result<(), JsValue> {
     set_font(ctx, label.font_size, false);
     let metrics = ctx.measure_text(&label.text)?;
@@ -76,8 +133,7 @@ pub fn paint_label(ctx: &CanvasRenderingContext2d, label: &Label) -> Result<(), 
         tint: label.tint,
         border: label.border,
     };
-    paint_glass(ctx, &panel)?;
-    paint_pointer(ctx, &panel, &pointer)?;
+    paint_fluid(ctx, &[outline(&panel, &pointer)], &panel, Some(&SHADOW))?;
     paint_text(
         ctx,
         &Text {

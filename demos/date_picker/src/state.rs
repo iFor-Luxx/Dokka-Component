@@ -14,7 +14,12 @@ use dokka_web_canvas::{Input, Response, contains};
 use crate::field::Field;
 
 /// Identificadores de las formas, como los pide el sitio.
-const STYLES: [&str; 4] = ["compacto", "linea", "hora", "campo"];
+const STYLES: [&str; 5] = ["compacto", "linea", "calendario", "hora", "campo"];
+const CLOCK: usize = 2;
+const TIME: usize = 3;
+const FIELD: usize = 4;
+/// Alto de un mes de seis semanas.
+const LONGEST_CALENDAR: f32 = 377.0;
 /// Anchos de las ruedas de la hora: hora, minuto y mitad del día.
 pub(crate) const TIME_WIDTHS: [f32; 3] = [64.0, 70.0, 78.0];
 /// Alto del calendario en un mes de cinco semanas. Se centra con él para que
@@ -97,7 +102,7 @@ impl PickerDemo {
         match self.style {
             0 if self.popover.is_open() => CENTERED_CALENDAR,
             1 if self.switch.is_on() => CENTERED_CALENDAR,
-            2 if self.wheels_open => WHEEL_HEIGHT,
+            TIME if self.wheels_open => WHEEL_HEIGHT,
             _ => 0.0,
         }
     }
@@ -140,7 +145,7 @@ impl PickerDemo {
             shown: self.shown,
             selected: self.selected,
             today: self.today,
-            monday_first: false,
+            monday_first: true,
             wheels: self.month_open.then_some((month, year, &self.years[..])),
             opacity,
             hovered: self.hovered,
@@ -157,8 +162,18 @@ impl PickerDemo {
                 Some((bounds.x, bounds.y))
             }
             1 if self.switch.is_on() => Some((row.x, row.y + row.height)),
+            CLOCK => Some(Self::clock_origin(size)),
             _ => None,
         }
+    }
+
+    /// Esquina del calendario del reloj. En un marco bajo (la portada) sube
+    /// para que quepa un mes de seis semanas.
+    pub(crate) fn clock_origin(size: (f32, f32)) -> (f32, f32) {
+        let top = ((size.1 - CENTERED_CALENDAR) / 2.0)
+            .min(size.1 - LONGEST_CALENDAR - 3.0)
+            .max(0.0);
+        (((size.0 - DATE_PICKER_WIDTH) / 2.0).round(), top.round())
     }
 
     fn click_calendar(&mut self, hit: CalendarHit) {
@@ -187,7 +202,7 @@ impl PickerDemo {
             let center = calendar_wheels_center(x, y);
             return Some((&mut self.month_wheels, center, &MONTH_WIDTHS));
         }
-        if self.style == 2 && self.wheels_open {
+        if self.style == TIME && self.wheels_open {
             let row = self.row(size);
             let center = (
                 row.x + row.width / 2.0,
@@ -234,7 +249,7 @@ impl PickerDemo {
                 self.month_open = false;
             }
             1 if contains(&switch_touch(row), x, y) => self.toggle_inline(),
-            2 if contains(&date_picker_pill(row, &self.time_value()), x, y) => {
+            TIME if contains(&date_picker_pill(row, &self.time_value()), x, y) => {
                 self.wheels_open = !self.wheels_open;
                 self.drawer
                     .set_target(if self.wheels_open { WHEEL_HEIGHT } else { 0.0 });
@@ -251,6 +266,11 @@ impl PickerDemo {
         self.style = style;
         self.popover.set(false);
         self.month_open = false;
+        // El del reloj se abre en hoy.
+        if style == CLOCK {
+            self.selected = self.today;
+            self.shown = (self.today.0, self.today.1);
+        }
         // Otra forma aparece ya centrada, sin deslizarse desde la anterior.
         self.below = Glide::at(self.below_target());
         true
@@ -311,7 +331,7 @@ impl PickerDemo {
     }
 
     pub(crate) fn handle(&mut self, input: Input, size: (f32, f32)) -> Response {
-        if self.style == 3 {
+        if self.style == FIELD {
             let row = self.row(size);
             let (redraw, pointer) = self.field.input(input, row);
             return Response { redraw, pointer };

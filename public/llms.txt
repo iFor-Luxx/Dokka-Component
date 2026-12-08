@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 46 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -40,13 +40,13 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Switch](/catalogo/switch): Interruptor de encendido y apagado. `dokka add switch`
 - [Slider](/catalogo/slider): Deslizador con marca opcional del valor de fábrica. `dokka add slider`
 - [Segmented Control](/catalogo/segmented_control): Selector de una opción entre varias. `dokka add segmented_control`
-- [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página. `dokka add page_dots`
+- [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. `dokka add page_dots`
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
 - [Search Field](/catalogo/search_field): Casilla de búsqueda. `dokka add search_field`
 - [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
 - [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
-- [Checkbox](/catalogo/checkbox): Casilla de verificación con texto. `dokka add checkbox`
+- [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. `dokka add checkbox`
 - [Tag](/catalogo/tag): Etiqueta pequeña de aviso. `dokka add tag`
 - [Title Block](/catalogo/title_block): Título grande con subtítulo. `dokka add title_block`
 
@@ -70,7 +70,6 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. `dokka add update_card`
 - [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano, para abrirlas o salir de ellas. `dokka add background_panel`
 - [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. `dokka add control_center_panel`
-- [Calendar Panel](/catalogo/calendar_panel): Calendario que se abre desde el reloj, con píldora de mes y ruedas de mes y año. `dokka add calendar_panel`
 
 ## Apps y búsqueda
 
@@ -80,18 +79,17 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Flotantes
 
-- [Tooltip](/catalogo/tooltip): Etiqueta flotante con una punta hacia lo que describe. `dokka add tooltip`
+- [Tooltip](/catalogo/tooltip): Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. `dokka add tooltip`
 - [Menu Panel](/catalogo/menu_panel): Menú contextual con punta y submenús, como el de la línea del Dock. `dokka add menu_panel`
 - [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. `dokka add dropdown_menu`
 - [Preview Card](/catalogo/preview_card): Miniaturas de las ventanas abiertas de una app. `dokka add preview_card`
-- [Popup Panel](/catalogo/popup_panel): Fondo de los paneles flotantes y su colocación. `dokka add popup_panel`
+- [Popup Panel](/catalogo/popup_panel): Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola. `dokka add popup_panel`
 
 ## Piezas de ventanas
 
 - [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda, que se puede cerrar. `dokka add page_header`
 - [Dropdown List](/catalogo/dropdown_list): Casilla con la opción elegida; el menú para cambiarla se abre encima. `dokka add dropdown_list`
-- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, calendario en la fila, ruedas o campo con flechas. `dokka add date_picker`
+- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. `dokka add date_picker`
 - [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. `dokka add wheel_picker`
-- [Computer Art](/catalogo/computer_art): Dibujo de un equipo de sobremesa o portátil. `dokka add computer_art`
 - [Settings List](/catalogo/settings_list): Barra lateral de una ventana de ajustes. `dokka add settings_list`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

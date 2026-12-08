@@ -1,4 +1,5 @@
-//! Demo del selector de fecha: elige arriba la forma. Con el teclado, las
+//! Demo del selector de fecha: elige arriba la forma (o con `?estilo=` en la
+//! dirección, para la portada). Con el teclado, las
 //! flechas mueven el día (o giran las ruedas), Espacio abre y Escape cierra.
 
 mod draw;
@@ -15,5 +16,13 @@ pub fn start() -> Result<(), JsValue> {
         now.get_month() as u16 + 1,
         now.get_date() as u16,
     );
-    dokka_web_canvas::run(state::PickerDemo::new(today))
+    let mut demo = state::PickerDemo::new(today);
+    let query = web_sys::window().and_then(|window| window.location().search().ok());
+    if let Some(style) = query
+        .as_deref()
+        .and_then(|query| query.strip_prefix("?estilo="))
+    {
+        demo.choose(style);
+    }
+    dokka_web_canvas::run(demo)
 }

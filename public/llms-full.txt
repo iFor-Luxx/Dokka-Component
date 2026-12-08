@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 46 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -2422,9 +2422,12 @@ pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
 
 ### Page Dots
 
-Puntos para indicar y cambiar de página.
+Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida.
 
-Puntos de página sin saber qué es el Launchpad.
+Puntos de página sin saber qué es el Launchpad. Sirven solos, dentro de
+una cápsula como el control de páginas de Apple (`control_dots`,
+`control_capsule`) o con el punto activo hecho gota líquida (`DotFlow`,
+`drop_outlines`).
 
 - Módulo: `crate::components::page_dots`
 - Página con demo: /catalogo/page_dots
@@ -2436,6 +2439,14 @@ dokka add page_dots
 ```
 
 ```rust
+/// Estado de la gota. Se mide en páginas: 1.5 es a medio camino entre la
+/// segunda y la tercera.
+pub struct DotFlow {
+    /// Con `true` salta de golpe.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
 /// Lo que necesitan los puntos, sin significado.
 pub struct PageDotsProps {
     pub screen: Size,
@@ -2444,6 +2455,33 @@ pub struct PageDotsProps {
     /// La que se muestra.
     pub current: usize,
 }
+
+impl DotFlow {
+    /// Quieta en la página `page`.
+    pub fn at(page: usize) -> Self
+    /// Manda la gota a otra página, desde donde esté ahora.
+    pub fn go(&mut self, page: usize)
+    /// Avanza `seconds`; `true` mientras siga moviéndose.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+/// Primera página visible tras ir a `current`: la fila solo se mueve cuando el
+/// punto actual llegaría a una de las puntas encogidas.
+pub fn window_first(first: usize, current: usize, total: usize) -> usize
+
+/// Puntos del control; hay uno por página, los de fuera con diámetro cero.
+pub fn control_dots(theme: &Theme, props: &PageDotsProps, first: f32) -> Vec<Dot>
+
+/// Zona de la cápsula. No cambia de tamaño al deslizarse la fila.
+pub fn control_capsule(props: &PageDotsProps) -> Rect
+
+/// Página que toca al pulsar o arrastrar por la cápsula: la del punto visible
+/// más cercano.
+pub fn control_page(props: &PageDotsProps, first: f32, x: f32) -> usize
+
+/// Contornos cerrados de la gota: uno mientras el cuello aguanta, dos si ya
+/// se cortó. Quien pinta los rellena con el color del punto activo.
+pub fn drop_outlines(props: &PageDotsProps, first: f32, flow: &DotFlow) -> Vec<Vec<(f32, f32)>>
 
 /// Puntos centrados en la línea de páginas; el actual en blanco.
 pub fn page_dots(theme: &Theme, props: &PageDotsProps) -> Vec<Dot>
@@ -2833,9 +2871,11 @@ pub fn storage_bar(theme: &Theme, bounds: Rect, segments: &[StorageSegment]) -> 
 
 ### Checkbox
 
-Casilla de verificación con texto.
+Casillas cuadradas y botones de opción circulares, como los de macOS.
 
-Casilla de verificación con su texto a la derecha.
+Casilla de verificación y botón de opción como los de macOS, con su texto
+a la derecha. La casilla es cuadrada y puede quedar a medias; el botón de
+opción es redondo y de un grupo solo se elige uno.
 
 - Módulo: `crate::components::checkbox`
 - Página con demo: /catalogo/checkbox
@@ -2847,12 +2887,26 @@ dokka add checkbox
 ```
 
 ```rust
-/// La casilla (borde izquierdo en `x`, centrada en `center_y`), la marca si
-/// está puesta y el texto.
-pub fn checkbox(theme: &Theme, x: f32, center_y: f32, label: &str, checked: bool) -> (Panel, Option<Icon>, Text)
+/// Cómo está una casilla.
+pub enum CheckState {
+    Off,
+    On,
+    /// Gobierna varias y solo algunas están marcadas: lleva un guion.
+    Mixed,
+}
 
-/// `true` si el punto cae en la casilla o en su texto, de ancho `text_width`
-/// (medido por tu renderizador).
+/// Estado de la casilla principal según las que dependen de ella.
+pub fn check_group_state(children: &[bool]) -> CheckState
+
+/// La casilla (borde izquierdo en `x`, centrada en `center_y`), la marca o el
+/// guion si los lleva, y el texto.
+pub fn checkbox(theme: &Theme, x: f32, center_y: f32, label: &str, state: CheckState) -> (Panel, Option<Icon>, Text)
+
+/// El botón de opción, su punto si es el elegido, y el texto.
+pub fn radio_button(theme: &Theme, x: f32, center_y: f32, label: &str, selected: bool) -> (Panel, Option<Icon>, Text)
+
+/// `true` si el punto cae en el control o en su texto, de ancho `text_width`
+/// (medido por tu renderizador). Vale para la casilla y el botón de opción.
 pub fn checkbox_hit(x: f32, center_y: f32, text_width: f32, px: f32, py: f32) -> bool
 ```
 
@@ -4209,125 +4263,6 @@ pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: R
 pub fn control_center_lenses(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps) -> Vec<(Panel, f32)>
 ```
 
-### Calendar Panel
-
-Calendario que se abre desde el reloj, con píldora de mes y ruedas de mes y año.
-
-Calendario del mes con su píldora de navegación. Es el panel que se abre
-desde el reloj, y el mismo dibujo que usa Date Picker. Tocar el título
-cambia los días por ruedas de mes y año.
-
-- Módulo: `crate::components::calendar_panel`
-- Página con demo: /catalogo/calendar_panel
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/calendar_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/calendar_panel/src/lib.rs
-
-```bash
-dokka add calendar_panel
-```
-
-```rust
-/// Lo que necesita el calendario.
-pub struct CalendarProps<'a> {
-    /// Año y mes a la vista.
-    pub shown: (u16, u16),
-    pub selected: Date,
-    pub today: Date,
-    pub monday_first: bool,
-    /// Ruedas de mes y de año, si están en lugar de los días, y los textos de
-    /// la de año.
-    pub wheels: Option<(&'a Wheel, &'a Wheel, &'a [String])>,
-    /// Cuánto se ve, de 0 a 1, para aparecer con la tarjeta.
-    pub opacity: f32,
-    /// Mitad de la píldora bajo el cursor.
-    pub hovered: Option<NavHalf>,
-    /// Movimiento de la píldora; `Liquid::default()` la deja quieta.
-    pub liquid: Liquid,
-}
-
-/// Qué hay en un punto del calendario.
-pub enum CalendarHit {
-    /// Mes y año: abre o cierra sus ruedas.
-    Title,
-    Previous,
-    Next,
-    Day(u16),
-}
-
-/// Lo que se dibuja, en este orden: formas, textos e iconos.
-pub struct Parts {
-    pub panels: Vec<Panel>,
-    pub texts: Vec<Text>,
-    pub icons: Vec<Icon>,
-    /// Ruedas, si las hay: van antes que lo demás y sus textos se aplastan.
-    pub wheel: Option<WheelParts>,
-}
-
-/// Datos de un mes ya calculados.
-pub struct CalendarMonth {
-    pub title: String,
-    /// Columna del día 1; 0 es domingo, o lunes con `monday_first`.
-    pub first_column: u16,
-    pub days: u16,
-    /// Días que trae el mes anterior, para dibujar sus últimos días
-    /// en las celdas antes del día 1.
-    pub prev_days: u16,
-    pub today: Option<u16>,
-    /// La semana empieza en lunes; si no, en domingo.
-    pub monday_first: bool,
-}
-
-/// El panel entero: la tarjeta y, encima, el calendario.
-pub struct CalendarPanel {
-    pub card: Panel,
-    pub parts: Parts,
-}
-
-/// Alto del calendario: el de las semanas que tiene el mes a la vista.
-pub fn calendar_height(props: &CalendarProps<'_>) -> f32
-
-/// Centro de las ruedas de mes y año, para el calendario en (`x`, `y`).
-pub fn calendar_wheels_center(x: f32, y: f32) -> (f32, f32)
-
-/// Qué hay en el punto (`px`, `py`) del calendario en (`x`, `y`).
-pub fn calendar_hit(x: f32, y: f32, props: &CalendarProps<'_>, px: f32, py: f32) -> Option<CalendarHit>
-
-/// El calendario con su esquina en (`x`, `y`), sin fondo.
-pub fn calendar(theme: &Theme, drawings: &NavPillIcons, x: f32, y: f32, props: &CalendarProps<'_>) -> Parts
-
-/// Ancho del calendario.
-pub const CALENDAR_WIDTH: f32;
-
-/// Anchos de las ruedas de mes y año.
-pub const MONTH_WIDTHS: [f32; 2];
-
-/// Mes situado a `offset` meses del de `today` (año, mes, día).
-pub fn calendar_month(today: (u16, u16, u16), offset: i32, monday_first: bool) -> CalendarMonth
-
-/// Los nombres de los meses, para las ruedas.
-pub fn month_names() -> Vec<String>
-
-/// Cápsula de navegación, a la derecha del título, para el calendario con su
-/// esquina en (`x`, `y`). Queda a la misma distancia del borde de arriba que
-/// del derecho, para que su curva sea concéntrica con la de la tarjeta.
-pub fn calendar_nav_pill(x: f32, y: f32) -> Rect
-
-/// Píldora del calendario, con ambas mitades disponibles.
-pub fn calendar_pill_props(x: f32, y: f32, hovered: Option<NavHalf>) -> NavPillProps
-
-/// Mitad de la píldora bajo el punto (`px`, `py`).
-pub fn calendar_hovered(x: f32, y: f32, px: f32, py: f32) -> Option<NavHalf>
-
-/// `color` con su opacidad multiplicada por `amount`.
-pub fn faded(color: Color, amount: f32) -> Color
-
-/// Tamaño del panel: crece con las semanas del mes.
-pub fn calendar_panel_size(props: &CalendarProps<'_>) -> Size
-
-/// El panel con su esquina en (`x`, `y`).
-pub fn calendar_panel(theme: &Theme, drawings: &NavPillIcons, x: f32, y: f32, props: &CalendarProps<'_>) -> CalendarPanel
-```
-
 ## Apps y búsqueda
 
 Para encontrar y abrir aplicaciones.
@@ -4538,9 +4473,9 @@ Aparecen por encima del resto cuando hacen falta.
 
 ### Tooltip
 
-Etiqueta flotante con una punta hacia lo que describe.
+Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock.
 
-Etiqueta flotante con una punta hacia lo que describe.
+
 
 - Módulo: `crate::components::tooltip`
 - Página con demo: /catalogo/tooltip
@@ -4552,6 +4487,56 @@ dokka add tooltip
 ```
 
 ```rust
+/// La cajita y su texto.
+pub struct HelpTag {
+    pub panel: Panel,
+    pub text: Text,
+}
+
+/// La espera: la primera ayuda tarda `HELP_DELAY`; mientras se pasa de un
+/// control a otro, las siguientes salen al momento.
+pub struct HelpDelay {
+    // …campos privados
+}
+
+/// Un consejo colocado.
+pub struct Tip {
+    pub bounds: Rect,
+    /// Vértice de la punta.
+    pub tip: (f32, f32),
+}
+
+impl HelpDelay {
+    /// El cursor está sobre este control, o sobre ninguno.
+    pub fn hover(&mut self, over: Option<usize>)
+    /// El control cuya ayuda se ve ahora.
+    pub fn shown(&self) -> Option<usize>
+    /// Avanza `seconds`; `true` mientras quede algo por pasar.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+/// `text_width` es lo que mide el texto a 11 de tamaño. Sale bajo
+/// `control_bottom`, junto al cursor y sin pasarse de `screen_width`.
+pub fn help_tag(theme: &Theme, content: &str, text_width: f32, pointer_x: f32, control_bottom: f32, screen_width: f32) -> HelpTag
+
+/// Cuánto hay que dejar el ratón quieto para que salga.
+pub const HELP_DELAY: f32;
+
+/// Encima de `anchor`, centrado en él sin salirse de `screen_width`, para un
+/// texto de `lines` líneas.
+pub fn tip_above(anchor: Rect, lines: usize, screen_width: f32) -> Tip
+
+/// Zona del botón de cerrar.
+pub fn tip_close(bounds: Rect) -> Rect
+
+/// Título y líneas del texto, estas más apagadas.
+pub fn tip_texts(theme: &Theme, bounds: Rect, title: &str, lines: &[&str]) -> Vec<Text>
+
+/// Contorno en una sola pieza, en el sentido de las agujas del reloj.
+pub fn tip_outline(tip: Tip) -> Vec<(f32, f32)>
+
+pub const TIP_RADIUS: f32;
+
 /// Etiqueta centrada en `center_x` sobre el borde superior `target_top`.
 pub fn tooltip(theme: &Theme, text: &str, center_x: f32, target_top: f32) -> Label
 
@@ -4835,9 +4820,14 @@ pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
 
 ### Popup Panel
 
-Fondo de los paneles flotantes y su colocación.
+Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola.
 
-Fondo común de los paneles flotantes y colocación sobre un punto.
+Paneles flotantes: su fondo y su colocación sobre un punto, y el popover de
+macOS, una ventana con punta que señala lo que la abrió sin taparlo. Si se
+arrastra se despega (`popover_detached`): pierde la punta y gana una
+cabecera con su botón de cerrar.
+
+El contenido lo pone quien lo usa, en tarjetas (`popover_card`).
 
 - Módulo: `crate::components::popup_panel`
 - Página con demo: /catalogo/popup_panel
@@ -4849,6 +4839,44 @@ dokka add popup_panel
 ```
 
 ```rust
+/// Un popover colocado.
+pub struct Popover {
+    pub bounds: Rect,
+    /// La punta; `None` cuando está despegado.
+    pub pointer: Option<Pointer>,
+}
+
+/// Puntos del contorno, en el sentido de las agujas del reloj. Sin punta (o con
+/// una que no sea lateral) es un rectángulo redondeado.
+pub fn popover_outline(bounds: Rect, pointer: Option<Pointer>) -> Vec<(f32, f32)>
+
+/// Al lado de `anchor`, a su derecha o, si no cabe en `screen`, a su izquierda,
+/// con la punta mirando a su centro.
+pub fn popover_beside(size: Size, anchor: Rect, screen: Size) -> Popover
+
+/// El mismo popover suelto, con su esquina en (`x`, `y`).
+pub fn popover_detached(size: Size, x: f32, y: f32) -> Popover
+
+/// Zona del botón de cerrar de un popover despegado.
+pub fn popover_close(bounds: Rect) -> Rect
+
+/// Tarjeta de contenido, desde `y` y con las esquinas concéntricas a las del
+/// popover.
+pub fn popover_card(theme: &Theme, bounds: Rect, y: f32, height: f32) -> Panel
+
+/// Ancho del popover y radio de sus esquinas.
+pub const POPOVER_WIDTH: f32;
+
+pub const POPOVER_RADIUS: f32;
+
+/// Margen de las tarjetas al borde y hueco entre ellas.
+pub const POPOVER_INSET: f32;
+
+pub const POPOVER_CARD_GAP: f32;
+
+/// Alto que gana por arriba al despegarse, para la ✕ y el título.
+pub const POPOVER_HEADER: f32;
+
 /// Rectángulo de tamaño `size` centrado en `center_x` y apoyado en `bottom`,
 /// sin salirse de un ancho `limit`.
 pub fn place_above(size: Size, center_x: f32, bottom: f32, limit: f32) -> Rect
@@ -4979,13 +5007,15 @@ pub fn dropdown_list_menu(theme: &Theme, bounds: Rect, props: &DropdownListProps
 
 ### Date Picker
 
-Fecha y hora: calendario que se despliega, calendario en la fila, ruedas o campo con flechas.
+Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas.
 
-Selector de fecha y hora con las tres formas de Apple y Liquid Glass:
+Selector de fecha y hora con las formas de Apple y Liquid Glass:
 
 - **Compacto**: una fila con la fecha en una cápsula; al tocarla se
   despliega ([`Unfold`]) en un calendario flotante.
 - **En línea**: un interruptor abre el calendario dentro de la propia fila.
+- **Calendario**: el calendario suelto que se abre desde el reloj
+  ([`calendar_panel`]).
 - **Ruedas**: la hora se gira en columnas ([`Wheel`]).
 
 Tocar el título del calendario cambia los días por ruedas de mes y año.
@@ -5107,29 +5137,6 @@ pub const WHEEL_ROW: f32;
 
 /// Alto que ocupan las ruedas.
 pub const WHEEL_HEIGHT: f32;
-```
-
-### Computer Art
-
-Dibujo de un equipo de sobremesa o portátil.
-
-Dibujo de un equipo para la ficha "Acerca de": de sobremesa o portátil.
-
-- Módulo: `crate::components::computer_art`
-- Página con demo: /catalogo/computer_art
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/computer_art/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/computer_art/src/lib.rs
-
-```bash
-dokka add computer_art
-```
-
-```rust
-/// Lado habitual del dibujo.
-pub fn computer_art_side() -> f32
-
-/// El dibujo con su esquina en (`x`, `y`). `portable` elige el portátil.
-pub fn computer_art(theme: &Theme, x: f32, y: f32, side: f32, portable: bool) -> Icon
 ```
 
 ### Settings List
