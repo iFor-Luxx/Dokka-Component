@@ -13,9 +13,9 @@ use dokka_search_field::{
     search_clear, search_clear_bounds, search_magnifier_at, search_panel_at,
     settings_search_cursor, settings_search_text,
 };
-use dokka_settings_list::{
-    filtered_badges, filtered_empty, filtered_hover, filtered_icons, filtered_labels,
-    filtered_selection, search_bounds, sidebar_panel_for,
+use dokka_sidebar::{
+    SidebarHit, SidebarItem, SidebarProps, SidebarSection, SidebarSize, sidebar,
+    sidebar_search_bounds,
 };
 use dokka_theme::{Theme, settings as measures};
 use dokka_window_controls::{TrafficButtons, traffic_at, traffic_icons};
@@ -223,39 +223,58 @@ pub fn settings_window(
                 .is_some_and(|name| name.to_lowercase().contains(&query))
         })
         .collect();
-    let names: Vec<String> = SECTIONS.iter().map(|name| (*name).to_owned()).collect();
     let selected = props.page.section();
     let colors = theme.settings.badge;
     let white = theme.settings.row_text_selected;
-    let badges: Vec<Arc<Drawing>> = order
-        .iter()
-        .map(|index| Arc::new(badge(colors[index % colors.len()])))
-        .collect();
-    let glyphs: Vec<Arc<Drawing>> = order
-        .iter()
-        .map(|index| Arc::new(section_glyph(*index, white)))
-        .collect();
+    let rows = [SidebarSection {
+        items: order
+            .iter()
+            .map(|&index| SidebarItem {
+                id: index,
+                label: SECTIONS.get(index).copied().unwrap_or_default().to_owned(),
+                icon: Some(Arc::new(section_glyph(index, white))),
+                badge: Some(Arc::new(badge(colors[index % colors.len()]))),
+                ..SidebarItem::default()
+            })
+            .collect(),
+        ..SidebarSection::default()
+    }];
     let hovered_section = match props.hovered {
         Some(SettingsControl::Section(section)) => Some(section),
         _ => None,
     };
 
     // La lista lateral trabaja desde el origen: se construye y se mueve.
-    let search = search_bounds();
-    let mut sidebar = sidebar_panel_for(theme, window.height);
-    let mut flats = vec![
-        search_panel_at(
-            theme.settings.search_background,
-            theme.settings.search_border,
-            search,
-            measures::SEARCH_RADIUS,
-            measures::SEARCH_BORDER_WIDTH,
-        ),
-        filtered_selection(theme, selected, &order),
-        filtered_hover(theme, selected, hovered_section, &order),
-    ];
-    let mut icons = filtered_badges(theme, &order, &badges);
-    icons.extend(filtered_icons(theme, &order, &glyphs));
+    let column = Rect {
+        x: 0.0,
+        y: 0.0,
+        ..window
+    };
+    let search = sidebar_search_bounds(column, measures::SIDEBAR_WIDTH);
+    let list = sidebar(
+        theme,
+        column,
+        measures::SIDEBAR_WIDTH,
+        &SidebarProps {
+            sections: &rows,
+            selected: Some(selected),
+            hovered: hovered_section.map(SidebarHit::Item),
+            size: SidebarSize::Large,
+            top: measures::ROWS_TOP,
+            empty: measures::EMPTY_TEXT,
+            ..SidebarProps::default()
+        },
+    );
+    let mut panel = list.panel;
+    let mut flats = vec![search_panel_at(
+        theme.settings.search_background,
+        theme.settings.search_border,
+        search,
+        measures::SEARCH_RADIUS,
+        measures::SEARCH_BORDER_WIDTH,
+    )];
+    flats.extend(list.highlights);
+    let mut icons = list.icons;
     icons.push(search_magnifier_at(
         theme.settings.search_icon,
         search.x + measures::SEARCH_ICON_INSET,
@@ -270,7 +289,7 @@ pub fn settings_window(
         true,
         over_traffic,
     ));
-    let mut texts = filtered_labels(theme, selected, &order, &names);
+    let mut texts = list.texts;
     texts.push(settings_search_text(
         theme.settings.search_text,
         search,
@@ -280,17 +299,14 @@ pub fn settings_window(
         flats.push(clear.circle);
         texts.push(clear.cross);
     }
-    if order.is_empty() {
-        texts.push(filtered_empty(theme));
-    }
     let mut cursor = settings_search_cursor(
         theme.settings.search_text,
         search,
         props.query,
         props.search_focused,
     );
-    sidebar.bounds.x += x;
-    sidebar.bounds.y += y;
+    panel.bounds.x += x;
+    panel.bounds.y += y;
     for panel in &mut flats {
         panel.bounds.x += x;
         panel.bounds.y += y;
@@ -327,14 +343,15 @@ pub fn settings_window(
         ));
     }
     hits.push((search_area, SettingsControl::Search));
-    for (display, index) in order.iter().enumerate() {
-        let area = Rect {
-            x: x + measures::row_highlight_left(),
-            y: y + measures::row_middle(display) - measures::ROW_HIGHLIGHT_HEIGHT / 2.0,
-            width: measures::row_highlight_width(),
-            height: measures::ROW_HIGHLIGHT_HEIGHT,
-        };
-        hits.push((area, SettingsControl::Section(*index)));
+    for (area, hit) in list.hits {
+        if let SidebarHit::Item(index) = hit {
+            let area = Rect {
+                x: area.x + x,
+                y: area.y + y,
+                ..area
+            };
+            hits.push((area, SettingsControl::Section(index)));
+        }
     }
 
     let pill = NavPillProps {
@@ -407,7 +424,7 @@ pub fn settings_window(
             blur: measures::SHADOW_BLUR,
             offset: (0.0, measures::SHADOW_OFFSET_Y),
         }),
-        panels: vec![sidebar],
+        panels: vec![panel],
         flat_panels: flats,
         highlight: None,
         dividers: page.dividers,

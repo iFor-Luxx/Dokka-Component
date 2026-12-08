@@ -94,5 +94,5 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Dropdown List](/catalogo/dropdown_list): Casilla con la opción elegida; el menú para cambiarla se abre encima. `dokka add dropdown_list`
 - [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. `dokka add date_picker`
 - [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. `dokka add wheel_picker`
-- [Settings List](/catalogo/settings_list): Barra lateral de una ventana de ajustes. `dokka add settings_list`
+- [Sidebar](/catalogo/sidebar): Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. `dokka add sidebar`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

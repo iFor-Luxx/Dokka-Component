@@ -6258,64 +6258,129 @@ pub const WHEEL_ROW: f32;
 pub const WHEEL_HEIGHT: f32;
 ```
 
-### Settings List
+### Sidebar
 
-Barra lateral de una ventana de ajustes.
+Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado.
 
+Barra lateral al estilo macOS: secciones con título que se pliegan, filas
+con icono, nombre y contador, un segundo nivel y la elegida en azul. Flota
+separada de los bordes (Tahoe) o llega hasta ellos (Golden Gate). Tu
+contenido puede pasar por debajo o ir a su lado, sin taparse.
 
+[`sidebar`] la dibuja, [`sidebar_hit`] dice qué hay bajo el cursor y
+[`sidebar_step`] mueve la elección con las flechas. No guarda estado: tu
+aplicación le dice qué está abierto, elegido y desplazado.
 
-- Módulo: `crate::components::settings_list`
-- Página con demo: /catalogo/settings_list
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_list/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_list/src/lib.rs
+- Módulo: `crate::components::sidebar`
+- Página con demo: /catalogo/sidebar
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sidebar/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/sidebar/src/lib.rs
 
 ```bash
-dokka add settings_list
+dokka add sidebar
 ```
 
 ```rust
-/// Cuadrados de color de las filas visibles, en su orden de arriba abajo.
-/// Van como imagen para que al filtrar cada capa repinte su color (el
-/// marcador de un icono no cambia al actualizarse). `badges` ya viene en
-/// orden visible, como `order`.
-pub fn filtered_badges(theme: &Theme, order: &[usize], badges: &[Arc<Drawing>]) -> Vec<Icon>
+/// Una fila.
+pub struct SidebarItem {
+    /// Lo que la identifica al elegirla; que no se repita.
+    pub id: usize,
+    pub label: String,
+    pub icon: Option<Arc<Drawing>>,
+    /// El icono cuando la fila está elegida (en blanco, normalmente).
+    pub selected_icon: Option<Arc<Drawing>>,
+    /// Cuadrado de color detrás del icono, como en Ajustes.
+    pub badge: Option<Arc<Drawing>>,
+    /// Texto a la derecha, normalmente cuántos hay; vacío si no lleva.
+    pub count: String,
+    /// Segundo nivel. Más hondo no conviene en una barra lateral.
+    pub children: Vec<SidebarItem>,
+    /// Se ven sus hijas.
+    pub open: bool,
+}
 
-/// Glifos blancos centrados sobre los cuadrados visibles.
-pub fn filtered_icons(theme: &Theme, order: &[usize], glyphs: &[Arc<Drawing>]) -> Vec<Icon>
+/// Un grupo de filas.
+pub struct SidebarSection {
+    /// Vacío si el grupo no lleva título.
+    pub title: String,
+    /// Plegada: solo se ve el título.
+    pub closed: bool,
+    pub items: Vec<SidebarItem>,
+}
 
-/// Nombres de las filas visibles, seguidos desde arriba; la elegida en blanco.
-pub fn filtered_labels(theme: &Theme, selected: usize, order: &[usize], names: &[String]) -> Vec<Text>
+/// Tamaño de las filas.
+pub enum SidebarSize {
+    /// Como Finder o Notas.
+    Compact,
+    /// Como la ventana de Ajustes, con cuadrados de color.
+    Large,
+}
 
-/// Fondo azul de la fila elegida en su sitio visible; oculto si el filtro la
-/// esconde, con el mismo estilo para no reconstruir capas. Misma columna que
-/// la casilla de búsqueda.
-pub fn filtered_selection(theme: &Theme, selected: usize, order: &[usize]) -> Panel
+/// Cómo se apoya en la ventana.
+pub enum SidebarPlace {
+    /// Panel de cristal separado de los bordes (macOS Tahoe).
+    Floating,
+    /// Hasta el borde de la ventana (macOS Golden Gate).
+    Edge,
+}
 
-/// Fondo suave de la fila visible bajo el cursor; oculto sin fila, sobre la
-/// elegida o cuando el filtro la esconde. Misma columna que la casilla.
-pub fn filtered_hover(theme: &Theme, selected: usize, hovered: Option<usize>, order: &[usize]) -> Panel
+/// Qué hay en la barra y cómo está.
+pub struct SidebarProps<'a> {
+    pub sections: &'a [SidebarSection],
+    /// `id` de la fila elegida.
+    pub selected: Option<usize>,
+    pub hovered: Option<SidebarHit>,
+    pub size: SidebarSize,
+    pub place: SidebarPlace,
+    /// Dónde empiezan las filas, desde el borde superior de la ventana: deja
+    /// sitio a los botones de ventana y al buscador.
+    pub top: f32,
+    /// Cuánto se ha desplazado la lista.
+    pub scroll: f32,
+    /// Texto cuando no hay filas.
+    pub empty: &'a str,
+}
 
-/// Fila visible que hay en el punto, siguiendo lo mostrado: la misma columna
-/// dibujada.
-pub fn filtered_row_at(order: &[usize], x: f32, y: f32) -> Option<usize>
+/// Qué hay bajo un punto.
+pub enum SidebarHit {
+    /// Una fila, por su `id`.
+    Item(usize),
+    /// La flecha que abre o cierra las hijas de la fila.
+    Disclosure(usize),
+    /// El título de una sección, por su posición.
+    Section(usize),
+}
 
-/// Mensaje centrado en la barra cuando el filtro no encuentra nada.
-pub fn filtered_empty(theme: &Theme) -> Text
+/// Lo que hay que pintar. Las filas (`highlights`, `icons` y `texts`) van
+/// recortadas a `clip`.
+pub struct SidebarParts {
+    pub panel: Panel,
+    /// El fondo de la fila elegida y el de la que está bajo el cursor, en ese
+    /// orden. Miden cero cuando no se ven.
+    pub highlights: [Panel; 2],
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub hits: Vec<(Rect, SidebarHit)>,
+    pub clip: Rect,
+    /// Alto de todas las filas: sirve para saber cuánto se puede desplazar.
+    pub content: f32,
+}
 
-/// Panel flotante para esta altura de ventana.
-pub fn sidebar_panel_for(theme: &Theme, window_height: f32) -> Panel
+/// La fila que sigue (`forward`) o precede a `selected`. En los extremos se
+/// queda donde está.
+pub fn sidebar_step(sections: &[SidebarSection], selected: Option<usize>, forward: bool) -> Option<usize>
 
-/// Sitio de la casilla de búsqueda bajo los semáforos, dentro del panel.
-pub fn search_bounds() -> Rect
+/// El fondo de la barra en la columna izquierda de `window`, de ancho `width`.
+pub fn sidebar_panel(theme: &Theme, window: Rect, width: f32, place: SidebarPlace) -> Panel
 
-/// Glifos blancos centrados sobre los cuadrados, creados una vez por la isla.
-/// El marcador nunca se ve (siempre hay imagen): usa del tema el color del
-/// cuadrado que tiene detrás.
-pub fn row_icons(theme: &Theme, drawings: &[Arc<Drawing>]) -> Vec<Icon>
+/// Sitio para una casilla de búsqueda bajo los botones de ventana.
+pub fn sidebar_search_bounds(window: Rect, width: f32) -> Rect
 
-/// Fila que hay en el punto, si cae en su resaltado dentro del panel: la misma
-/// columna dibujada.
-pub fn row_at(x: f32, y: f32) -> Option<usize>
+/// La barra en la columna izquierda de `window`, de ancho `width`.
+pub fn sidebar(theme: &Theme, window: Rect, width: f32, props: &SidebarProps) -> SidebarParts
+
+/// Qué hay bajo el punto.
+pub fn sidebar_hit(parts: &SidebarParts, x: f32, y: f32) -> Option<SidebarHit>
 ```
 
 ### Gradual Blur

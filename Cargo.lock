@@ -518,21 +518,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-settings-list"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-scene",
- "dokka-search-field",
- "dokka-settings-list",
- "dokka-theme",
- "dokka-web-canvas",
- "dokka-window-controls",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-settings-window"
 version = "0.0.2"
 dependencies = [
@@ -571,6 +556,23 @@ dependencies = [
  "dokka-text-field",
  "dokka-theme",
  "dokka-web-canvas",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-sidebar"
+version = "0.0.2"
+dependencies = [
+ "dokka-icons",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-search-field",
+ "dokka-sidebar",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window-controls",
  "lucide-icons",
  "wasm-bindgen",
  "web-sys",
@@ -977,14 +979,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-settings-list"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-settings-window"
 version = "0.0.2"
 dependencies = [
@@ -999,7 +993,7 @@ dependencies = [
  "dokka-search-field",
  "dokka-segmented-control",
  "dokka-settings-group",
- "dokka-settings-list",
+ "dokka-sidebar",
  "dokka-slider",
  "dokka-storage-bar",
  "dokka-switch",
@@ -1029,6 +1023,14 @@ dependencies = [
  "dokka-scene",
  "dokka-switch",
  "dokka-text-field",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-sidebar"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
  "dokka-theme",
 ]
 

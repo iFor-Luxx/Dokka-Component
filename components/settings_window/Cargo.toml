@@ -14,7 +14,7 @@ dokka-date-stepper = { path = "../date_stepper" }
 dokka-button = { path = "../button" }
 dokka-storage-bar = { path = "../storage_bar" }
 dokka-settings-group = { path = "../settings_group" }
-dokka-settings-list = { path = "../settings_list" }
+dokka-sidebar = { path = "../sidebar" }
 dokka-search-field = { path = "../search_field" }
 dokka-window-controls = { path = "../window_controls" }
 dokka-nav-pill = { path = "../nav_pill" }
