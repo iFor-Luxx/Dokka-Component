@@ -290,6 +290,12 @@ fn main() {
 ```
 
 ```rust
+pub struct Bounce {
+    /// Con `true` cambia de golpe.
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
 /// El reloj del brote.
 pub struct Bud {
     /// Con `true` cambia de golpe.
@@ -368,6 +374,17 @@ pub struct Unfold {
     /// Con `true` se abre y se cierra de golpe.
     pub reduced_motion: bool,
     // …campos privados
+}
+
+impl Bounce {
+    /// Quieto en `value`.
+    pub fn at(value: f32) -> Self
+    pub fn set_target(&mut self, target: f32)
+    /// Lo aparta de su sitio para que vuelva rebotando.
+    pub fn nudge(&mut self, by: f32)
+    pub fn value(&self) -> f32
+    /// Avanza `seconds`; `true` mientras siga moviéndose.
+    pub fn tick(&mut self, seconds: f32) -> bool
 }
 
 impl Bud {
@@ -3537,10 +3554,15 @@ pub fn volume_panel_lenses(theme: &Theme, bounds: Rect, props: &VolumePanelProps
 
 ### Volume HUD
 
-Indicador que aparece al cambiar el volumen con el teclado, en estilo Golden Gate o clásico.
+Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla.
 
 Indicador de volumen: el cristal que sale al pulsar las teclas de volumen, en
-dos estilos (Golden Gate y el cuadrado clásico).
+tres estilos: Golden Gate, el cuadrado clásico y el de iPhone.
+
+Golden Gate y el clásico salen de `volume_hud`. El de iPhone brota del borde
+izquierdo y tiene su propia función, `volume_hud_edge`; para pintarlo:
+rellena `outline` con `body`; recortando a ese contorno, pinta `track`;
+recortando a `track`, rellena `fill` con `fill_color`; y encima pon `icon`.
 
 No guarda estado, no lee el teclado ni se esconde solo: tu aplicación le da
 el nivel, decide cuándo mostrarlo y lo coloca con `volume_hud_bounds`.
@@ -3555,6 +3577,30 @@ dokka add volume_hud
 ```
 
 ```rust
+/// Datos del volumen en el borde.
+pub struct EdgeHudProps {
+    /// Volumen de 0 a 1.
+    pub level: f32,
+    /// Silenciado: la barra se vacía y el altavoz sale tachado.
+    pub muted: bool,
+    /// Cuánto está fuera: 0 escondido, 1 del todo.
+    pub open: f32,
+}
+
+/// Lo que hay que pintar, en este orden.
+pub struct EdgeHud {
+    /// Contornos cerrados del bulto; lo que queda fuera de la pantalla no se ve.
+    pub outline: Vec<Vec<(f32, f32)>>,
+    /// Color del bulto, el mismo negro del marco de la pantalla.
+    pub body: Color,
+    /// El riel de la barra.
+    pub track: Panel,
+    /// Parte llena; se recorta a la forma del riel.
+    pub fill: Rect,
+    pub fill_color: Color,
+    pub icon: Icon,
+}
+
 /// Aspecto del indicador.
 pub enum HudStyle {
     /// Nombre del altavoz y barra continua, bajo su icono de la barra de menús.
@@ -3574,6 +3620,15 @@ pub struct VolumeHudProps<'a> {
     /// Nombre del altavoz; solo lo muestra el estilo Golden Gate.
     pub device: &'a str,
 }
+
+/// El nivel que corresponde a la altura `y`, para arrastrar.
+pub fn volume_hud_edge_level(screen: Rect, y: f32) -> f32
+
+/// El nivel bajo el cursor si está sobre la barra.
+pub fn volume_hud_edge_hit(screen: Rect, x: f32, y: f32) -> Option<f32>
+
+/// El bulto y la barra en el borde izquierdo de `screen`.
+pub fn volume_hud_edge(screen: Rect, props: &EdgeHudProps) -> EdgeHud
 
 /// Pasos entre silencio y el máximo: cada pulsación mueve uno.
 pub const VOLUME_HUD_STEPS: u8;

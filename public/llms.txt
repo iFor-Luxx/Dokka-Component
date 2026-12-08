@@ -66,7 +66,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
 - [Music Panel](/catalogo/music_panel): Carátula, título y controles de la canción. `dokka add music_panel`
 - [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio. `dokka add volume_panel`
-- [Volume HUD](/catalogo/volume_hud): Indicador que aparece al cambiar el volumen con el teclado, en estilo Golden Gate o clásico. `dokka add volume_hud`
+- [Volume HUD](/catalogo/volume_hud): Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. `dokka add volume_hud`
 - [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. `dokka add update_card`
 - [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano. `dokka add background_panel`
 - [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. `dokka add control_center_panel`

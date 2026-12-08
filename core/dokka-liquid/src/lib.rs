@@ -5,11 +5,12 @@
 //! encoge frenando, sin rebotar, con `Lens` un tirador cruza hecho cristal y con
 //! `Swell` se abre en lente mientras se mantiene. Con `Unfold` un botón se
 //! despliega en una tarjeta y con `fuse` las formas que se acercan se funden
-//! como un fluido.
+//! como un fluido. Con `Bounce` una pieza sale pasándose un poco y se asienta.
 //!
 //! No dibuja ni lee el ratón: la app le avisa de lo que pasa, le pide un paso en
 //! cada fotograma y coloca con él las formas de su componente.
 
+mod bounce;
 mod bud;
 mod fusion;
 mod glide;
@@ -19,6 +20,7 @@ mod spring;
 mod swell;
 mod unfold;
 
+pub use bounce::Bounce;
 pub use bud::{Bud, Budding, Droplet, Neck, budding};
 pub use fusion::{Fusion, fluid_blend, fuse};
 pub use glide::Glide;
