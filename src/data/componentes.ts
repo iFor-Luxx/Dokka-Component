@@ -54,7 +54,7 @@ export const componentes: Componente[] = [
   { slug: "tag", nombre: "Tag", descripcion: "Etiqueta pequeña de aviso.", disponible: true, demo: demo("tag"), props: [] },
   { slug: "title_block", nombre: "Title Block", descripcion: "Título grande con subtítulo.", disponible: true, demo: demo("title_block"), props: [] },
   { slug: "settings_window", nombre: "Settings Window", descripcion: "Ventana de ajustes completa: lista lateral, buscador y ocho páginas.", disponible: true, demo: demo("settings_window"), props: [] },
-  { slug: "page_header", nombre: "Page Header", descripcion: "Cabecera de página con icono, título y ayuda.", disponible: true, demo: demo("page_header"), props: [] },
+  { slug: "page_header", nombre: "Page Header", descripcion: "Cabecera de página con icono, título y ayuda, que se puede cerrar.", disponible: true, demo: demo("page_header"), props: [] },
   { slug: "dropdown_list", nombre: "Dropdown List", descripcion: "Casilla con la opción elegida; el menú para cambiarla se abre encima.", disponible: true, demo: demo("dropdown_list"), props: [] },
   { slug: "dropdown_menu", nombre: "Dropdown Menu", descripcion: "Un botón que se convierte en una lista corta de acciones.", disponible: true, nuevo: true, demo: demo("dropdown_menu"), estilos: [{ id: "iconos", nombre: "Con iconos" }, { id: "compacto", nombre: "Compacto" }], props: [] },
   { slug: "text_field", nombre: "Text Field", descripcion: "Campo de texto con ayuda, foco, selección y botón para borrar.", disponible: true, nuevo: true, demo: demo("text_field"), props: [] },

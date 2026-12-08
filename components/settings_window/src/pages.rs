@@ -5,7 +5,9 @@ use std::sync::Arc;
 use crate::navigation_list::{NavigationRow, navigation_list, navigation_list_height};
 use crate::reorder_list::{ReorderDrag, ReorderRow, reorder_list, reorder_list_height};
 use dokka_model::{DOCK_ICON_SCALE_RANGE, DOCK_MAGNIFICATION_RANGE, DockPosition};
-use dokka_page_header::{PageHeader, page_header, page_header_height};
+use dokka_page_header::{
+    PageHeader, RoundButtonProps, page_header, page_header_close_bounds, page_header_height,
+};
 use dokka_scene::Rect;
 use dokka_slider::SliderProps;
 use dokka_switch::switch_touch;
@@ -18,22 +20,34 @@ pub(crate) fn general(builder: &mut Builder<'_>, props: &SettingsWindowProps<'_>
     let theme = builder.theme;
     let white = theme.settings.row_text_selected;
     let badge = theme.settings.badge;
-    let first_help = format!("Ajustes generales de tu equipo y de {}:", props.app_name);
-    let header = PageHeader {
-        color: badge[0],
-        glyph: Arc::new(dokka_icons::settings_general_icon(white)),
-        title: "General",
-        help: [
-            &first_help,
-            "actualizaciones, almacenamiento, fecha, idioma y más.",
-        ],
-    };
-    let parts = page_header(theme, builder.x, builder.y, builder.width, &header);
-    builder.panels.extend(parts.panels);
-    builder.icons.push(parts.icon);
-    builder.texts.extend(parts.texts);
-    builder.y += page_header_height();
-    builder.gap();
+    if props.header {
+        let first_help = format!("Ajustes generales de tu equipo y de {}:", props.app_name);
+        let header = PageHeader {
+            color: badge[0],
+            glyph: Arc::new(dokka_icons::settings_general_icon(white)),
+            title: "General",
+            help: [
+                &first_help,
+                "actualizaciones, almacenamiento, fecha, idioma y más.",
+            ],
+            close: Some(RoundButtonProps {
+                hovered: props.hovered == Some(SettingsControl::CloseHeader),
+                ..RoundButtonProps::default()
+            }),
+        };
+        let parts = page_header(theme, builder.x, builder.y, builder.width, &header);
+        builder.panels.extend(parts.panels);
+        builder.icons.push(parts.icon);
+        builder.texts.extend(parts.texts);
+        if let Some((panel, icon)) = parts.close {
+            let area = page_header_close_bounds(builder.x, builder.y, builder.width);
+            builder.panels.push(panel);
+            builder.icons.push(icon);
+            builder.hits.push((area, SettingsControl::CloseHeader));
+        }
+        builder.y += page_header_height();
+        builder.gap();
+    }
 
     let update = format!("Actualización de {}", props.app_name);
     let entry = |label, color, drawing| NavigationRow {

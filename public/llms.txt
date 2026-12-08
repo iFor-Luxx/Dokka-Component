@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 47 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 46 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -88,8 +88,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Piezas de ventanas
 
-- [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda. `dokka add page_header`
-- [Value List](/catalogo/value_list): Filas con nombre y valor, con icono opcional. `dokka add value_list`
+- [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda, que se puede cerrar. `dokka add page_header`
 - [Dropdown List](/catalogo/dropdown_list): Casilla con la opción elegida; el menú para cambiarla se abre encima. `dokka add dropdown_list`
 - [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, calendario en la fila, ruedas o campo con flechas. `dokka add date_picker`
 - [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. `dokka add wheel_picker`

@@ -20,6 +20,8 @@ const ROW_HEIGHT: f32 = 44.0;
 const WHEEL_STEP: f32 = 40.0;
 
 struct SettingsDemo {
+    /// General con su cabecera grande, hasta que se cierre con la X.
+    header: bool,
     theme: Theme,
     values: SettingsValues,
     page: SettingsPage,
@@ -53,6 +55,7 @@ impl SettingsDemo {
             &SettingsWindowProps {
                 app_name: "Mi app",
                 page: self.page,
+                header: self.header,
                 values: &self.values,
                 query: &self.query,
                 search_focused: self.searching,
@@ -175,6 +178,7 @@ impl SettingsDemo {
         match control {
             SettingsControl::Section(section) => self.open(SettingsPage::from_section(section)),
             SettingsControl::Open(page) => self.open(page),
+            SettingsControl::CloseHeader => self.header = false,
             SettingsControl::Back => {
                 if let Some(page) = self.back.pop() {
                     self.forward.push(self.page);
@@ -517,6 +521,7 @@ fn sample() -> SettingsValues {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(SettingsDemo {
+        header: true,
         theme: dokka_theme::light(),
         values: sample(),
         page: SettingsPage::General,

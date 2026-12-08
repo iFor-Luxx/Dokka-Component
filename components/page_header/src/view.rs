@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use dokka_button::{RoundButtonProps, RoundGlyph, round_button, round_button_side};
 use dokka_scene::{Color, Drawing, Icon, IconImage, Panel, Rect, Text, TextAlign};
 use dokka_theme::{Theme, settings as measures};
 
@@ -14,6 +15,9 @@ pub struct PageHeader<'a> {
     pub title: &'a str,
     /// Dos líneas de ayuda; la segunda puede ir vacía.
     pub help: [&'a str; 2],
+    /// La X de la esquina, con su estado; `None` si la cabecera no se puede
+    /// cerrar. Ocultarla al pulsarla es cosa de tu aplicación.
+    pub close: Option<RoundButtonProps>,
 }
 
 /// Piezas que hay que pintar, en este orden.
@@ -25,11 +29,28 @@ pub struct PageHeaderParts {
     pub icon: Icon,
     /// Título y ayudas.
     pub texts: Vec<Text>,
+    /// El botón redondo de cerrar: se pinta lo último.
+    pub close: Option<(Panel, Icon)>,
 }
 
 /// Alto de la tarjeta.
 pub fn page_header_height() -> f32 {
     measures::GENERAL_HEADER_HEIGHT
+}
+
+/// Del borde de la tarjeta a la X.
+const CLOSE_INSET: f32 = 10.0;
+
+/// Dónde va la X de una cabecera con su esquina en (`x`, `y`): arriba a la
+/// derecha. Úsalo con `round_button_hit` para saber si se pulsó.
+pub fn page_header_close_bounds(x: f32, y: f32, width: f32) -> Rect {
+    let side = round_button_side();
+    Rect {
+        x: x + width - CLOSE_INSET - side,
+        y: y + CLOSE_INSET,
+        width: side,
+        height: side,
+    }
 }
 
 /// La cabecera con su esquina en (`x`, `y`) y el ancho dado.
@@ -106,9 +127,17 @@ pub fn page_header(
         line(first, first_y, help, false, theme.settings.card_text),
         line(second, second_y, help, false, theme.settings.card_text),
     ];
+    let close = header.close.map(|props| {
+        let props = RoundButtonProps {
+            glyph: RoundGlyph::Close,
+            ..props
+        };
+        round_button(theme, page_header_close_bounds(x, y, width), &props)
+    });
     PageHeaderParts {
         panels: [card, tile],
         icon,
         texts,
+        close,
     }
 }

@@ -845,6 +845,7 @@ dependencies = [
 name = "dokka-page-header"
 version = "0.0.2"
 dependencies = [
+ "dokka-button",
  "dokka-scene",
  "dokka-theme",
 ]

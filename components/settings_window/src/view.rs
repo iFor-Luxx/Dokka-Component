@@ -432,6 +432,7 @@ mod tests {
         let mut props = SettingsWindowProps {
             app_name: "Mi app",
             page: SettingsPage::General,
+            header: true,
             values: &values,
             query: "",
             search_focused: false,

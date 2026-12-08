@@ -153,6 +153,9 @@ pub struct SettingsWindowProps<'a> {
     pub app_name: &'a str,
     /// Página actual.
     pub page: SettingsPage,
+    /// Muestra la cabecera grande (icono, título y ayuda) en General. Con
+    /// `false`, la página empieza directamente por sus filas.
+    pub header: bool,
     /// Valores de las páginas.
     pub values: &'a SettingsValues,
     /// Texto del buscador.
@@ -190,6 +193,8 @@ pub enum SettingsControl {
     Forward,
     /// Abrir una página desde General.
     Open(SettingsPage),
+    /// La X de la cabecera: al pulsarla, pon `header` en `false`.
+    CloseHeader,
     /// Deslizador del tamaño de los iconos del dock.
     IconScale,
     /// Interruptor de la lupa del dock.
