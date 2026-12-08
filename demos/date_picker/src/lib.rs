@@ -2,6 +2,7 @@
 //! flechas mueven el día (o giran las ruedas), Espacio abre y Escape cierra.
 
 mod draw;
+mod field;
 mod state;
 
 use wasm_bindgen::prelude::*;

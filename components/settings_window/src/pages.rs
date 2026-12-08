@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
+use crate::navigation_list::{NavigationRow, navigation_list, navigation_list_height};
+use crate::reorder_list::{ReorderDrag, ReorderRow, reorder_list, reorder_list_height};
 use dokka_model::{DOCK_ICON_SCALE_RANGE, DOCK_MAGNIFICATION_RANGE, DockPosition};
-use dokka_navigation_list::{NavigationRow, navigation_list, navigation_list_height};
 use dokka_page_header::{PageHeader, page_header, page_header_height};
-use dokka_reorder_list::{ReorderDrag, ReorderRow, reorder_list, reorder_list_height};
 use dokka_scene::Rect;
 use dokka_slider::SliderProps;
 use dokka_switch::switch_touch;

@@ -5,6 +5,7 @@
 //! de la ventana es transparente: pon detrás tu imagen o tu color.
 
 mod link;
+mod logo_slot;
 mod options;
 mod props;
 mod status_badge;

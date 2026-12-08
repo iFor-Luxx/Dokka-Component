@@ -194,7 +194,16 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
     {
         let stage = Rc::clone(&stage);
         listen(target, "keydown", move |e: KeyboardEvent| {
-            send(&stage, Input::Key { key: e.key() });
+            let mut key = e.key();
+            // Con AltGr llegan Ctrl y Alt a la vez: eso es escribir, no un atajo.
+            if e.ctrl_key() && !e.alt_key() && key.chars().count() == 1 {
+                key = format!("Ctrl+{key}");
+                e.prevent_default();
+            } else if e.shift_key() && matches!(&*key, "ArrowLeft" | "ArrowRight" | "Home" | "End")
+            {
+                key = format!("Shift+{key}");
+            }
+            send(&stage, Input::Key { key });
         })?;
     }
     {

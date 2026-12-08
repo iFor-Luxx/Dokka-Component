@@ -44,7 +44,7 @@ export const familias = [
   {
     nombre: "Controles básicos",
     descripcion: "Las piezas pequeñas con las que se construye lo demás.",
-    slugs: ["button", "progress_bar", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "storage_bar", "checkbox", "tag", "title_block", "logo_slot"],
+    slugs: ["button", "progress_bar", "switch", "slider", "segmented_control", "page_dots", "nav_pill", "window_controls", "search_field", "text_field", "storage_bar", "checkbox", "tag", "title_block"],
   },
   {
     nombre: "Widgets",
@@ -74,7 +74,7 @@ export const familias = [
   {
     nombre: "Piezas de ventanas",
     descripcion: "Para construir ventanas de ajustes, instalación y actualización.",
-    slugs: ["page_header", "navigation_list", "value_list", "dropdown_list", "inline_editor", "date_stepper", "date_picker", "wheel_picker", "reorder_list", "computer_art", "settings_list", "settings_group", "gradual_blur"],
+    slugs: ["page_header", "value_list", "dropdown_list", "date_picker", "wheel_picker", "computer_art", "settings_list", "gradual_blur"],
   },
 ]
 

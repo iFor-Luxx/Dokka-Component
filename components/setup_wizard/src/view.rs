@@ -1,7 +1,7 @@
+use crate::logo_slot::logo_slot;
 use dokka_button::{ButtonProps, ButtonSize, ButtonStyle, button, button_hit};
 use dokka_button::{RoundButtonProps, RoundGlyph, round_button, round_button_hit};
 use dokka_checkbox::checkbox;
-use dokka_logo_slot::logo_slot;
 use dokka_progress_bar::progress_bar;
 use dokka_scene::{Panel, Rect, Scene, Shadow, Size, Text, TextAlign};
 use dokka_theme::{Theme, installer as measures};

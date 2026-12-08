@@ -116,6 +116,7 @@ name = "dokka-date-picker"
 version = "0.0.2"
 dependencies = [
  "dokka-calendar-panel",
+ "dokka-date-stepper",
  "dokka-liquid",
  "dokka-scene",
  "dokka-switch",
@@ -278,18 +279,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-date-stepper"
-version = "0.0.2"
-dependencies = [
- "dokka-date-stepper",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-dock"
 version = "0.0.2"
 dependencies = [
@@ -342,34 +331,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-inline-editor"
-version = "0.0.2"
-dependencies = [
- "dokka-inline-editor",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-language-panel"
 version = "0.0.2"
 dependencies = [
  "dokka-language-panel",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-logo-slot"
-version = "0.0.2"
-dependencies = [
- "dokka-logo-slot",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -420,19 +385,6 @@ name = "dokka-demo-nav-pill"
 version = "0.0.2"
 dependencies = [
  "dokka-nav-pill",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-navigation-list"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-navigation-list",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -514,19 +466,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-reorder-list"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-reorder-list",
- "dokka-scene",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
 name = "dokka-demo-search-field"
 version = "0.0.2"
 dependencies = [
@@ -558,18 +497,6 @@ version = "0.0.2"
 dependencies = [
  "dokka-scene",
  "dokka-segmented-control",
- "dokka-settings-group",
- "dokka-theme",
- "dokka-web-canvas",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "dokka-demo-settings-group"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
  "dokka-settings-group",
  "dokka-theme",
  "dokka-web-canvas",
@@ -663,6 +590,18 @@ version = "0.0.2"
 dependencies = [
  "dokka-scene",
  "dokka-tag",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-text-field"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-text-field",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -843,15 +782,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-inline-editor"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-settings-group",
- "dokka-theme",
-]
-
-[[package]]
 name = "dokka-language-panel"
 version = "0.0.2"
 dependencies = [
@@ -865,14 +795,6 @@ name = "dokka-liquid"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
-]
-
-[[package]]
-name = "dokka-logo-slot"
-version = "0.0.2"
-dependencies = [
- "dokka-scene",
- "dokka-theme",
 ]
 
 [[package]]
@@ -912,16 +834,6 @@ dependencies = [
  "dokka-icons",
  "dokka-liquid",
  "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-navigation-list"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-scene",
- "dokka-settings-group",
  "dokka-theme",
 ]
 
@@ -973,17 +885,6 @@ name = "dokka-progress-bar"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
- "dokka-theme",
-]
-
-[[package]]
-name = "dokka-reorder-list"
-version = "0.0.2"
-dependencies = [
- "dokka-icons",
- "dokka-scene",
- "dokka-settings-group",
- "dokka-switch",
  "dokka-theme",
 ]
 
@@ -1044,12 +945,9 @@ dependencies = [
  "dokka-dropdown-list",
  "dokka-gradual-blur",
  "dokka-icons",
- "dokka-inline-editor",
  "dokka-model",
  "dokka-nav-pill",
- "dokka-navigation-list",
  "dokka-page-header",
- "dokka-reorder-list",
  "dokka-scene",
  "dokka-search-field",
  "dokka-segmented-control",
@@ -1069,7 +967,6 @@ version = "0.0.2"
 dependencies = [
  "dokka-button",
  "dokka-checkbox",
- "dokka-logo-slot",
  "dokka-progress-bar",
  "dokka-scene",
  "dokka-switch",
@@ -1105,6 +1002,14 @@ dependencies = [
 
 [[package]]
 name = "dokka-tag"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-theme",
+]
+
+[[package]]
+name = "dokka-text-field"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",

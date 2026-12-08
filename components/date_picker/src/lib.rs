@@ -12,11 +12,16 @@ mod dates;
 mod parts;
 mod row;
 
+// La forma "campo": la fecha de corrido con un par de flechas.
 pub use calendar::{
     CalendarHit, CalendarProps, DATE_PICKER_WIDTH, MONTH_WIDTHS, calendar, calendar_height,
     calendar_hit, calendar_wheels_center,
 };
 pub use dates::{Date, date_add, date_label, month_names, month_shift, time_label};
+pub use dokka_date_stepper::{
+    DateEditor, DateHit, DateStepper, DateStepperProps, Liquid, date_stepper, date_stepper_control,
+    date_stepper_hit,
+};
 pub use dokka_liquid::{Glide, Unfold};
 pub use dokka_switch::{Lens, switch_liquid, switch_touch};
 pub use dokka_wheel_picker::{

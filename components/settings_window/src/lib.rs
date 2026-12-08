@@ -6,8 +6,11 @@
 //! la escena y dice qué control hay en cada punto.
 
 mod builder;
+mod inline_editor;
+mod navigation_list;
 mod pages;
 mod props;
+mod reorder_list;
 mod system_pages;
 mod view;
 

@@ -10,8 +10,10 @@ use dokka_scene::Rect;
 use dokka_theme::Theme;
 use dokka_web_canvas::{Input, Response, contains};
 
+use crate::field::Field;
+
 /// Identificadores de las formas, como los pide el sitio.
-const STYLES: [&str; 3] = ["compacto", "linea", "hora"];
+const STYLES: [&str; 4] = ["compacto", "linea", "hora", "campo"];
 /// Anchos de las ruedas de la hora: hora, minuto y mitad del día.
 pub(crate) const TIME_WIDTHS: [f32; 3] = [64.0, 70.0, 78.0];
 /// Alto del calendario en un mes de cinco semanas. Se centra con él para que
@@ -28,6 +30,7 @@ pub(crate) struct PickerDemo {
     pub(crate) selected: Date,
     pub(crate) shown: (u16, u16),
     pub(crate) style: usize,
+    pub(crate) field: Field,
     pub(crate) popover: Unfold,
     pub(crate) switch: Lens,
     pub(crate) inline: Glide,
@@ -52,6 +55,7 @@ impl PickerDemo {
             selected: (today.0, today.1, if today.2 == 1 { 2 } else { 1 }),
             shown: (today.0, today.1),
             style: 0,
+            field: Field::new(today),
             popover: Unfold::default(),
             switch: Lens::at(true),
             inline: Glide::default(),
@@ -291,6 +295,11 @@ impl PickerDemo {
     }
 
     pub(crate) fn handle(&mut self, input: Input, size: (f32, f32)) -> Response {
+        if self.style == 3 {
+            let row = self.row(size);
+            let (redraw, pointer) = self.field.input(input, row);
+            return Response { redraw, pointer };
+        }
         let mut redraw = true;
         let dragging = self.all_wheels().any(|wheel| wheel.is_dragging());
         match input {
@@ -325,6 +334,7 @@ impl PickerDemo {
             .min(0.05);
         self.last_frame = Some(now_ms);
         let mut moving = self.popover.tick(seconds);
+        moving |= self.field.tick(seconds);
         moving |= self.switch.tick(seconds);
         // El alto sigue a las semanas del mes que se ve.
         let open = if self.switch.is_on() {

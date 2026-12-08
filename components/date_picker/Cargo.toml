@@ -9,6 +9,7 @@ dokka-liquid.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-calendar-panel = { path = "../calendar_panel" }
+dokka-date-stepper = { path = "../date_stepper" }
 dokka-switch = { path = "../switch" }
 dokka-wheel-picker = { path = "../wheel_picker" }
 

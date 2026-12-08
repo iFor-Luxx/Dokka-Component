@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 52 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 47 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -2616,6 +2616,111 @@ pub fn search_contains_at(bounds: Rect, x: f32, y: f32) -> bool
 pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size: f32) -> Text
 ```
 
+### Text Field
+
+Campo de texto con ayuda, foco, selección y botón para borrar.
+
+Campo de texto de una línea al estilo macOS: texto de ayuda, anillo de foco,
+selección y botón para borrar.
+
+[`TextEdit`] guarda lo escrito, el cursor y la selección; [`text_field`] lo
+dibuja. Tu aplicación decide quién tiene el foco y le pasa las teclas.
+
+- Módulo: `crate::components::text_field`
+- Página con demo: /catalogo/text_field
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/text_field/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/text_field/src/lib.rs
+
+```bash
+dokka add text_field
+```
+
+```rust
+/// Lo escrito, dónde está el cursor y qué está seleccionado. Las posiciones
+/// cuentan caracteres, no bytes.
+pub struct TextEdit {
+    // …campos privados
+}
+
+/// Cómo está el campo.
+pub struct TextFieldProps<'a> {
+    /// Texto de ayuda cuando está vacío.
+    pub placeholder: &'a str,
+    /// Tiene el foco.
+    pub focused: bool,
+    /// Fase del parpadeo del cursor.
+    pub caret_visible: bool,
+}
+
+/// Piezas que hay que pintar, en este orden. El texto, la selección y el cursor
+/// se recortan a `clip`.
+pub struct TextFieldParts {
+    /// Anillo de foco, alrededor del campo.
+    pub ring: Option<Panel>,
+    /// El campo.
+    pub panel: Panel,
+    /// Zona del texto.
+    pub clip: Rect,
+    /// Fondo de lo seleccionado.
+    pub selection: Option<Panel>,
+    /// Lo escrito o el texto de ayuda.
+    pub text: Text,
+    /// Cursor.
+    pub caret: Option<Panel>,
+    /// Botón de borrar, si hay algo escrito.
+    pub clear: Option<Icon>,
+}
+
+/// Qué hay bajo un punto.
+pub enum TextFieldHit {
+    /// El texto.
+    Text,
+    /// El botón de borrar.
+    Clear,
+}
+
+impl TextEdit {
+    /// Con un texto inicial y el cursor al final.
+    pub fn new(text: impl Into<String>) -> Self
+    /// Lo escrito.
+    pub fn text(&self) -> &str
+    /// Posición del cursor.
+    pub fn caret(&self) -> usize
+    /// Inicio y fin de la selección, si la hay.
+    pub fn selection(&self) -> Option<(usize, usize)>
+    /// Escribe donde está el cursor, sustituyendo lo seleccionado.
+    pub fn insert(&mut self, text: &str)
+    /// La tecla de retroceso.
+    pub fn backspace(&mut self)
+    /// La tecla de suprimir.
+    pub fn delete(&mut self)
+    /// Lleva el cursor a `index`; con `extend`, seleccionando desde donde estaba.
+    pub fn place(&mut self, index: usize, extend: bool)
+    /// Flecha izquierda. Sin `extend`, una selección se recoge a su inicio.
+    pub fn left(&mut self, extend: bool)
+    /// Flecha derecha. Sin `extend`, una selección se recoge a su final.
+    pub fn right(&mut self, extend: bool)
+    /// Al principio.
+    pub fn home(&mut self, extend: bool)
+    /// Al final.
+    pub fn end(&mut self, extend: bool)
+    /// Selecciona todo.
+    pub fn select_all(&mut self)
+    /// Borra todo.
+    pub fn clear(&mut self)
+}
+
+/// El campo en `bounds`. `measure` da el ancho de un texto a 14 puntos, que solo
+/// tu pintor conoce.
+pub fn text_field(theme: &Theme, bounds: Rect, edit: &TextEdit, props: &TextFieldProps, measure: &dyn Fn(&str) -> f32) -> TextFieldParts
+
+/// Qué hay bajo el punto.
+pub fn text_field_hit(bounds: Rect, edit: &TextEdit, x: f32, y: f32) -> Option<TextFieldHit>
+
+/// Entre qué letras cae la abscisa `x`, para poner ahí el cursor.
+pub fn text_field_index(bounds: Rect, edit: &TextEdit, x: f32, measure: &dyn Fn(&str) -> f32) -> usize
+```
+
 ### Storage Bar
 
 Almacenamiento de un disco: espacio usado, barra por categorías y leyenda.
@@ -2763,29 +2868,6 @@ dokka add title_block
 ```rust
 /// Título y subtítulo centrados en `center_x`, empezando en `top`.
 pub fn title_block(theme: &Theme, center_x: f32, top: f32, title: &str, subtitle: &str) -> [Text; 2]
-```
-
-### Logo Slot
-
-Hueco para tu logo.
-
-Hueco para el logo: un cuadro translúcido redondeado con un texto.
-
-- Módulo: `crate::components::logo_slot`
-- Página con demo: /catalogo/logo_slot
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/logo_slot/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/logo_slot/src/lib.rs
-
-```bash
-dokka add logo_slot
-```
-
-```rust
-/// Lado habitual del hueco.
-pub fn logo_slot_side() -> f32
-
-/// El cuadro y su texto, mientras no pongas tu imagen encima.
-pub fn logo_slot(theme: &Theme, bounds: Rect, label: &str) -> (Panel, Text)
 ```
 
 ## Widgets
@@ -4570,54 +4652,6 @@ pub fn page_header_height() -> f32
 pub fn page_header(theme: &Theme, x: f32, y: f32, width: f32, header: &PageHeader<'_>) -> PageHeaderParts
 ```
 
-### Navigation List
-
-Filas con icono y flecha que abren otra página.
-
-Tarjeta de filas que llevan a otra página: icono de color, nombre y flecha.
-
-- Módulo: `crate::components::navigation_list`
-- Página con demo: /catalogo/navigation_list
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/navigation_list/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/navigation_list/src/lib.rs
-
-```bash
-dokka add navigation_list
-```
-
-```rust
-/// Una fila.
-pub struct NavigationRow<'a> {
-    /// Nombre.
-    pub label: &'a str,
-    /// Color del cuadro del icono.
-    pub color: Color,
-    /// Dibujo blanco del icono.
-    pub glyph: Arc<Drawing>,
-}
-
-/// Piezas que hay que pintar.
-pub struct NavigationParts {
-    /// Tarjeta y resaltado de la fila señalada.
-    pub panels: Vec<Panel>,
-    /// Líneas entre filas.
-    pub dividers: Vec<Divider>,
-    /// Cuadro, dibujo y flecha de cada fila.
-    pub icons: Vec<Icon>,
-    /// Nombres.
-    pub texts: Vec<Text>,
-}
-
-/// Alto de una lista de `rows` filas.
-pub fn navigation_list_height(rows: usize) -> f32
-
-/// Fila bajo el punto, para una lista con su esquina en (`x`, `y`).
-pub fn navigation_list_hit(x: f32, y: f32, width: f32, rows: usize, px: f32, py: f32) -> Option<usize>
-
-/// La lista con su esquina en (`x`, `y`).
-pub fn navigation_list(theme: &Theme, x: f32, y: f32, width: f32, rows: &[NavigationRow<'_>], hovered: Option<usize>) -> NavigationParts
-```
-
 ### Value List
 
 Filas con nombre y valor, con icono opcional.
@@ -4726,146 +4760,9 @@ pub fn dropdown_list_hit(x: f32, y: f32, width: f32, props: &DropdownProps<'_>, 
 pub fn dropdown_list(theme: &Theme, x: f32, y: f32, width: f32, props: &DropdownProps<'_>) -> DropdownParts
 ```
 
-### Inline Editor
-
-Casilla editable con Aplicar y Cancelar.
-
-Casilla editable en una tarjeta: el texto con su cursor y, debajo,
-"Aplicar" y "Cancelar".
-
-- Módulo: `crate::components::inline_editor`
-- Página con demo: /catalogo/inline_editor
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/inline_editor/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/inline_editor/src/lib.rs
-
-```bash
-dokka add inline_editor
-```
-
-```rust
-/// Qué hay bajo un punto.
-pub enum EditorHit {
-    /// El texto.
-    Field,
-    /// "Aplicar".
-    Apply,
-    /// "Cancelar".
-    Cancel,
-}
-
-/// Piezas que hay que pintar.
-pub struct EditorParts {
-    /// La tarjeta.
-    pub panel: Panel,
-    /// Línea entre las dos filas.
-    pub dividers: Vec<Divider>,
-    /// Textos.
-    pub texts: [Text; 3],
-}
-
-/// Alto de la casilla.
-pub fn inline_editor_height() -> f32
-
-/// Qué hay bajo el punto, para una casilla con su esquina en (`x`, `y`).
-pub fn inline_editor_hit(x: f32, y: f32, width: f32, px: f32, py: f32) -> Option<EditorHit>
-
-/// La casilla con su esquina en (`x`, `y`) y el texto `draft`.
-pub fn inline_editor(theme: &Theme, x: f32, y: f32, width: f32, draft: &str) -> EditorParts
-```
-
-### Date Stepper
-
-Fecha y hora al estilo macOS: se elige un número y se cambia con las flechas o el teclado.
-
-Fecha y hora al estilo macOS: se leen de corrido, se toca el número que se
-quiere cambiar y un solo par de flechas lo sube o lo baja. También con el
-teclado: flechas y números. Las flechas son de Liquid Glass.
-
-- Módulo: `crate::components::date_stepper`
-- Página con demo: /catalogo/date_stepper
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/date_stepper/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/date_stepper/src/lib.rs
-
-```bash
-dokka add date_stepper
-```
-
-```rust
-/// Estado de la edición. La app guarda uno.
-pub struct DateEditor {
-    /// Campo elegido, de 0 (día) a 4 (minuto).
-    pub field: usize,
-    // …campos privados
-}
-
-/// Lo que necesita el control.
-pub struct DateStepperProps {
-    /// Día, mes, año (dos cifras), hora y minuto.
-    pub values: [u16; 5],
-    /// Campo resaltado, si el control tiene el foco.
-    pub selected: Option<usize>,
-    /// Flecha que se mantiene: 1 la de subir, -1 la de bajar.
-    pub held: Option<i8>,
-    /// Movimiento de la cápsula de flechas; `Liquid::default()` la deja quieta.
-    pub liquid: Liquid,
-}
-
-/// Lo que se dibuja, en este orden.
-pub struct DateStepper {
-    /// Caja, resaltado del campo, cápsula de flechas y flecha pulsada. La
-    /// cápsula es la tercera: quien quiera darle sombra la tiene ahí.
-    pub panels: [Panel; 4],
-    pub divider: Divider,
-    pub icons: Vec<Icon>,
-    pub texts: Vec<Text>,
-}
-
-/// Qué hay en un punto.
-pub enum DateHit {
-    /// Un número: día, mes, año, hora o minuto.
-    Field(usize),
-    /// Una flecha: 1 sube, -1 baja.
-    Step(i8),
-}
-
-impl DateEditor {
-    /// Elige el campo.
-    pub fn select(&mut self, field: usize)
-    /// Se pulsa una flecha: da un paso y, si se mantiene, `tick` lo repite.
-    pub fn press(&mut self, values: &mut [u16; 5], step: i8)
-    /// Se suelta la flecha.
-    pub fn release(&mut self)
-    /// Flecha que se mantiene: 1 la de subir, -1 la de bajar.
-    pub fn held(&self) -> Option<i8>
-    /// Avanza el tiempo. `true` si ha cambiado la fecha.
-    pub fn tick(&mut self, seconds: f32, values: &mut [u16; 5]) -> bool
-    /// Una tecla: arriba y abajo cambian, izquierda y derecha cambian de campo
-    /// y los números se escriben. `true` si la usó.
-    pub fn key(&mut self, values: &mut [u16; 5], key: &str) -> bool
-}
-
-/// Suma o resta uno al campo; al pasar de un extremo se vuelve por el otro.
-pub fn date_stepper_step(mut values: [u16; 5], field: usize, step: i8) -> [u16; 5]
-
-/// Cápsula de flechas en reposo, a la derecha de `row`.
-pub fn date_stepper_control(row: Rect) -> Rect
-
-/// Mitades de la cápsula: subir y bajar.
-pub fn date_stepper_arrows(row: Rect) -> [Rect; 2]
-
-/// Zona de un número, de 0 (día) a 4 (minuto).
-pub fn date_stepper_field(row: Rect, field: usize) -> Rect
-
-/// Número o flecha que hay en el punto.
-pub fn date_stepper_hit(row: Rect, x: f32, y: f32) -> Option<DateHit>
-
-/// El control, alineado a la derecha de `row`.
-pub fn date_stepper(theme: &Theme, row: Rect, props: &DateStepperProps) -> DateStepper
-```
-
 ### Date Picker
 
-Fecha y hora: calendario que se despliega, calendario en la fila o ruedas.
+Fecha y hora: calendario que se despliega, calendario en la fila, ruedas o campo con flechas.
 
 Selector de fecha y hora con las tres formas de Apple y Liquid Glass:
 
@@ -5048,71 +4945,6 @@ pub const WHEEL_ROW: f32;
 pub const WHEEL_HEIGHT: f32;
 ```
 
-### Reorder List
-
-Lista que se ordena arrastrando, con interruptores.
-
-Lista que se ordena arrastrando: cada fila con su tirador, nombre e interruptor.
-
-- Módulo: `crate::components::reorder_list`
-- Página con demo: /catalogo/reorder_list
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/reorder_list/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/reorder_list/src/lib.rs
-
-```bash
-dokka add reorder_list
-```
-
-```rust
-/// Una fila.
-pub struct ReorderRow<'a> {
-    /// Nombre.
-    pub label: &'a str,
-    /// Su interruptor está encendido.
-    pub on: bool,
-}
-
-/// Fila que se está arrastrando.
-pub struct ReorderDrag {
-    /// Su número en `rows`.
-    pub index: usize,
-    /// Altura del cursor.
-    pub pointer_y: f32,
-}
-
-/// Qué hay bajo un punto.
-pub enum ReorderHit {
-    /// La fila, para empezar a arrastrarla.
-    Row(usize),
-    /// El interruptor de una fila.
-    Switch(usize),
-}
-
-/// Piezas que hay que pintar.
-pub struct ReorderParts {
-    /// Tarjeta, resaltado e interruptores.
-    pub panels: Vec<Panel>,
-    /// Líneas entre filas.
-    pub dividers: Vec<Divider>,
-    /// Tiradores.
-    pub icons: Vec<Icon>,
-    /// Nombres.
-    pub texts: Vec<Text>,
-}
-
-/// Alto de una lista de `rows` filas.
-pub fn reorder_list_height(rows: usize) -> f32
-
-/// Puesto donde caería la fila arrastrada con el cursor en `pointer_y`.
-pub fn reorder_list_target(y: f32, rows: usize, pointer_y: f32) -> usize
-
-/// Qué hay bajo el punto, para una lista con su esquina en (`x`, `y`).
-pub fn reorder_list_hit(x: f32, y: f32, width: f32, rows: usize, px: f32, py: f32) -> Option<ReorderHit>
-
-/// La lista con su esquina en (`x`, `y`).
-pub fn reorder_list(theme: &Theme, x: f32, y: f32, width: f32, rows: &[ReorderRow<'_>], drag: Option<ReorderDrag>) -> ReorderParts
-```
-
 ### Computer Art
 
 Dibujo de un equipo de sobremesa o portátil.
@@ -5194,65 +5026,6 @@ pub fn row_icons(theme: &Theme, drawings: &[Arc<Drawing>]) -> Vec<Icon>
 /// Fila que hay en el punto, si cae en su resaltado dentro del panel: la misma
 /// columna dibujada.
 pub fn row_at(x: f32, y: f32) -> Option<usize>
-```
-
-### Settings Group
-
-Tarjeta de filas para una pantalla de ajustes.
-
-Grupo de filas de ajustes estilo Tahoe: tarjeta clara con filas
-separadas por líneas finas, etiqueta a la izquierda y control a la
-derecha. No sabe qué ajusta cada fila: da la tarjeta, las líneas, las
-etiquetas y la geometría de cada fila para que la isla coloque sus
-interruptores y deslizadores. Las filas pueden medir distinto (el
-deslizador es más alto por sus textos). Sin iconos ni texto dibujado.
-
-- Módulo: `crate::components::settings_group`
-- Página con demo: /catalogo/settings_group
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_group/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/settings_group/src/lib.rs
-
-```bash
-dokka add settings_group
-```
-
-```rust
-/// Una tarjeta de ajustes: dónde empieza, qué filas trae y cuánto mide cada
-/// una. Las filas del deslizador son más altas por sus textos bajo la barra.
-pub struct SettingsGroupProps {
-    /// Borde superior de la tarjeta en la ventana.
-    pub top: f32,
-    /// Etiquetas de sus filas, en orden de arriba abajo.
-    pub rows: Vec<String>,
-    /// Alto de cada fila, en el mismo orden.
-    pub heights: Vec<f32>,
-    /// Ancho de la tarjeta: el del contenido actual (crece con el zoom verde).
-    pub width: f32,
-}
-
-/// Alto de la tarjeta: suma de sus filas.
-pub fn group_height(heights: &[f32]) -> f32
-
-/// Límites de la tarjeta para este ancho de contenido.
-pub fn group_panel_bounds_for(top: f32, total: f32, width: f32) -> Rect
-
-/// Fila para este ancho de contenido: los controles, pegados al margen
-/// derecho, se adaptan solos al ensancharse.
-pub fn row_bounds_for(top: f32, heights: &[f32], index: usize, width: f32) -> Rect
-
-/// Línea para este ancho de contenido.
-pub fn divider_rect_for(top: f32, heights: &[f32], index: usize, width: f32) -> Rect
-
-/// Tarjeta clara con el mismo radio y borde de siempre: cambiar de sección
-/// solo cambia la cantidad de planos, no su estilo.
-pub fn group_panel(theme: &Theme, props: &SettingsGroupProps) -> Panel
-
-/// Líneas finas entre filas, con el divisor del tema.
-pub fn group_dividers(theme: &Theme, props: &SettingsGroupProps) -> Vec<Divider>
-
-/// Etiquetas a la izquierda de cada fila. Las atenuadas (`dim`) van en el
-/// gris de la tarjeta, como el texto "Próximamente".
-pub fn group_labels(theme: &Theme, props: &SettingsGroupProps, dim: &[bool]) -> Vec<Text>
 ```
 
 ### Gradual Blur

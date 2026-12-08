@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
+use crate::inline_editor::{inline_editor, inline_editor_height};
 use dokka_button::{ButtonProps, ButtonStyle, button, button_height};
 use dokka_computer_art::{computer_art, computer_art_side};
 use dokka_date_stepper::{DateStepperProps, date_stepper, date_stepper_arrows, date_stepper_field};
 use dokka_dropdown_list::{
     DropdownProps, dropdown_list, dropdown_list_height, dropdown_list_visible,
 };
-use dokka_inline_editor::{inline_editor, inline_editor_height};
 use dokka_scene::{Color, Panel, Rect, Text, TextAlign};
 use dokka_storage_bar::{StorageSegment, storage_bar, storage_bar_height, storage_color};
 use dokka_theme::settings as measures;

@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 52 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 47 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -44,11 +44,11 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
 - [Search Field](/catalogo/search_field): Casilla de búsqueda. `dokka add search_field`
+- [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
 - [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
 - [Checkbox](/catalogo/checkbox): Casilla de verificación con texto. `dokka add checkbox`
 - [Tag](/catalogo/tag): Etiqueta pequeña de aviso. `dokka add tag`
 - [Title Block](/catalogo/title_block): Título grande con subtítulo. `dokka add title_block`
-- [Logo Slot](/catalogo/logo_slot): Hueco para tu logo. `dokka add logo_slot`
 
 ## Widgets
 
@@ -89,15 +89,10 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 ## Piezas de ventanas
 
 - [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda. `dokka add page_header`
-- [Navigation List](/catalogo/navigation_list): Filas con icono y flecha que abren otra página. `dokka add navigation_list`
 - [Value List](/catalogo/value_list): Filas con nombre y valor, con icono opcional. `dokka add value_list`
 - [Dropdown List](/catalogo/dropdown_list): Casilla que despliega una lista de opciones. `dokka add dropdown_list`
-- [Inline Editor](/catalogo/inline_editor): Casilla editable con Aplicar y Cancelar. `dokka add inline_editor`
-- [Date Stepper](/catalogo/date_stepper): Fecha y hora al estilo macOS: se elige un número y se cambia con las flechas o el teclado. `dokka add date_stepper`
-- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, calendario en la fila o ruedas. `dokka add date_picker`
+- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, calendario en la fila, ruedas o campo con flechas. `dokka add date_picker`
 - [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. `dokka add wheel_picker`
-- [Reorder List](/catalogo/reorder_list): Lista que se ordena arrastrando, con interruptores. `dokka add reorder_list`
 - [Computer Art](/catalogo/computer_art): Dibujo de un equipo de sobremesa o portátil. `dokka add computer_art`
 - [Settings List](/catalogo/settings_list): Barra lateral de una ventana de ajustes. `dokka add settings_list`
-- [Settings Group](/catalogo/settings_group): Tarjeta de filas para una pantalla de ajustes. `dokka add settings_group`
 - [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`

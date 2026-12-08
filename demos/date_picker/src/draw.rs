@@ -1,4 +1,4 @@
-//! Pintado de las tres formas.
+//! Pintado de las formas.
 
 use dokka_date_picker::{
     Parts, WHEEL_HEIGHT, WheelColumn, calendar, date_label, date_picker_card, date_picker_pill,
@@ -197,6 +197,7 @@ impl Demo for PickerDemo {
         match self.style {
             0 => self.compact(ctx, size),
             1 => self.inline_style(ctx, size),
+            3 => self.field.paint(ctx, &self.theme, self.row(size)),
             _ => self.wheel_style(ctx, size),
         }
     }
