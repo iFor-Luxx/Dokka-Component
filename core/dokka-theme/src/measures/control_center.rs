@@ -100,8 +100,6 @@ pub const TEXT_CHARACTERS: usize = 16;
 pub const CAPSULE_TEXT_CHARACTERS: usize = 12;
 /// Tamaño del glifo Lucide: llena el lienzo de 100.
 pub const GLYPH_SIZE: f32 = DRAWING_SIDE;
-/// Cuánto se desplazan las copias que engrosan cada glifo, en el lienzo de 100.
-pub const BOLD_SPREAD: f32 = 2.6;
 
 /// Burbuja "Editar controles" bajo la rejilla, solo sin editar: hueco sobre
 /// ella igual al aire exterior y alto justo para que el centro lleno con

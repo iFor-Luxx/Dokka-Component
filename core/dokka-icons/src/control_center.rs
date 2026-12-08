@@ -13,34 +13,37 @@ use dokka_theme::{control_center as measures, menubar_tray};
 
 const CENTER: f32 = 50.0;
 
-/// El trazo de Lucide es fino: el mismo glifo se repite apenas desplazado en
-/// ocho direcciones para engrosarlo, sin dibujar iconos propios.
+/// El glifo de Lucide con su trazo propio.
 fn glyph(icon: lucide_icons::Icon, size: f32, color: Color) -> Drawing {
-    let straight = measures::BOLD_SPREAD;
-    let diagonal = straight * std::f32::consts::FRAC_1_SQRT_2;
-    let offsets = [
-        (0.0, 0.0),
-        (straight, 0.0),
-        (-straight, 0.0),
-        (0.0, straight),
-        (0.0, -straight),
-        (diagonal, diagonal),
-        (diagonal, -diagonal),
-        (-diagonal, diagonal),
-        (-diagonal, -diagonal),
-    ];
     Drawing {
-        shapes: offsets
-            .into_iter()
-            .map(|(dx, dy)| Shape::Glyph {
-                glyph: char::from(icon),
-                x: CENTER + dx,
-                y: CENTER + dy,
-                size,
-                color,
-            })
-            .collect(),
+        shapes: vec![Shape::Glyph {
+            glyph: char::from(icon),
+            x: CENTER,
+            y: CENTER,
+            size,
+            color,
+        }],
     }
+}
+
+fn triangle(points: [(f32, f32); 3], color: Color) -> Shape {
+    Shape::Triangle { points, color }
+}
+
+/// Dos triángulos rellenos; `forward` los apunta a la derecha.
+fn skip(color: Color, forward: bool) -> Drawing {
+    let shapes = [4.0, 48.0]
+        .into_iter()
+        .map(|x| {
+            let (base, tip) = if forward {
+                (x, x + 48.0)
+            } else {
+                (x + 48.0, x)
+            };
+            triangle([(base, 22.0), (tip, 50.0), (base, 78.0)], color)
+        })
+        .collect();
+    Drawing { shapes }
 }
 
 /// Icono de la barra superior: deslizadores Lucide en blanco, a 20.
@@ -98,24 +101,38 @@ pub fn control_center_muted_icon(color: Color) -> Drawing {
     glyph(lucide_icons::Icon::VolumeX, measures::GLYPH_SIZE, color)
 }
 
+// Los de música van rellenos, con las mismas formas que los de Music Panel.
+
 /// Botón de pista anterior.
 pub fn control_center_previous_icon(color: Color) -> Drawing {
-    glyph(lucide_icons::Icon::SkipBack, measures::GLYPH_SIZE, color)
+    skip(color, false)
 }
 
 /// Botón de reproducir.
 pub fn control_center_play_icon(color: Color) -> Drawing {
-    glyph(lucide_icons::Icon::Play, measures::GLYPH_SIZE, color)
+    Drawing {
+        shapes: vec![triangle([(24.0, 12.0), (90.0, 50.0), (24.0, 88.0)], color)],
+    }
 }
 
 /// Botón de pausa.
 pub fn control_center_pause_icon(color: Color) -> Drawing {
-    glyph(lucide_icons::Icon::Pause, measures::GLYPH_SIZE, color)
+    let bar = |x| Shape::RoundedRect {
+        x,
+        y: 12.0,
+        width: 22.0,
+        height: 76.0,
+        radius: 6.0,
+        color,
+    };
+    Drawing {
+        shapes: vec![bar(21.0), bar(57.0)],
+    }
 }
 
 /// Botón de pista siguiente.
 pub fn control_center_next_icon(color: Color) -> Drawing {
-    glyph(lucide_icons::Icon::SkipForward, measures::GLYPH_SIZE, color)
+    skip(color, true)
 }
 
 /// Botón redondo de Preferencias de Dokka.
