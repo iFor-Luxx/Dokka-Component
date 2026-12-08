@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 52 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 53 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -6936,6 +6936,89 @@ pub const WELL_HEIGHT: f32;
 /// La rueda como imagen de `side` píxeles con el brillo pedido. Guárdala y
 /// vuelve a crearla solo cuando cambie el brillo.
 pub fn color_wheel(side: u32, brightness: f32) -> Arc<Bitmap>
+```
+
+### Combo Box
+
+Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado.
+
+Casilla donde se escribe lo que se quiera o se elige de una lista, como el
+combo box de macOS. Lo escrito a mano no se añade a la lista.
+
+[`combo_box`] dibuja la casilla con su botón, [`combo_list`] la lista de
+debajo, [`combo_matches`] filtra y [`combo_complete`] autocompleta. Lo
+escrito se guarda en un [`TextEdit`].
+
+- Módulo: `crate::components::combo_box`
+- Página con demo: /catalogo/combo_box
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/combo_box/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/combo_box/src/lib.rs
+
+```bash
+dokka add combo_box
+```
+
+```rust
+pub struct ComboProps<'a> {
+    pub placeholder: &'a str,
+    pub focused: bool,
+    pub caret_visible: bool,
+    /// La lista está abierta.
+    pub open: bool,
+}
+
+/// Pinta `field` (como un campo de texto, sin su botón de borrar), luego el
+/// botón y su flecha.
+pub struct ComboParts {
+    pub field: TextFieldParts,
+    pub button: Panel,
+    pub chevron: Icon,
+}
+
+pub enum ComboHit {
+    Text,
+    Button,
+}
+
+pub struct ComboList {
+    /// El fondo: píntalo de cristal.
+    pub panel: Panel,
+    /// La fila resaltada.
+    pub highlight: Option<Panel>,
+    /// Los textos. Se recortan a `panel.bounds`.
+    pub rows: Vec<Text>,
+}
+
+/// Las opciones que coinciden con lo escrito: primero las que empiezan así y
+/// después las que lo contienen. Sin nada escrito, todas.
+pub fn combo_matches(options: &[&str], typed: &str) -> Vec<usize>
+
+/// Completa lo escrito con la primera opción que empiece así y deja
+/// seleccionado lo añadido, para que seguir escribiendo lo sustituya. Llámalo
+/// después de escribir, no después de borrar.
+pub fn combo_complete(options: &[&str], edit: &mut TextEdit)
+
+/// La casilla en `bounds`. `measure` da el ancho de un texto a 14 puntos.
+pub fn combo_box(theme: &Theme, bounds: Rect, edit: &TextEdit, props: &ComboProps, measure: &dyn Fn(&str) -> f32) -> ComboParts
+
+/// Qué hay bajo el punto.
+pub fn combo_hit(bounds: Rect, x: f32, y: f32) -> Option<ComboHit>
+
+pub const COMBO_HEIGHT: f32;
+
+/// La lista con las opciones de `shown` desde la fila `scroll`, desplegada en
+/// `open` (0 a 1). `highlighted` es una posición dentro de `shown`. `None` si
+/// no hay nada que enseñar.
+pub fn combo_list(theme: &Theme, field: Rect, options: &[&str], shown: &[usize], highlighted: Option<usize>, scroll: usize, open: f32) -> Option<ComboList>
+
+/// La posición dentro de las `count` opciones que hay bajo el punto.
+pub fn combo_list_hit(field: Rect, count: usize, scroll: usize, x: f32, y: f32) -> Option<usize>
+
+/// Desde qué fila enseñar para que `at` se vea.
+pub fn combo_scroll(at: usize, scroll: usize, count: usize) -> usize
+
+/// Filas que se ven a la vez; el resto, desplazando.
+pub const COMBO_ROWS: usize;
 ```
 
 ### Gradual Blur

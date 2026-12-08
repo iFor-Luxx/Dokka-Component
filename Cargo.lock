@@ -101,6 +101,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-combo-box"
+version = "0.0.2"
+dependencies = [
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-control-center-panel"
 version = "0.0.2"
 dependencies = [
@@ -247,6 +256,21 @@ dependencies = [
  "dokka-liquid",
  "dokka-scene",
  "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "dokka-window",
+ "dokka-window-controls",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "dokka-demo-combo-box"
+version = "0.0.2"
+dependencies = [
+ "dokka-combo-box",
+ "dokka-liquid",
+ "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
  "dokka-window",
