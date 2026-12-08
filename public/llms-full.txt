@@ -3349,12 +3349,16 @@ pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, pro
 
 ### Network Panel
 
-Estado de la conexión, VPN y acceso a los ajustes.
+Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN.
 
-Panel de red que cuelga de la barra, estilo Tahoe: un solo cristal
-oscuro con título, estado con círculo e internet, línea y ajustes.
-El círculo activo es blanco con icono azul; el apagado, translúcido
-con icono blanco. El icono blanco de la barra sale de `for_bar`.
+Menú de red que cuelga de la barra, como el de macOS Tahoe.
+
+Con Wi-Fi: interruptor, punto de acceso personal, redes conocidas con su
+candado, "Otras redes" (que se despliega) y los ajustes. Con cable: la
+conexión y los ajustes. La VPN, si la hay, va en su propio apartado. La red
+conectada lleva el círculo azul.
+
+No guarda estado ni conecta nada: recibe las redes y devuelve qué se pulsó.
 
 - Módulo: `crate::components::network_panel`
 - Página con demo: /catalogo/network_panel
@@ -3366,7 +3370,7 @@ dokka add network_panel
 ```
 
 ```rust
-/// Dibujos de red ya construidos con los colores de un tema.
+/// Dibujos del menú ya construidos con los colores de un tema.
 /// Se reutilizan entre fotogramas: la plataforma solo repinta
 /// cuando recibe otro dibujo.
 pub struct NetworkIcons {
@@ -3375,60 +3379,111 @@ pub struct NetworkIcons {
 
 /// Tipo de conexión (como `NetworkKind` del modelo).
 pub enum NetworkType {
+    /// Sin conexión: se muestra el menú de Wi-Fi sin red marcada.
     Offline,
+    /// Por cable.
     Ethernet,
+    /// Inalámbrica.
     Wifi,
+    /// Cualquier otra.
     Other,
+}
+
+/// Una red inalámbrica de la lista.
+pub struct Network<'a> {
+    /// Nombre.
+    pub name: &'a str,
+    /// Pide contraseña: lleva candado.
+    pub secure: bool,
+}
+
+/// El punto de acceso de un teléfono.
+pub struct Hotspot<'a> {
+    /// Nombre del teléfono.
+    pub name: &'a str,
+    /// Barras de cobertura, de 0 a 4.
+    pub signal: u8,
+    /// Tecnología móvil, como "5G".
+    pub technology: &'a str,
+    /// Batería del teléfono, de 0 a 1.
+    pub battery: f32,
 }
 
 /// Fila elegible del panel de red.
 pub enum NetworkHit {
+    /// El interruptor del Wi-Fi.
+    Switch,
+    /// El punto de acceso.
+    Hotspot,
+    /// Una red conocida, por su posición.
+    Known(usize),
+    /// Abrir o cerrar "Otras redes".
+    OtherNetworks,
+    /// Una de las otras redes, por su posición.
+    Other(usize),
+    /// Los ajustes de red.
     Settings,
 }
 
-/// Datos que pinta el panel: red real más VPN opcional y resaltado.
-/// Agrupa los argumentos de `network_panel` para no superar el límite
-/// de `clippy::too_many_arguments`.
+/// Lo que pinta el panel.
 pub struct NetworkPanelData<'a> {
-    pub name: &'a str,
+    /// Tipo de conexión actual.
     pub kind: NetworkType,
+    /// Nombre de la red conectada; vacío si no hay ninguna.
+    pub name: &'a str,
+    /// La red conectada llega a internet.
     pub has_internet: bool,
-    /// Nombre de la VPN; `None` o vacío es sin VPN.
+    /// Wi-Fi encendido. Apagado, el menú se queda en el interruptor y los ajustes.
+    pub wifi_on: bool,
+    /// Punto de acceso a mano, si lo hay.
+    pub hotspot: Option<Hotspot<'a>>,
+    /// Redes conocidas.
+    pub known: &'a [Network<'a>],
+    /// El resto de redes.
+    pub others: &'a [Network<'a>],
+    /// "Otras redes" está desplegado.
+    pub expanded: bool,
+    /// Nombre de la VPN conectada; `None` o vacío es sin VPN.
     pub vpn: Option<&'a str>,
+    /// Fila bajo el cursor.
     pub highlighted: Option<NetworkHit>,
 }
 
 impl NetworkIcons {
     pub fn new(theme: &Theme) -> Self
-    /// Dibujo azul para el círculo blanco activo (se mantiene por
-    /// compatibilidad: es el icono de la cabecera).
-    pub fn for_panel(&self, kind: NetworkType) -> Arc<Drawing>
-    /// Icono del círculo según si la conexión está activa.
-    pub fn for_circle(&self, kind: NetworkType, is_active: bool) -> Arc<Drawing>
-    /// Engranaje blanco de la zona de ajustes.
-    pub fn settings(&self) -> &Arc<Drawing>
-    /// Chevrón blanco de la zona de ajustes.
-    pub fn chevron(&self) -> &Arc<Drawing>
-    /// Dibujo blanco para la barra, según el tipo de red.
+    /// Dibujo para la barra, según el tipo de red.
     pub fn for_bar(&self, kind: NetworkType) -> Arc<Drawing>
 }
 
 impl<'a> NetworkPanelData<'a> {
-    /// `true` si hay línea de VPN que dibujar (nombre no vacío).
-    pub fn has_vpn(&self) -> bool
-    /// Nombre de la VPN recortado, si hay línea que dibujar.
+    /// Nombre de la VPN, si hay una que mostrar.
     pub fn vpn_name(&self) -> Option<&'a str>
+    /// `true` si no hay ninguna red ni punto de acceso a mano.
+    pub fn is_empty(&self) -> bool
+    /// `true` si toca el menú de cable en lugar del de Wi-Fi.
+    pub fn is_wired(&self) -> bool
 }
 
-/// Fila de ajustes que hay en el punto, si cae en ella.
-pub fn network_hit(bounds: Rect, x: f32, y: f32, has_vpn: bool) -> Option<NetworkHit>
+/// Qué hay en el punto, si se puede pulsar.
+pub fn network_hit(bounds: Rect, data: &NetworkPanelData, x: f32, y: f32) -> Option<NetworkHit>
 
-/// Alto del panel de red: con VPN cabe una línea más.
-pub fn network_size(has_vpn: bool) -> Size
+/// La fila siguiente (`step` 1) o anterior (-1) a `current`, para el teclado.
+pub fn network_next(data: &NetworkPanelData, current: Option<NetworkHit>, step: isize) -> Option<NetworkHit>
 
-/// Un solo cristal oscuro: título, estado con círculo e internet, línea
-/// de VPN si la hay y ajustes. Sin VPN como antes: sin planos, una línea,
-/// un punto, cuatro textos y dos iconos; con VPN un texto más.
+/// Tamaño del menú: crece con las redes que muestre.
+pub fn network_size(data: &NetworkPanelData) -> Size
+
+/// Dónde va el interruptor del Wi-Fi.
+pub fn network_switch_touch(bounds: Rect) -> Rect
+
+/// Radio de las esquinas del menú.
+pub const NETWORK_PANEL_RADIUS: f32;
+
+/// Mueve el interruptor de un menú ya dibujado según su lente. Devuelve el
+/// tirador abierto, para pintarlo encima de todo.
+pub fn network_animate_switch(theme: &Theme, overlay: &mut Overlay, bounds: Rect, lens: &Lens) -> Option<Panel>
+
+/// El menú entero sobre un solo cristal.
 pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &NetworkPanelData) -> Overlay
 ```
 

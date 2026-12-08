@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 [dependencies]
 dokka-scene.workspace = true
 dokka-theme.workspace = true
+dokka-liquid.workspace = true
 dokka-web-canvas.workspace = true
 dokka-network-panel = { path = "../../components/network_panel" }
 wasm-bindgen.workspace = true

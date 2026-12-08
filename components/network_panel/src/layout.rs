@@ -1,82 +1,58 @@
-//! Posiciones del panel de red, compartidas por el dibujo y el hit.
-//!
-//! Una columna: título, fila de estado con círculo, línea de VPN si la hay,
-//! una línea fina y la fila de ajustes.
+//! Posiciones del menú, compartidas por el dibujo y el hit.
 
-use dokka_scene::Rect;
-use dokka_theme::{network_language as measures, tray_glass as glass};
+use dokka_scene::{Rect, Size};
+use dokka_switch::switch_touch;
+use dokka_theme::settings;
 
-/// Fila del título en negrita arriba a la izquierda.
-pub(crate) fn title_row(bounds: Rect) -> Rect {
-    Rect {
+use crate::NetworkPanelData;
+use crate::rows::{Row, rows};
+
+/// Radio de las esquinas del menú.
+pub const NETWORK_PANEL_RADIUS: f32 = 20.0;
+
+pub(crate) const WIDTH: f32 = 308.0;
+/// Margen arriba y abajo.
+const PAD: f32 = 6.0;
+/// Margen de los textos a los lados.
+pub(crate) const SIDE: f32 = 14.0;
+/// Diámetro del círculo de cada red y su separación del nombre.
+pub(crate) const CIRCLE: f32 = 26.0;
+pub(crate) const CIRCLE_GAP: f32 = 8.0;
+
+/// Cada fila con la zona que ocupa dentro de `bounds`.
+pub(crate) fn placed(bounds: Rect, data: &NetworkPanelData) -> Vec<(Row, Rect)> {
+    let mut y = bounds.y + PAD;
+    rows(data)
+        .into_iter()
+        .map(|row| {
+            let area = Rect {
+                x: bounds.x,
+                y,
+                width: bounds.width,
+                height: row.height(data),
+            };
+            y += area.height;
+            (row, area)
+        })
+        .collect()
+}
+
+/// Tamaño del menú: crece con las redes que muestre.
+pub fn network_size(data: &NetworkPanelData) -> Size {
+    Size {
+        width: WIDTH,
+        height: PAD * 2.0 + rows(data).iter().map(|row| row.height(data)).sum::<f32>(),
+    }
+}
+
+/// Dónde va el interruptor del Wi-Fi.
+pub fn network_switch_touch(bounds: Rect) -> Rect {
+    let header = Rect {
         x: bounds.x,
-        y: bounds.y + measures::PADDING,
-        width: bounds.width,
-        height: measures::TITLE_HEIGHT,
-    }
-}
-
-/// Fila de estado (tipo y nombre, dos líneas) bajo el título.
-pub(crate) fn status_row(bounds: Rect) -> Rect {
-    let title = title_row(bounds);
-    Rect {
-        x: bounds.x + glass::ROW_MARGIN,
-        y: title.y + title.height + measures::TITLE_GAP,
-        width: bounds.width - glass::ROW_MARGIN * 2.0,
-        height: measures::STATUS_HEIGHT,
-    }
-}
-
-/// Fila de VPN (una línea) bajo el estado, solo con VPN activa.
-pub(crate) fn vpn_row(bounds: Rect) -> Rect {
-    let status = status_row(bounds);
-    Rect {
-        x: status.x,
-        y: status.y + status.height + measures::VPN_GAP,
-        width: status.width,
-        height: measures::VPN_ROW_HEIGHT,
-    }
-}
-
-/// Fila compacta de ajustes, bajo la línea. Con VPN baja una fila.
-pub(crate) fn settings_row(bounds: Rect, has_vpn: bool) -> Rect {
-    let status = status_row(bounds);
-    let vpn_extra = if has_vpn {
-        measures::VPN_GAP + measures::VPN_ROW_HEIGHT
-    } else {
-        0.0
+        y: bounds.y + PAD,
+        // `switch_touch` deja su propio margen: se compensa para alinearlo.
+        width: bounds.width - SIDE + settings::CONTENT_PADDING,
+        height: Row::Header.height(&NetworkPanelData::default()),
     };
-    let top = status.y
-        + status.height
-        + vpn_extra
-        + measures::SECTION_GAP
-        + dokka_theme::tray_glass::SEPARATOR_HEIGHT;
-    Rect {
-        x: bounds.x + glass::ROW_MARGIN,
-        y: top,
-        width: bounds.width - glass::ROW_MARGIN * 2.0,
-        height: measures::ROW_HEIGHT,
-    }
-}
-
-/// Línea que separa el estado de los ajustes. Solo geometría; el color
-/// lo pone el dibujo. Con VPN va tras la línea de VPN.
-pub(crate) fn separator_rect(bounds: Rect, has_vpn: bool) -> Rect {
-    let settings = settings_row(bounds, has_vpn);
-    Rect {
-        x: bounds.x + glass::ROW_MARGIN + glass::ROW_INSET,
-        y: settings.y - measures::SECTION_GAP,
-        width: bounds.width - (glass::ROW_MARGIN + glass::ROW_INSET) * 2.0,
-        height: dokka_theme::tray_glass::SEPARATOR_HEIGHT,
-    }
-}
-
-/// Círculo de icono dentro de la fila de estado, a la izquierda.
-pub(crate) fn circle_in(status: Rect) -> Rect {
-    Rect {
-        x: status.x + glass::ROW_INSET,
-        y: status.y + (status.height - measures::CIRCLE) / 2.0,
-        width: measures::CIRCLE,
-        height: measures::CIRCLE,
-    }
+    switch_touch(header)
 }

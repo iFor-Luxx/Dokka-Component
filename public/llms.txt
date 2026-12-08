@@ -62,7 +62,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 - [Menubar](/catalogo/menubar): Barra superior con menú, iconos de estado y hora. `dokka add menubar`
 - [Battery Panel](/catalogo/battery_panel): Batería de tus dispositivos, en lista o en anillos. `dokka add battery_panel`
-- [Network Panel](/catalogo/network_panel): Estado de la conexión, VPN y acceso a los ajustes. `dokka add network_panel`
+- [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. `dokka add network_panel`
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
 - [Music Panel](/catalogo/music_panel): Carátula, título y controles de la canción. `dokka add music_panel`
 - [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio. `dokka add volume_panel`

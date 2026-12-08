@@ -397,6 +397,7 @@ dependencies = [
 name = "dokka-demo-network-panel"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-network-panel",
  "dokka-scene",
  "dokka-theme",
@@ -830,6 +831,7 @@ version = "0.0.2"
 dependencies = [
  "dokka-icons",
  "dokka-scene",
+ "dokka-switch",
  "dokka-theme",
 ]
 
