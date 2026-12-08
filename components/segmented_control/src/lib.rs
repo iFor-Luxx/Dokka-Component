@@ -1,16 +1,25 @@
 //! Segmentado estilo Tahoe para elegir una opción entre varias.
 //!
-//! Cápsula gris con la opción elegida en pastilla blanca de radios
-//! concéntricos y texto centrado en cada tercio. No sabe qué ajusta: recibe
-//! los textos y el índice elegido; si la isla usa otro tipo, lo traduce.
-//! Da dos planos (fondo y pastilla) y un texto por opción, y el segmento
-//! bajo un punto con la misma geometría del dibujo. Los textos caben con el
-//! ancho del tema.
+//! Tres aspectos (`SegmentedStyle`): gris con pastilla blanca (ajustes),
+//! pestañas de cristal y selección rellena de color. Con `SegmentedGlide` la
+//! pastilla se hincha en lente al pulsarla, se arrastra entre opciones y encaja
+//! con calma (`segmented_liquid`, o `segmented_animate` sobre una escena ya
+//! hecha). Para elegir varias a la vez, `segmented_toggles`.
+//!
+//! No sabe qué ajusta: recibe los textos y el índice elegido; si la isla usa
+//! otro tipo, lo traduce.
 
 mod layout;
+mod motion;
 mod props;
+mod toggles;
 mod view;
 
-pub use layout::{segment_bounds, segmented_touch};
-pub use props::SegmentedProps;
-pub use view::{segmented_at, segmented_panels, segmented_texts};
+pub use layout::{segment_bounds, segmented_position, segmented_touch};
+pub use motion::SegmentedGlide;
+pub use props::{SegmentedProps, SegmentedStyle};
+pub use toggles::{Toggles, segmented_toggles};
+pub use view::{
+    segmented_animate, segmented_at, segmented_liquid, segmented_liquid_texts, segmented_panels,
+    segmented_texts,
+};

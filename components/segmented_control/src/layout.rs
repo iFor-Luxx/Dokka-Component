@@ -12,6 +12,15 @@ pub fn segmented_touch(row: Rect) -> Rect {
     }
 }
 
+/// Dónde queda `x` contado en segmentos: 0 es el centro del primero.
+pub fn segmented_position(touch: Rect, count: usize, x: f32) -> f32 {
+    let width = touch.width / count.max(1) as f32;
+    if width <= 0.0 {
+        return 0.0;
+    }
+    ((x - touch.x) / width - 0.5).clamp(0.0, count.saturating_sub(1) as f32)
+}
+
 /// Tercio del segmento `index` dentro de la cápsula, de igual ancho.
 pub fn segment_bounds(touch: Rect, index: usize, count: usize) -> Rect {
     if count == 0 {

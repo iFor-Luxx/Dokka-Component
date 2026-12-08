@@ -9,12 +9,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 dokka-scene.workspace = true
+dokka-liquid.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-segmented-control = { path = "../../components/segmented_control" }
-dokka-settings-group = { path = "../../components/settings_group" }
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "CanvasWindingRule"] }
 
 [lints]
 workspace = true

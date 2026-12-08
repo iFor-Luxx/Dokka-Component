@@ -5,8 +5,9 @@ use dokka_liquid::lens_panel;
 use dokka_model::{DOCK_ICON_SCALE_RANGE, DOCK_MAGNIFICATION_RANGE, DockPosition};
 use dokka_scene::Rect;
 use dokka_settings_window::{
-    Lens, Liquid, SettingsControl, SettingsPage, SettingsValues, SettingsWindow,
-    SettingsWindowProps, StorageItem, Swell, settings_window, settings_window_size, switch_animate,
+    Lens, Liquid, SegmentedGlide, SettingsControl, SettingsPage, SettingsValues, SettingsWindow,
+    SettingsWindowProps, StorageItem, Swell, segmented_animate, segmented_position,
+    settings_window, settings_window_size, switch_animate,
 };
 use dokka_slider::{slider_knob_bounds, slider_track_bounds, slider_value_at};
 use dokka_theme::{Theme, settings};
@@ -18,6 +19,14 @@ const MARGIN: f32 = 24.0;
 const MAX_CHARACTERS: usize = 24;
 const ROW_HEIGHT: f32 = 44.0;
 const WHEEL_STEP: f32 = 40.0;
+
+#[derive(Clone, Copy)]
+struct Segment {
+    touch: Rect,
+    count: usize,
+    control: fn(usize) -> SettingsControl,
+    glide: SegmentedGlide,
+}
 
 struct SettingsDemo {
     /// General con su cabecera grande, hasta que se cierre con la X.
@@ -33,6 +42,8 @@ struct SettingsDemo {
     hovered: Option<SettingsControl>,
     sliding: Option<SettingsControl>,
     swells: [Swell; 2],
+    /// Segmentado en movimiento: su zona, cuántas opciones tiene y a qué ajusta.
+    segment: Option<Segment>,
     /// Interruptores en movimiento.
     switches: Vec<(SettingsControl, Lens)>,
     last_frame: Option<f64>,
@@ -142,7 +153,48 @@ impl SettingsDemo {
         !changed.is_empty()
     }
 
+    /// Pulsa un segmentado: la lente va a la opción. `false` si no lo es.
+    fn press_segment(&mut self, control: SettingsControl, x: f32, window: &SettingsWindow) -> bool {
+        let (make, count, current): (fn(usize) -> SettingsControl, usize, usize) = match control {
+            SettingsControl::Position(_) => (
+                SettingsControl::Position,
+                3,
+                match self.values.dock.position {
+                    DockPosition::Left => 0,
+                    DockPosition::Bottom => 1,
+                    DockPosition::Right => 2,
+                },
+            ),
+            SettingsControl::BatteryStyle(_) => {
+                (SettingsControl::BatteryStyle, 2, self.values.battery_style)
+            }
+            SettingsControl::WeekStart(_) => (
+                SettingsControl::WeekStart,
+                2,
+                usize::from(self.values.monday),
+            ),
+            _ => return false,
+        };
+        let Some(first) = window.bounds_of(make(0)) else {
+            return false;
+        };
+        let touch = Rect {
+            width: first.width * count as f32,
+            ..first
+        };
+        let mut glide = SegmentedGlide::at(current, count);
+        glide.press(segmented_position(touch, count, x));
+        self.segment = Some(Segment {
+            touch,
+            count,
+            control: make,
+            glide,
+        });
+        true
+    }
+
     fn show(&mut self, page: SettingsPage) {
+        self.segment = None;
         self.page = page;
         self.switches.clear();
         self.scroll = 0.0;
@@ -325,6 +377,9 @@ impl Demo for SettingsDemo {
             moving |= self.values.date_editor.tick(seconds.min(0.05), date);
             moving |= self.values.date_editor.held().is_some();
         }
+        if let Some(segment) = &mut self.segment {
+            moving |= segment.glide.tick(seconds.min(0.05));
+        }
         self.switches.retain_mut(|(_, lens)| {
             let moved = lens.tick(seconds);
             moving |= moved;
@@ -349,11 +404,22 @@ impl Demo for SettingsDemo {
                 Some((knob, lens.lift()))
             })
             .collect();
+        let pill = self.segment.and_then(|segment| {
+            segmented_animate(
+                &self.theme,
+                &mut scene.flat_panels,
+                segment.touch,
+                segment.count,
+                &segment.glide,
+            )
+            .map(|pill| (pill, segment.glide.lift()))
+        });
         let painted = paint_scene(ctx, &scene)
             .and_then(|()| self.paint_lenses(ctx, &window))
             .and_then(|()| {
                 lenses
                     .iter()
+                    .chain(pill.iter())
                     .try_for_each(|(knob, lift)| paint_lifted(ctx, knob, *lift))
             });
         ctx.restore();
@@ -382,6 +448,13 @@ impl Demo for SettingsDemo {
                     self.slide(area, x);
                     redraw = true;
                 }
+                if let Some(segment) = &mut self.segment
+                    && segment.glide.is_pressed()
+                {
+                    let at = segmented_position(segment.touch, segment.count, x);
+                    segment.glide.drag(at);
+                    redraw = true;
+                }
                 if let Some((_, pointer)) = &mut self.values.drag {
                     *pointer = y;
                     redraw = true;
@@ -399,7 +472,11 @@ impl Demo for SettingsDemo {
                     }
                     match self.is_on(control) {
                         Some(on) => self.press_switch(control, on),
-                        None => self.click(control, x, y, &window),
+                        None => {
+                            if !self.press_segment(control, x, &window) {
+                                self.click(control, x, y, &window);
+                            }
+                        }
                     }
                 }
                 redraw = true;
@@ -411,6 +488,13 @@ impl Demo for SettingsDemo {
                 self.date_press.cancel();
                 self.values.date_editor.release();
                 redraw |= self.release_switches(&window);
+                if let Some(segment) = &mut self.segment
+                    && segment.glide.is_pressed()
+                {
+                    let chosen = (segment.control)(segment.glide.release());
+                    self.click(chosen, 0.0, 0.0, &window);
+                    redraw = true;
+                }
                 self.drop_row(&window);
                 if matches!(input, Input::Leave) {
                     self.hovered = None;
@@ -534,6 +618,7 @@ pub fn start() -> Result<(), JsValue> {
         sliding: None,
         swells: Default::default(),
         switches: Vec::new(),
+        segment: None,
         last_frame: None,
         nav: Liquid::default(),
         date_press: Liquid::default(),

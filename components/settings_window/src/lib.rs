@@ -21,6 +21,7 @@ mod zone_list;
 
 pub use dokka_date_stepper::DateEditor;
 pub use dokka_nav_pill::Liquid;
+pub use dokka_segmented_control::{SegmentedGlide, segmented_animate, segmented_position};
 pub use dokka_slider::Swell;
 pub use dokka_switch::{Lens, switch_animate};
 pub use props::{SettingsControl, SettingsPage, SettingsValues, SettingsWindowProps, StorageItem};

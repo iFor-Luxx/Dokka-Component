@@ -144,6 +144,7 @@ impl Builder<'_> {
         let props = SegmentedProps {
             options: options.iter().map(|option| (*option).to_owned()).collect(),
             selected,
+            ..SegmentedProps::default()
         };
         self.panels
             .extend(segmented_panels(self.theme, touch, &props));

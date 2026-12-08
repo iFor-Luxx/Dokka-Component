@@ -2371,16 +2371,18 @@ pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
 
 ### Segmented Control
 
-Selector de una opción entre varias.
+Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez.
 
 Segmentado estilo Tahoe para elegir una opción entre varias.
 
-Cápsula gris con la opción elegida en pastilla blanca de radios
-concéntricos y texto centrado en cada tercio. No sabe qué ajusta: recibe
-los textos y el índice elegido; si la isla usa otro tipo, lo traduce.
-Da dos planos (fondo y pastilla) y un texto por opción, y el segmento
-bajo un punto con la misma geometría del dibujo. Los textos caben con el
-ancho del tema.
+Tres aspectos (`SegmentedStyle`): gris con pastilla blanca (ajustes),
+pestañas de cristal y selección rellena de color. Con `SegmentedGlide` la
+pastilla se hincha en lente al pulsarla, se arrastra entre opciones y encaja
+con calma (`segmented_liquid`, o `segmented_animate` sobre una escena ya
+hecha). Para elegir varias a la vez, `segmented_toggles`.
+
+No sabe qué ajusta: recibe los textos y el índice elegido; si la isla usa
+otro tipo, lo traduce.
 
 - Módulo: `crate::components::segmented_control`
 - Página con demo: /catalogo/segmented_control
@@ -2392,27 +2394,90 @@ dokka add segmented_control
 ```
 
 ```rust
-/// Segmentado estilo Tahoe: cápsula gris con la opción elegida en blanco.
+pub struct SegmentedGlide {
+    // …campos privados
+}
+
+/// Aspecto del segmentado.
+pub enum SegmentedStyle {
+    /// Cápsula gris con la elegida en blanco, como en los ajustes.
+    Gray,
+    /// Pestañas sobre una cápsula de cristal, con la elegida en gris.
+    Tabs,
+    /// La elegida rellena de color.
+    Fill,
+}
+
+/// Segmentado estilo Tahoe.
 pub struct SegmentedProps {
     /// Textos de cada segmento, en orden de izquierda a derecha.
     pub options: Vec<String>,
     /// Índice elegido (0 al primero). La isla traduce a su ajuste.
     pub selected: usize,
+    /// Aspecto.
+    pub style: SegmentedStyle,
+}
+
+/// La cápsula, los rellenos de las encendidas y las rayas entre apagadas.
+pub struct Toggles {
+    pub track: Panel,
+    pub fills: Vec<Panel>,
+    pub dividers: Vec<Rect>,
+}
+
+impl SegmentedGlide {
+    /// Quieto en `selected`, de `count` opciones.
+    pub fn at(selected: usize, count: usize) -> Self
+    /// La opción elegida.
+    pub fn selected(&self) -> usize
+    /// Dónde va la pastilla, en segmentos.
+    pub fn position(&self) -> f32
+    /// Cuánto es ya lente: 0 sólida, 1 del todo.
+    pub fn lift(&self) -> f32
+    pub fn is_pressed(&self) -> bool
+    /// Se pulsa en `at` (ver `segmented_position`): va a esa opción.
+    pub fn press(&mut self, at: f32)
+    /// Con el botón pulsado, sigue al cursor.
+    pub fn drag(&mut self, at: f32)
+    /// Se suelta: queda en la opción más cercana al cursor y la devuelve.
+    pub fn release(&mut self) -> usize
+    /// Cambia sin pulsar (teclado o la propia app); viaja igual.
+    pub fn set(&mut self, index: usize)
+    /// Avanza `seconds`; `true` mientras siga cambiando.
+    pub fn tick(&mut self, seconds: f32) -> bool
 }
 
 /// Zona del segmentado, a la derecha de su fila con el mismo aire que el
 /// texto a la izquierda. El dibujo y el golpe usan este rectángulo.
 pub fn segmented_touch(row: Rect) -> Rect
 
+/// Dónde queda `x` contado en segmentos: 0 es el centro del primero.
+pub fn segmented_position(touch: Rect, count: usize, x: f32) -> f32
+
 /// Tercio del segmento `index` dentro de la cápsula, de igual ancho.
 pub fn segment_bounds(touch: Rect, index: usize, count: usize) -> Rect
+
+/// `on` dice cuáles están encendidas; `pop` agranda una (índice y cuánto, con
+/// 0 en reposo).
+pub fn segmented_toggles(theme: &Theme, touch: Rect, on: &[bool], pop: Option<(usize, f32)>) -> Toggles
 
 /// Fondo y pastilla elegida, siempre dos planos: al cambiar de segmento solo
 /// se mueve la pastilla, sin reconstruir capas.
 pub fn segmented_panels(theme: &Theme, touch: Rect, props: &SegmentedProps) -> [Panel; 2]
 
+/// Como `segmented_panels`, con la pastilla donde la lleva el movimiento.
+pub fn segmented_liquid(theme: &Theme, touch: Rect, props: &SegmentedProps, glide: &SegmentedGlide) -> [Panel; 2]
+
+/// Los textos mientras se mueve: manda la opción que la pastilla tiene debajo.
+pub fn segmented_liquid_texts(theme: &Theme, touch: Rect, props: &SegmentedProps, glide: &SegmentedGlide) -> Vec<Text>
+
+/// Mueve la pastilla de un segmentado gris ya dibujado en `panels`. Devuelve
+/// la lente, si lo es, para pintarla encima de todo.
+pub fn segmented_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, count: usize, glide: &SegmentedGlide) -> Option<Panel>
+
 /// Textos centrados en cada tercio: con el ancho del tema caben sin salirse.
-/// El elegido va en tinta, el resto en gris de la tarjeta.
+/// En gris, el elegido va en tinta y el resto apagado; en pestañas todo en
+/// tinta, y en relleno el elegido en blanco.
 pub fn segmented_texts(theme: &Theme, touch: Rect, props: &SegmentedProps) -> Vec<Text>
 
 /// Segmento bajo el punto con la misma geometría del dibujo: la cápsula

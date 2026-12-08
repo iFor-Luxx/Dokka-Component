@@ -61,7 +61,7 @@ export const componentes: Componente[] = [
   { slug: "wheel_picker", nombre: "Wheel Picker", descripcion: "Ruedas que se arrastran, se lanzan y caen en una opción.", disponible: true, demo: demo("wheel_picker"), estilos: [{ id: "hora", nombre: "Hora" }, { id: "fecha", nombre: "Fecha y hora" }], props: [] },
   { slug: "switch", nombre: "Switch", descripcion: "Interruptor de encendido y apagado.", disponible: true, demo: demo("switch"), props: [] },
   { slug: "slider", nombre: "Slider", descripcion: "Deslizador con marca opcional del valor de fábrica.", disponible: true, demo: demo("slider"), props: [] },
-  { slug: "segmented_control", nombre: "Segmented Control", descripcion: "Selector de una opción entre varias.", disponible: true, demo: demo("segmented_control"), props: [] },
+  { slug: "segmented_control", nombre: "Segmented Control", descripcion: "Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez.", disponible: true, demo: demo("segmented_control"), estilos: [{ id: "pestanas", nombre: "Pestañas" }, { id: "relleno", nombre: "Relleno" }, { id: "varias", nombre: "Varias" }], props: [] },
   { slug: "page_dots", nombre: "Page Dots", descripcion: "Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida.", disponible: true, demo: demo("page_dots"), estilos: [{ id: "cristal", nombre: "Cristal" }, { id: "liquido", nombre: "Líquido" }], props: [] },
   { slug: "nav_pill", nombre: "Nav Pill", descripcion: "Botones de anterior y siguiente en una cápsula.", disponible: true, demo: demo("nav_pill"), props: [] },
   { slug: "window_controls", nombre: "Window Controls", descripcion: "Botones de cerrar, minimizar y ampliar la ventana.", disponible: true, demo: demo("window_controls"), props: [] },

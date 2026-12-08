@@ -39,7 +39,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Progress Bar](/catalogo/progress_bar): Progreso en barra, en aro y el indicador giratorio de macOS. `dokka add progress_bar`
 - [Switch](/catalogo/switch): Interruptor de encendido y apagado. `dokka add switch`
 - [Slider](/catalogo/slider): Deslizador con marca opcional del valor de fábrica. `dokka add slider`
-- [Segmented Control](/catalogo/segmented_control): Selector de una opción entre varias. `dokka add segmented_control`
+- [Segmented Control](/catalogo/segmented_control): Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. `dokka add segmented_control`
 - [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. `dokka add page_dots`
 - [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
 - [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`

@@ -470,9 +470,9 @@ dependencies = [
 name = "dokka-demo-segmented-control"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-segmented-control",
- "dokka-settings-group",
  "dokka-theme",
  "dokka-web-canvas",
  "wasm-bindgen",
@@ -867,6 +867,7 @@ dependencies = [
 name = "dokka-segmented-control"
 version = "0.0.2"
 dependencies = [
+ "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
 ]
