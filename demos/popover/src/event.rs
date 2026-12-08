@@ -1,8 +1,6 @@
 //! El contenido de ejemplo: un evento del calendario, en tres tarjetas.
 
-use dokka_popup_panel::{
-    POPOVER_CARD_GAP, POPOVER_INSET, POPOVER_WIDTH, popover_card, popover_close,
-};
+use dokka_popover::{POPOVER_CARD_GAP, POPOVER_INSET, POPOVER_WIDTH, popover_card, popover_close};
 use dokka_scene::{Color, Rect, Size, Text, TextAlign};
 use dokka_theme::Theme;
 use dokka_web_canvas::{paint_panel, paint_text};

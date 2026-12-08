@@ -1,5 +1,7 @@
 //! Demo del Centro de control: arrastra el volumen y el brillo, silencia y reproduce.
 
+mod glass;
+
 use dokka_control_center_panel::{
     ControlCenterHit, ControlCenterIcons, ControlCenterProps, ControlMotionRects, FUSE_BLEND,
     FUSE_REACH, Liquid, control_center_brightness_value, control_center_hit, control_center_lenses,
@@ -14,8 +16,10 @@ use dokka_scene::Overlay;
 use dokka_scene::Rect;
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Demo, Input, Response, centered, paint_backdrop, paint_fluid, paint_lifted, paint_overlay, run,
+    Demo, Input, Response, centered, paint_lifted, paint_overlay, paint_wallpaper, run,
+    site_is_dark,
 };
+use glass::{Glass, Light, Shape};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -27,6 +31,9 @@ enum Drag {
 
 struct CenterDemo {
     theme: Theme,
+    /// Tema de la página con el que se armaron `theme` e `icons`.
+    dark: bool,
+    glass: Glass,
     icons: ControlCenterIcons,
     props: ControlCenterProps,
     drag: Option<Drag>,
@@ -63,7 +70,13 @@ impl Demo for CenterDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
-        paint_backdrop(ctx, size.0, size.1);
+        if site_is_dark() != self.dark {
+            self.dark = site_is_dark();
+            self.theme = glass::theme(self.dark);
+            self.icons = ControlCenterIcons::new(&self.theme);
+        }
+        paint_wallpaper(ctx, size.0, size.1, self.dark)?;
+        self.glass.capture(ctx, self.bounds(size))?;
         let overlay = control_center_liquid(
             &self.theme,
             &self.icons,
@@ -72,7 +85,14 @@ impl Demo for CenterDemo {
             &self.presses,
         );
         let mut overlay = overlay;
-        fluid(ctx, &mut overlay, fluid_blend(&self.presses, FUSE_BLEND))?;
+        paint_pieces(
+            ctx,
+            &self.glass,
+            &mut overlay,
+            fluid_blend(&self.presses, FUSE_BLEND),
+            &self.lights(self.bounds(size)),
+            self.dark,
+        )?;
         paint_overlay(ctx, &overlay)?;
         for (lens, lift) in
             control_center_lenses(&self.theme, &self.icons, self.bounds(size), &self.props)
@@ -105,6 +125,26 @@ impl Demo for CenterDemo {
 }
 
 impl CenterDemo {
+    /// La luz de las piezas pulsadas, donde estén ahora.
+    fn lights(&self, bounds: Rect) -> Vec<Light> {
+        ControlItem::FACTORY_ORDER
+            .into_iter()
+            .filter_map(|item| {
+                let press = &self.presses[item as usize];
+                let rest = control_center_rest(bounds, &self.props, item)?;
+                let now = press.flex(rest);
+                (press.glow() > 0.0).then(|| Light {
+                    center: (
+                        f64::from(now.x + now.width / 2.0),
+                        f64::from(now.y + now.height / 2.0),
+                    ),
+                    radius: f64::from(now.width.max(now.height)) * 0.6,
+                    strength: f64::from(press.glow().min(1.0)),
+                })
+            })
+            .collect()
+    }
+
     /// El cristal: la pieza pulsada crece, se deja arrastrar y vuelve.
     fn touch(&mut self, input: &Input, bounds: Rect) -> bool {
         let before = self.presses;
@@ -209,31 +249,33 @@ impl CenterDemo {
     }
 }
 
-/// Pinta como un solo fluido las piezas que se han acercado y las quita de las
-/// sueltas.
-fn fluid(ctx: &CanvasRenderingContext2d, overlay: &mut Overlay, blend: f32) -> Result<(), JsValue> {
+/// Las piezas, en cristal; las que se han acercado, como un solo fluido. Las
+/// quita de la capa para que `paint_overlay` no las repita.
+fn paint_pieces(
+    ctx: &CanvasRenderingContext2d,
+    glass: &Glass,
+    overlay: &mut Overlay,
+    blend: f32,
+    lights: &[Light],
+    dark: bool,
+) -> Result<(), JsValue> {
+    let tiles = std::mem::take(&mut overlay.tiles);
+    let shadow = overlay.tile_shadow.take();
     // Sin apenas mezcla las piezas se pintan sueltas, con su forma exacta.
-    if blend < 1.0 {
-        return Ok(());
-    }
-    let groups = fuse(&overlay.tiles, FUSE_REACH, blend);
+    let groups = if blend < 1.0 {
+        Vec::new()
+    } else {
+        fuse(&tiles, FUSE_REACH, blend)
+    };
     let mut fused = Vec::new();
-    for group in groups {
-        // Comparten tinte: manda la más encendida.
-        let look = group
-            .members
-            .iter()
-            .filter_map(|&index| overlay.tiles.get(index))
-            .max_by_key(|tile| tile.tint.alpha);
-        if let Some(look) = look {
-            paint_fluid(ctx, &group.outlines, look, overlay.tile_shadow.as_ref())?;
-            fused.extend(group.members);
-        }
+    for group in &groups {
+        let shape = Shape::Fluid(&group.outlines);
+        glass.paint(ctx, &shape, shadow.as_ref(), lights, dark)?;
+        fused.extend(group.members.iter().copied());
     }
-    fused.sort_unstable();
-    for index in fused.into_iter().rev() {
-        if index < overlay.tiles.len() {
-            overlay.tiles.remove(index);
+    for (index, tile) in tiles.iter().enumerate() {
+        if !fused.contains(&index) {
+            glass.paint(ctx, &Shape::Piece(tile), shadow.as_ref(), lights, dark)?;
         }
     }
     Ok(())
@@ -241,7 +283,8 @@ fn fluid(ctx: &CanvasRenderingContext2d, overlay: &mut Overlay, blend: f32) -> R
 
 /// La demo lista para pintar, sola o dentro de otra.
 pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
-    let theme = dokka_theme::light();
+    let dark = site_is_dark();
+    let theme = glass::theme(dark);
     let props = ControlCenterProps {
         network: NetworkState {
             kind: NetworkKind::Wifi,
@@ -271,6 +314,8 @@ pub fn demo() -> Result<impl dokka_web_canvas::Demo, JsValue> {
     Ok(CenterDemo {
         icons: ControlCenterIcons::new(&theme),
         theme,
+        dark,
+        glass: Glass::new()?,
         props,
         drag: None,
         presses: [Liquid::default(); 13],

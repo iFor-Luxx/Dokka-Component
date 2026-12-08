@@ -1,0 +1,22 @@
+[package]
+name = "dokka-demo-notification"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-liquid.workspace = true
+dokka-web-canvas.workspace = true
+dokka-notification = { path = "../../components/notification" }
+dokka-text-field = { path = "../../components/text_field" }
+lucide-icons.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["CanvasRenderingContext2d", "CanvasWindingRule", "Document", "Element", "HtmlCanvasElement", "ImageData", "Window"] }
+
+[lints]
+workspace = true

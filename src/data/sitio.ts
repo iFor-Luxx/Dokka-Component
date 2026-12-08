@@ -69,7 +69,7 @@ export const familias = [
   {
     nombre: "Flotantes",
     descripcion: "Aparecen por encima del resto cuando hacen falta.",
-    slugs: ["tooltip", "menu_panel", "dropdown_menu", "preview_card", "popup_panel"],
+    slugs: ["alert", "notification", "tooltip", "menu_panel", "dropdown_menu", "preview_card", "popover"],
   },
   {
     nombre: "Piezas de ventanas",

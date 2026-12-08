@@ -5,7 +5,7 @@
 mod event;
 
 use dokka_liquid::{Bounce, Glide};
-use dokka_popup_panel::{
+use dokka_popover::{
     POPOVER_HEADER, Popover, popover_beside, popover_close, popover_detached, popover_outline,
 };
 use dokka_scene::{Color, Panel, Rect, Shadow, Size, Text, TextAlign};
@@ -210,7 +210,7 @@ impl PopoverDemo {
         if header > POPOVER_HEADER * 0.6 {
             event::header(ctx, &self.theme, bounds)?;
         }
-        let top = bounds.y + dokka_popup_panel::POPOVER_INSET + header;
+        let top = bounds.y + dokka_popover::POPOVER_INSET + header;
         event::content(ctx, &self.theme, bounds, top)
     }
 }

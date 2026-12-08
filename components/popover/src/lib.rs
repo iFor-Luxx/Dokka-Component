@@ -14,4 +14,4 @@ pub use popover::{
     POPOVER_CARD_GAP, POPOVER_HEADER, POPOVER_INSET, POPOVER_RADIUS, POPOVER_WIDTH, Popover,
     popover_beside, popover_card, popover_close, popover_detached,
 };
-pub use view::{place_above, place_after, place_before, popup_panel, text};
+pub use view::{place_above, place_after, place_before, popover_panel, text};

@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 46 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -79,11 +79,13 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Flotantes
 
+- [Alert](/catalogo/alert): Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. `dokka add alert`
+- [Notification](/catalogo/notification): Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados. `dokka add notification`
 - [Tooltip](/catalogo/tooltip): Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. `dokka add tooltip`
 - [Menu Panel](/catalogo/menu_panel): Menú contextual con punta y submenús, como el de la línea del Dock. `dokka add menu_panel`
 - [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. `dokka add dropdown_menu`
 - [Preview Card](/catalogo/preview_card): Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música. `dokka add preview_card`
-- [Popup Panel](/catalogo/popup_panel): Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola. `dokka add popup_panel`
+- [Popover](/catalogo/popover): Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola. `dokka add popover`
 
 ## Piezas de ventanas
 

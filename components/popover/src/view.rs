@@ -37,7 +37,7 @@ pub fn place_before(size: Size, right: f32, center_y: f32, limit: f32) -> Rect {
     }
 }
 
-pub fn popup_panel(theme: &Theme, bounds: Rect) -> Panel {
+pub fn popover_panel(theme: &Theme, bounds: Rect) -> Panel {
     Panel {
         bounds,
         corner_radius: popup::CORNER_RADIUS,

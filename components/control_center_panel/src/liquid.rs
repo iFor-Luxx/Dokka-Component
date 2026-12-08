@@ -38,6 +38,13 @@ fn local_rest(props: &ControlCenterProps, item: ControlItem) -> Option<Rect> {
     targets.get(item)
 }
 
+/// El mismo tinte, algo más claro y más denso. Sin brillo no cambia, así la
+/// pieza que solo se mueve conserva su color.
+fn lit_tint(tint: Color, glow: f32) -> Color {
+    let up = |value: u8| (f32::from(value) + (255.0 - f32::from(value)) * glow * 0.15) as u8;
+    Color::rgba(up(tint.red), up(tint.green), up(tint.blue), up(tint.alpha))
+}
+
 /// Como `control_center_panel` (sin editar), con las piezas reaccionando:
 /// `presses` lleva un `Liquid` por pieza, en el orden de `ControlItem`.
 pub fn control_center_liquid(
@@ -65,9 +72,7 @@ pub fn control_center_liquid(
         let (x, y) = (local.x + bounds.x, local.y + bounds.y);
         for tile in &mut overlay.tiles {
             if (tile.bounds.x - x).abs() < 0.5 && (tile.bounds.y - y).abs() < 0.5 {
-                let alpha = f32::from(tile.tint.alpha);
-                tile.tint =
-                    Color::rgba(255, 255, 255, (alpha + (255.0 - alpha) * glow * 0.15) as u8);
+                tile.tint = lit_tint(tile.tint, glow);
             }
         }
     }

@@ -9,7 +9,7 @@ dokka-liquid.workspace = true
 dokka-icons.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
-dokka-popup-panel = { path = "../popup_panel" }
+dokka-popover = { path = "../popover" }
 
 [lints]
 workspace = true

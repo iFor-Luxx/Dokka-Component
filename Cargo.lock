@@ -19,6 +19,17 @@ name = "dokka"
 version = "0.0.2"
 
 [[package]]
+name = "dokka-alert"
+version = "0.0.2"
+dependencies = [
+ "dokka-checkbox",
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-app-grid"
 version = "0.0.2"
 dependencies = [
@@ -123,6 +134,20 @@ dependencies = [
  "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
+]
+
+[[package]]
+name = "dokka-demo-alert"
+version = "0.0.2"
+dependencies = [
+ "dokka-alert",
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
@@ -388,6 +413,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-demo-notification"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-notification",
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+ "dokka-web-canvas",
+ "lucide-icons",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "dokka-demo-page-dots"
 version = "0.0.2"
 dependencies = [
@@ -414,11 +454,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-demo-popup-panel"
+name = "dokka-demo-popover"
 version = "0.0.2"
 dependencies = [
  "dokka-liquid",
- "dokka-popup-panel",
+ "dokka-popover",
  "dokka-scene",
  "dokka-theme",
  "dokka-web-canvas",
@@ -837,6 +877,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dokka-notification"
+version = "0.0.2"
+dependencies = [
+ "dokka-liquid",
+ "dokka-scene",
+ "dokka-text-field",
+ "dokka-theme",
+]
+
+[[package]]
 name = "dokka-page-dots"
 version = "0.0.2"
 dependencies = [
@@ -855,7 +905,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "dokka-popup-panel"
+name = "dokka-popover"
 version = "0.0.2"
 dependencies = [
  "dokka-scene",
@@ -868,7 +918,7 @@ version = "0.0.2"
 dependencies = [
  "dokka-icons",
  "dokka-liquid",
- "dokka-popup-panel",
+ "dokka-popover",
  "dokka-scene",
  "dokka-theme",
 ]

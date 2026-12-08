@@ -11,6 +11,7 @@ mod brightness;
 mod capsules;
 mod circles;
 mod edit;
+mod fit;
 mod ghost;
 mod hit;
 mod icons;

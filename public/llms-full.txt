@@ -1,6 +1,6 @@
 ﻿# Dokka Components UI
 
-> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 44 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
+> Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: 46 componentes, desde interruptores y deslizadores hasta centro de control, buscador y cuadrícula de apps. Licencia MIT.
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
@@ -4954,6 +4954,347 @@ pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Op
 
 Aparecen por encima del resto cuando hacen falta.
 
+### Alert
+
+Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña.
+
+Alerta al estilo macOS: icono, título y texto a la izquierda y botones en
+cápsula, centrada sobre una ventana que se oscurece. Puede llevar triángulo
+de precaución, una casilla y un campo de texto o de contraseña.
+
+[`alert`] la dibuja, [`alert_hit`] dice qué se pulsa, [`alert_key`] qué botón
+pulsa una tecla y [`AlertMotion`] la hace aparecer, irse y sacudirse.
+
+- Módulo: `crate::components::alert`
+- Página con demo: /catalogo/alert
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/alert/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/alert/src/lib.rs
+
+```bash
+dokka add alert
+```
+
+```rust
+/// El movimiento de una alerta.
+pub struct AlertMotion {
+    // …campos privados
+}
+
+/// Qué hace un botón, y por tanto cómo se ve y qué tecla lo pulsa.
+pub enum AlertRole {
+    /// El principal, en azul: lo pulsa Intro.
+    Default,
+    /// Cancelar: lo pulsa Escape.
+    Cancel,
+    /// Borra algo: en rojo.
+    Destructive,
+    Normal,
+}
+
+pub struct AlertButton<'a> {
+    /// Un verbo, mejor que "Aceptar".
+    pub label: &'a str,
+    pub role: AlertRole,
+}
+
+/// Qué dice la alerta y cómo está.
+pub struct AlertProps<'a> {
+    pub title: &'a str,
+    /// Texto bajo el título; vacío si no lleva.
+    pub body: &'a str,
+    /// Icono de la app.
+    pub icon: Option<IconImage>,
+    /// Triángulo de precaución, con el icono de la app en pequeño. Con mesura.
+    pub caution: bool,
+    /// Hasta tres, de izquierda a derecha: el principal el último. Si son tres
+    /// o no caben, se apilan con el último arriba.
+    pub buttons: &'a [AlertButton<'a>],
+    /// Texto de la casilla; vacío si no lleva.
+    pub check: &'a str,
+    pub checked: bool,
+    /// Lo escrito en el campo, si la alerta pide algo.
+    pub field: Option<&'a TextEdit>,
+    /// El campo oculta lo escrito.
+    pub secure: bool,
+    pub placeholder: &'a str,
+    /// Fase del parpadeo del cursor.
+    pub caret_visible: bool,
+    pub hovered: Option<usize>,
+    pub pressed: Option<usize>,
+}
+
+/// Qué hay bajo un punto.
+pub enum AlertHit {
+    Button(usize),
+    Check,
+    Field,
+    /// La ✕ del campo.
+    Clear,
+}
+
+/// Lo que hay que pintar, en este orden.
+pub struct AlertParts {
+    /// El oscurecido sobre la ventana.
+    pub dim: Panel,
+    pub glass: Panel,
+    /// El icono de la app, o el triángulo y el icono pequeño.
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub field: Option<TextFieldParts>,
+    pub check: Option<(Panel, Option<Icon>, Text)>,
+    pub buttons: Vec<(Panel, Text)>,
+    // …campos privados
+}
+
+impl AlertMotion {
+    pub fn open() -> Self
+    pub fn close(&mut self)
+    /// Dice que no, como al fallar una contraseña.
+    pub fn shake(&mut self)
+    pub fn is_closing(&self) -> bool
+    pub fn is_gone(&self) -> bool
+    /// Opacidad de la alerta y del oscurecido.
+    pub fn opacity(&self) -> f32
+    pub fn scale(&self) -> f32
+    /// Cuánto está apartada a los lados.
+    pub fn shift(&self) -> f32
+    /// Avanza `seconds`; `true` mientras se mueva.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl<'a> AlertButton<'a> {
+    pub const fn new(label: &'a str, role: AlertRole) -> Self
+}
+
+/// El botón que pulsa la tecla: Intro el principal y Escape el de cancelar.
+pub fn alert_key(buttons: &[AlertButton], key: &str) -> Option<usize>
+
+/// La alerta centrada en `window`, corrida `shift` a los lados (al sacudirse).
+pub fn alert(theme: &Theme, props: &AlertProps, window: Rect, shift: f32, measure: &Measure) -> AlertParts
+
+/// Qué hay bajo el punto.
+pub fn alert_hit(parts: &AlertParts, x: f32, y: f32) -> Option<AlertHit>
+
+pub const ALERT_WIDTH: f32;
+
+pub const ALERT_RADIUS: f32;
+```
+
+### Notification
+
+Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados.
+
+Notificación al estilo macOS: banner de cristal con icono, título y texto.
+Al pasar el cursor salen la ✕ y las acciones, se puede responder ahí mismo,
+se descarta jalándola hacia la derecha y las de una app se apilan.
+
+[`notification`] la dibuja, [`notification_stack`] coloca un grupo y
+[`NotificationMotion`] la hace entrar, esperar e irse sin rebotar.
+
+- Módulo: `crate::components::notification`
+- Página con demo: /catalogo/notification
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/notification/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/notification/src/lib.rs
+
+```bash
+dokka add notification
+```
+
+```rust
+/// El tamaño, la opacidad y el desenfoque de una notificación que brota.
+pub struct NotificationBloom {
+    // …campos privados
+}
+
+/// El movimiento de una notificación.
+pub struct NotificationMotion {
+    // …campos privados
+}
+
+/// Qué dice una notificación y cómo está.
+pub struct NotificationProps<'a> {
+    /// Título; hasta dos líneas.
+    pub title: &'a str,
+    /// Segundo título; vacío si no lleva.
+    pub subtitle: &'a str,
+    /// Texto; hasta tres líneas.
+    pub body: &'a str,
+    /// Icono de la app que avisa.
+    pub icon: Option<IconImage>,
+    /// Botones que salen al pasar el cursor.
+    pub actions: &'a [&'a str],
+    /// La respuesta que se está escribiendo; ocupa el sitio de las acciones.
+    pub reply: Option<&'a TextEdit>,
+    /// Fase del parpadeo del cursor de la respuesta.
+    pub caret_visible: bool,
+    /// Cuánto se han asomado la ✕ y las acciones, de 0 a 1.
+    pub reveal: f32,
+    /// Cuánto se ha abierto la ✕ en "Borrar todo", de 0 a 1.
+    pub clear_all: f32,
+    /// Acción bajo el cursor.
+    pub hovered_action: Option<usize>,
+}
+
+/// Qué hay bajo un punto.
+pub enum NotificationHit {
+    /// La ✕, o "Borrar todo".
+    Close,
+    /// Una acción.
+    Action(usize),
+    /// La casilla de la respuesta.
+    Field,
+    /// El botón de enviar.
+    Send,
+    /// El resto de la notificación: abre la app.
+    Body,
+}
+
+/// El efecto desde que empieza.
+pub struct NotificationRipple {
+    // …campos privados
+}
+
+/// Cómo está en un fotograma.
+pub struct NotificationRippleFrame {
+    // …campos privados
+}
+
+/// Qué se pinta en un punto.
+pub struct NotificationRippleSample {
+    /// De dónde se lee el fondo, respecto al propio punto.
+    pub shift: (f32, f32),
+    /// Radio del desenfoque.
+    pub blur: f32,
+    /// Opacidad de lo movido sobre el fondo quieto.
+    pub shown: f32,
+    /// Separación de los colores en la cresta, en la dirección de la onda.
+    pub split: (f32, f32),
+}
+
+/// Dónde va una del grupo. Se pintan de la última a la primera.
+pub struct NotificationSlot {
+    /// Desde el principio del grupo.
+    pub y: f32,
+    /// Cuánto se estrecha por cada lado.
+    pub inset: f32,
+    pub height: f32,
+    /// Opacidad del icono y el texto: las de detrás no se leen.
+    pub content: f32,
+    pub opacity: f32,
+}
+
+/// El nombre de la app y "Mostrar menos", encima del grupo desplegado.
+pub struct NotificationHeader {
+    pub name: Text,
+    pub less: Panel,
+    pub label: Text,
+    /// Lo que baja el grupo para dejarle sitio.
+    pub height: f32,
+    pub opacity: f32,
+}
+
+/// La ✕ de la esquina, que puede abrirse en "Borrar todo".
+pub struct NotificationClose {
+    pub glass: Panel,
+    /// El aspa, mientras no se haya abierto.
+    pub icon: Icon,
+    pub icon_opacity: f32,
+    pub label: Text,
+    pub label_opacity: f32,
+    /// Opacidad de todo el botón.
+    pub opacity: f32,
+}
+
+/// Lo que hay que pintar, en este orden.
+pub struct NotificationParts {
+    pub glass: Panel,
+    pub icon: Icon,
+    pub texts: Vec<Text>,
+    /// Botones de las acciones.
+    pub actions: Vec<(Panel, Text)>,
+    /// La casilla de la respuesta.
+    pub reply: Option<TextFieldParts>,
+    /// El botón de enviar, con su flecha.
+    pub send: Option<(Panel, Icon)>,
+    /// Opacidad de las acciones; se recortan al cristal.
+    pub row_opacity: f32,
+    pub close: Option<NotificationClose>,
+}
+
+impl NotificationBloom {
+    /// Avanza `seconds`; `true` mientras cambie.
+    pub fn tick(&mut self, seconds: f32, leaving: bool) -> bool
+    pub fn scale(&self) -> f32
+    pub fn opacity(&self) -> f32
+    /// Desenfoque del contenido, en píxeles lógicos.
+    pub fn blur(&self) -> f32
+    pub fn is_gone(&self) -> bool
+}
+
+impl NotificationMotion {
+    /// Llega desde fuera. Con `lifetime` es temporal y se va sola.
+    pub fn arrive(lifetime: Option<f32>) -> Self
+    /// En su sitio desde el principio, con su cuenta si es temporal.
+    pub fn in_place(lifetime: Option<f32>) -> Self
+    /// Ya en su sitio, sin entrar.
+    pub fn resting() -> Self
+    /// Con el cursor encima salen sus botones y no se va.
+    pub fn hover(&mut self, hovered: bool)
+    /// Sale por la derecha.
+    pub fn leave(&mut self)
+    pub fn press(&mut self, x: f32)
+    pub fn drag(&mut self, x: f32)
+    /// Al soltar: `true` si fue un clic y no un tirón.
+    pub fn release(&mut self) -> bool
+    pub fn is_held(&self) -> bool
+    pub fn is_leaving(&self) -> bool
+    /// Se va porque la jalaron fuera.
+    pub fn is_thrown(&self) -> bool
+    /// Ya salió del todo: se puede quitar.
+    pub fn is_gone(&self) -> bool
+    /// Lo que está corrida hacia la derecha.
+    pub fn offset(&self) -> f32
+    /// Cuánto se han asomado sus botones, de 0 a 1.
+    pub fn reveal(&self) -> f32
+    /// Avanza `seconds`; `true` mientras se mueva o esté contando para irse.
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl NotificationRipple {
+    /// Avanza `seconds`; `true` mientras dure.
+    pub fn tick(&mut self, seconds: f32) -> bool
+    /// Nada antes de empezar ni al terminar.
+    pub fn frame(&self) -> Option<NotificationRippleFrame>
+}
+
+impl NotificationRippleFrame {
+    /// El punto a (`dx`, `dy`) del centro.
+    pub fn at(&self, dx: f32, dy: f32) -> NotificationRippleSample
+}
+
+/// Hasta dónde llega desde el punto, en píxeles lógicos.
+pub const NOTIFICATION_RIPPLE_REACH: f32;
+
+/// Coloca un grupo con los altos `heights`; `open` va de apilado (0) a lista (1).
+pub fn notification_stack(heights: &[f32], open: f32) -> Vec<NotificationSlot>
+
+pub fn notification_header(theme: &Theme, name: &str, x: f32, y: f32, open: f32, measure: &Measure) -> NotificationHeader
+
+/// Hueco entre las desplegadas.
+pub const NOTIFICATION_STACK_GAP: f32;
+
+/// La notificación con su esquina superior izquierda en (`x`, `y`). Su alto
+/// sale en `glass.bounds`.
+pub fn notification(theme: &Theme, props: &NotificationProps, x: f32, y: f32, measure: &Measure) -> NotificationParts
+
+/// Qué hay bajo el punto en la notificación ya dibujada.
+pub fn notification_hit(parts: &NotificationParts, x: f32, y: f32) -> Option<NotificationHit>
+
+pub const NOTIFICATION_WIDTH: f32;
+
+pub const NOTIFICATION_RADIUS: f32;
+```
+
 ### Tooltip
 
 Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock.
@@ -5387,7 +5728,7 @@ pub fn preview_card(theme: &Theme, buttons: &WindowButtonIcons, bounds: Rect, wi
 pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
 ```
 
-### Popup Panel
+### Popover
 
 Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola.
 
@@ -5398,13 +5739,13 @@ cabecera con su botón de cerrar.
 
 El contenido lo pone quien lo usa, en tarjetas (`popover_card`).
 
-- Módulo: `crate::components::popup_panel`
-- Página con demo: /catalogo/popup_panel
-- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popup_panel/src
-- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/popup_panel/src/lib.rs
+- Módulo: `crate::components::popover`
+- Página con demo: /catalogo/popover
+- Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popover/src
+- Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/blob/main/demos/popover/src/lib.rs
 
 ```bash
-dokka add popup_panel
+dokka add popover
 ```
 
 ```rust
@@ -5458,7 +5799,7 @@ pub fn place_after(size: Size, left: f32, center_y: f32, limit: f32) -> Rect
 /// sin salirse de un alto `limit`.
 pub fn place_before(size: Size, right: f32, center_y: f32, limit: f32) -> Rect
 
-pub fn popup_panel(theme: &Theme, bounds: Rect) -> Panel
+pub fn popover_panel(theme: &Theme, bounds: Rect) -> Panel
 
 pub fn text(theme: &Theme, content: String, center: (f32, f32), size: f32, is_bold: bool) -> Text
 ```

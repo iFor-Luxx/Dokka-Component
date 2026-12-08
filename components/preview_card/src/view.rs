@@ -4,7 +4,7 @@ use dokka_theme::{Theme, popup as measures, typography};
 use super::media_controls::media_controls;
 use super::window_buttons::{button_icons, window_button_areas};
 use super::{MediaIcons, NowPlaying, PreviewHover, PreviewWindow, WindowButtonIcons};
-use dokka_popup_panel::{popup_panel, text};
+use dokka_popover::{popover_panel, text};
 
 /// Con música no hay títulos: la imagen y los botones bastan.
 pub fn preview_size(windows: usize, has_media: bool) -> Size {
@@ -63,7 +63,7 @@ pub fn preview_card(
     let hovered_valid = hovered.filter(|hovered| hovered.index < windows.len());
 
     Overlay {
-        panel: popup_panel(theme, bounds),
+        panel: popover_panel(theme, bounds),
         tiles: Vec::new(),
         panel_shadow: None,
         tile_shadow: None,

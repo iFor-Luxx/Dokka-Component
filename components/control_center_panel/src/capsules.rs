@@ -7,9 +7,17 @@ use dokka_scene::Rect;
 use dokka_theme::{Theme, control_center as measures};
 
 use super::ControlCenterProps;
+use super::fit::fit;
 use super::icons::ControlCenterIcons;
 use super::layout::{ControlLayout, capsule_circle, capsule_text_x};
-use super::paint::{Pieces, flat, picture, shorten_to, subtitle_sized, tile, title_sized};
+use super::paint::{Pieces, flat, picture, subtitle_sized, tile, title_sized};
+
+/// Hueco hasta el borde redondo de la derecha.
+const TEXT_MARGIN: f32 = 13.0;
+/// Media distancia entre las dos líneas.
+const LINE_HALF: f32 = 8.0;
+const SMALLEST_TITLE: f32 = 11.0;
+const SMALLEST_SUBTITLE: f32 = 10.0;
 
 /// Suma las cápsulas visibles: cristal, círculo interior, textos e iconos.
 pub(crate) fn add_capsules(
@@ -41,21 +49,13 @@ fn add_network(
         measures::CAPSULE_CIRCLE_SIDE / 2.0,
         circle_tint(theme, connected),
     ));
-    let middle = network.y + network.height / 2.0;
-    pieces.push_text(title_sized(
+    add_lines(
+        pieces,
         theme,
-        capsule_text_x(network),
-        middle - measures::CAPSULE_TEXT_HALF,
-        shorten_to(&network_name(props), measures::CAPSULE_TEXT_CHARACTERS),
-        measures::CAPSULE_TITLE_SIZE,
-    ));
-    pieces.push_text(subtitle_sized(
-        theme,
-        capsule_text_x(network),
-        middle + measures::CAPSULE_TEXT_HALF,
-        shorten_to(&network_status(props), measures::CAPSULE_TEXT_CHARACTERS),
-        measures::CAPSULE_SUBTITLE_SIZE,
-    ));
+        network,
+        &network_name(props),
+        &network_status(props),
+    );
     pieces.push_icon(picture(
         theme,
         icons.network_glyph(&props.network, connected),
@@ -71,27 +71,36 @@ fn add_prefs(pieces: &mut Pieces, theme: &Theme, prefs: Rect, icons: &ControlCen
         measures::CAPSULE_CIRCLE_SIDE / 2.0,
         theme.tray.circle,
     ));
-    let middle = prefs.y + prefs.height / 2.0;
-    pieces.push_text(title_sized(
-        theme,
-        capsule_text_x(prefs),
-        middle - measures::CAPSULE_TEXT_HALF,
-        shorten_to("Preferencias", measures::CAPSULE_TEXT_CHARACTERS),
-        measures::CAPSULE_TITLE_SIZE,
-    ));
-    pieces.push_text(subtitle_sized(
-        theme,
-        capsule_text_x(prefs),
-        middle + measures::CAPSULE_TEXT_HALF,
-        shorten_to("Dokka", measures::CAPSULE_TEXT_CHARACTERS),
-        measures::CAPSULE_SUBTITLE_SIZE,
-    ));
+    add_lines(pieces, theme, prefs, "Preferencias", "Sistema");
     pieces.push_icon(picture(
         theme,
         &icons.preferences,
         capsule_circle(prefs),
         measures::CIRCLE_ICON_SIDE,
     ));
+}
+
+/// Título y subtítulo, juntos y centrados en la cápsula, con su margen a la derecha.
+fn add_lines(pieces: &mut Pieces, theme: &Theme, capsule: Rect, title: &str, status: &str) {
+    let x = capsule_text_x(capsule);
+    let space = capsule.x + capsule.width - x - TEXT_MARGIN;
+    let middle = capsule.y + capsule.height / 2.0;
+    let (title, size) = fit(
+        title,
+        space,
+        measures::CAPSULE_TITLE_SIZE,
+        SMALLEST_TITLE,
+        true,
+    );
+    pieces.push_text(title_sized(theme, x, middle - LINE_HALF, title, size));
+    let (status, size) = fit(
+        status,
+        space,
+        measures::CAPSULE_SUBTITLE_SIZE,
+        SMALLEST_SUBTITLE,
+        false,
+    );
+    pieces.push_text(subtitle_sized(theme, x, middle + LINE_HALF, status, size));
 }
 
 /// Tinte del círculo de la cápsula: blanco si hay red, cristal apagado si no.

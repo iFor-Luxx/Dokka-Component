@@ -18,7 +18,17 @@ dokka-web-canvas.workspace = true
 dokka-control-center-panel = { path = "../../components/control_center_panel" }
 dokka-model.workspace = true
 wasm-bindgen.workspace = true
-web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
+web-sys = { workspace = true, features = [
+    "CanvasGradient",
+    "CanvasPattern",
+    "CanvasRenderingContext2d",
+    "CanvasWindingRule",
+    "Document",
+    "DomMatrix",
+    "Element",
+    "HtmlCanvasElement",
+    "Window",
+] }
 
 [lints]
 workspace = true

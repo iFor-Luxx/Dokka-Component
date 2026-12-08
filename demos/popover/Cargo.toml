@@ -1,5 +1,5 @@
 [package]
-name = "dokka-demo-popup-panel"
+name = "dokka-demo-popover"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -12,7 +12,7 @@ dokka-liquid.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
-dokka-popup-panel = { path = "../../components/popup_panel" }
+dokka-popover = { path = "../../components/popover" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 
