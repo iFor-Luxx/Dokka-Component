@@ -1,88 +1,104 @@
 <h1 align="center">Dokka Components UI</h1>
 
 <p align="center">
-  Librería de componentes de interfaz escritos en Rust para Windows nativo. Copia el código, hazlo tuyo.
-</p>
-
-<p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-blue?style=flat-square" alt="Licencia MIT" /></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-2024_edition-orange?style=flat-square" alt="Rust edición 2024" /></a>
-  <a href="#catálogo"><img src="https://img.shields.io/badge/Componentes-53-violet?style=flat-square" alt="53 componentes" /></a>
+  <img src="https://img.shields.io/badge/Componentes-53-violet?style=flat-square" alt="53 componentes" />
   <a href="https://github.com/iFor-Luxx/Dokka-Component"><img src="https://img.shields.io/badge/Código-abierto-emerald?style=flat-square" alt="Código abierto" /></a>
 </p>
 
-<h3 align="center"><a href="https://dokka-component.pages.dev">Sitio</a> &nbsp;·&nbsp; <a href="https://dokka-component.pages.dev/#catalogo">Catálogo</a> &nbsp;·&nbsp; <a href="https://dokka-component.pages.dev/#instalacion">Instalación</a> &nbsp;·&nbsp; <a href="https://dokka-component.pages.dev/llms.txt">llms.txt</a></h3>
+<h2 align="center">Componentes de escritorio con acabado macOS, en Rust nativo.</h2>
 
 <p align="center">
-  <img src="./Frame%203.webp" alt="Dokka Components UI: documentación con barra lateral, 53 componentes y demos interactivas" width="960" />
+  En web tienes miles de librerías UI. En Windows + Rust no hay nada: todo toca crearlo de cero. Dokka Components UI es esa pieza que falta: interruptores, deslizadores, dock, spotlight, centro de control, ventanas, tablas y más, con Liquid Glass y movimiento elástico. Sin webview, sin runtime.
 </p>
 
-<h2 align="center">Interfaces de escritorio con acabado macOS</h2>
+<h3 align="center"><code>cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka</code> &nbsp;·&nbsp; <code>dokka add button</code></h3>
 
 <p align="center">
-  Superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente. Desde piezas básicas (interruptores, deslizadores, selectores) hasta paneles completos de batería, red, sonido y música, centro de control, calendario, buscador, cuadrícula de aplicaciones y menús contextuales. Con Liquid Glass y movimiento elástico.
+  <img src="./Frame%203.webp" alt="Dokka Components UI en acción" width="960" />
 </p>
 
-- **El código es tuyo.** `dokka add <componente>` copia el fuente a tu proyecto: cámbialo y adáptalo.
-- **Sin marco de trabajo.** Cada componente devuelve qué dibujar (paneles, textos e iconos); el renderizador de tu aplicación lo pinta. No impone ventanas ni runtimes.
-- **Demos reales.** Cada componente tiene demo interactiva (Rust compilado a WASM) con su comando de instalación y su código a la vista.
-- **Pensado para agentes.** `llms.txt` y `llms-full.txt` con instalación, funcionamiento y firmas públicas de todos los componentes.
+## Cómo funciona
 
-## Catálogo
+Tu aplicación guarda el estado. El componente devuelve qué dibujar: paneles, textos e iconos con su posición y color. Tu renderizador lo pinta. Así no impone ventanas ni marcos de trabajo.
 
-53 componentes y pantallas: interruptores, deslizadores, selectores de color, ventanas, tablas, barras laterales, alertas, notificaciones, centro de control, dock, spotlight, menubar y más. Explóralos en el [catálogo](https://dokka-component.pages.dev/#catalogo), cada uno con demo, guía de uso («dónde usarlo», «dónde evitarlo», «cómo usarlo») y código fuente.
+```rust
+use dokka_scene::{Panel, Rect};
+use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
 
-## Instalar un componente
+const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
 
-Una sola vez, instala el comando:
+/// El estado vive en tu aplicación, no en el componente.
+pub struct Ajustes {
+    pub wifi: bool,
+}
+
+impl Ajustes {
+    pub fn dibujar(&self) -> [Panel; 2] {
+        let tema = dokka_theme::light();
+        switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
+    }
+
+    pub fn clic(&mut self, x: f32, y: f32) {
+        let zona = switch_touch(FILA);
+        let dentro_x = x >= zona.x && x < zona.x + zona.width;
+        let dentro_y = y >= zona.y && y < zona.y + zona.height;
+        if dentro_x && dentro_y {
+            self.wifi = !self.wifi;
+        }
+    }
+}
+```
+
+El recorrido de los datos: tu aplicación → componente → piezas → renderizador → pantalla.
+
+## Características
+
+- **El código es tuyo.** `dokka add <componente>` copia el fuente a tu proyecto: cambia medidas, formas o comportamiento.
+- **Sin dependencias pesadas.** Un componente solo conoce el núcleo (`dokka-scene`, `dokka-theme`, `dokka-model`, `dokka-icons`) y, si lo necesita, otro componente declarado en su `Cargo.toml`.
+- **Teclado y foco incluidos.** Varios componentes traen funciones de ayuda (`table_step`, `sidebar_step`, `alert_key`, `sheet_key`…); el foco y los lectores los pone tu aplicación.
+- **Motor líquido.** `dokka-liquid` da movimiento elástico y aspecto de cristal a cualquier pieza (`Liquid`, `Glide`, `Lens`, `Swell`…), reutilizable fuera de los componentes.
+- **Tu tema.** Un tema claro con colores públicos que puedes modificar para un modo oscuro, sin tocar ningún componente.
+- **Solo lo que necesitas.** Cada componente se añade por separado, del interruptor suelto a las ventanas completas.
+
+## Componentes
+
+| Familia | Qué incluye |
+| --- | --- |
+| Pantallas | Ventanas completas ya armadas: ajustes, instalador, actualización, galería de controles, barra de menús, cuadrícula de apps |
+| Controles básicos | Botón, barra de progreso, interruptor, deslizador, control segmentado, puntos de página, píldora, controles de ventana, buscador, campo de texto, barra de herramientas, barra de almacenamiento, casilla, etiqueta |
+| Widgets | Información a la vista sobre el escritorio (calendario, reloj, batería, tiempo, música, recordatorios) |
+| Dock | La barra de apps y sus piezas, con etiqueta y vista previa |
+| Barra superior | Batería, red, idioma, música, volumen, avisos de actualización, fondo y centro de control |
+| Apps y búsqueda | Mosaico de app y buscador del sistema |
+| Flotantes | Alerta, hoja, notificación, ayuda contextual, menús, tarjeta de vista previa y popover |
+| Ventanas | Ventana, barra lateral, tabla, pasos, desplegable, casilla de color, casilla combinada, desenfoque progresivo y piezas de ventana |
+
+## Instalación
+
+Requiere Rust 1.88 o superior (edición 2024). Instala el comando una sola vez:
 
 ```bash
 cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka
 ```
 
-En la carpeta de tu proyecto (edición 2024), añade el que necesites:
+En la carpeta de tu proyecto, añade componentes:
 
 ```bash
 dokka add switch
+dokka add dock
 ```
 
-Eso copia el código a `src/components/switch/`, declara el módulo y añade las bases (`dokka-scene`, `dokka-theme`, …). Los componentes no están en crates.io: viven en tu proyecto.
-
-## Para agentes de IA
-
-| Recurso | Contenido |
-| --- | --- |
-| [`/llms.txt`](https://dokka-component.pages.dev/llms.txt) | Índice de la documentación para agentes |
-| [`/llms-full.txt`](https://dokka-component.pages.dev/llms-full.txt) | Documentación completa: instalación, tipos base y firmas públicas de todos los componentes |
-
-## Ejecutar en local
-
-El sitio (Astro + React + Tailwind) vive en la raíz del repo. Requiere [Bun](https://bun.sh):
-
-```bash
-bun install
-bun run dev
-```
-
-Abre http://localhost:4321.
-
-Las demos son el componente Rust real compilado a WASM (requiere `wasm-bindgen-cli 0.2.130` y el destino `wasm32-unknown-unknown`):
-
-```bash
-cargo build -p dokka-demo-switch --target wasm32-unknown-unknown --release
-wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section --out-dir public/demos/switch target/wasm32-unknown-unknown/release/dokka_demo_switch.wasm
-```
+Los componentes no están en crates.io: el comando copia su código a `src/components/` y añade las bases al `Cargo.toml`.
 
 ## Estructura
 
 ```text
-core/                base compartida (scene, model, theme, icons, liquid)
-components/<nombre>/ un crate por componente
-demos/<nombre>/      una demo WASM por componente
-render/              pintores (web sobre canvas, Windows nativo)
+core/                base compartida: scene, model, theme, icons, liquid
+components/<nombre>/ un crate por componente, con su Cargo.toml
+render/              pintores de referencia (web sobre canvas, Windows nativo)
 cli/                 comando `dokka` (init, add, list)
-src/                 sitio Astro (una sola página + /catalogo/[nombre])
-public/demos/        demos compiladas
 ```
 
 ## Licencia
