@@ -22,7 +22,7 @@ const orden = [{ id: "orden", label: "para tu IA", cmd: ordenParaIA }]
   <p class="text-muted-foreground">Se instala una vez, con Rust.</p>
   <InstallCommand client:load comandos={mcp} language="bash" />
   <p class="text-muted-foreground">Después, conéctalo a tu asistente:</p>
-  <InstallCommand client:load comandos={conectar} language="json" />
+  <InstallCommand client:load comandos={conectar} language="text" />
   <dl class="divide-y rounded-xl border">
     {funcionesMcp.map((f) => (
       <div class="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
