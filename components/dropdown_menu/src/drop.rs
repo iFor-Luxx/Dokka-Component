@@ -148,11 +148,13 @@ impl DropdownDrop {
         true
     }
 
-    /// La gota entre el botón `trigger` y el menú `menu`, que comparte con él la
-    /// esquina derecha.
+    /// La gota entre el botón `trigger` y el menú `menu`. Si el menú comparte con
+    /// él la esquina derecha crece hacia la izquierda; si comparte la izquierda,
+    /// hacia la derecha, en espejo.
     pub fn frame(&self, trigger: Rect, menu: Rect) -> DropFrame {
         let t = clamp(self.value);
         let up = menu.y < trigger.y - 0.5;
+        let rightward = menu.x + menu.width / 2.0 > trigger.x + trigger.width / 2.0;
         let radius = metrics(DropdownStyle::Compact).radius;
         let extra = (menu.height - trigger.height).max(0.0);
         let drop = (1.85 * trigger.height).min(0.3 * extra);
@@ -168,13 +170,20 @@ impl DropdownDrop {
         let tall = (width * stretch).min(menu.height - fall);
         let height =
             (trigger.height * (1.0 - 0.2 * dip) + (menu.height - trigger.height) * grown).max(tall);
-        let left = menu.width - width - 0.41 * trigger.width * curve(&INSET, t);
+        let inset = 0.41 * trigger.width * curve(&INSET, t);
+        // Hacia la derecha, si el borde de la pantalla corrió el menú, la gota
+        // sale igualmente del botón.
+        let left = if rightward {
+            inset + (trigger.x - menu.x) * (1.0 - grown)
+        } else {
+            menu.width - width - inset
+        };
         let top = if up {
             menu.height - fall - height
         } else {
             fall
         };
-        let side = if up { -1.0 } else { 1.0 };
+        let side = if up != rightward { -1.0 } else { 1.0 };
         let lean = (side * curve(&TILT, t)).to_radians();
 
         let round = width.min(height) / 2.0;
@@ -289,6 +298,19 @@ mod tests {
         drop.set(false);
         run(&mut drop, 2.0);
         assert!(!drop.is_visible());
+    }
+
+    #[test]
+    fn to_the_right_it_also_starts_on_the_button() {
+        let menu = Rect { x: 260.0, ..MENU };
+        let mut drop = DropdownDrop::default();
+        drop.set(true);
+        let start = drop.frame(TRIGGER, menu);
+        assert_eq!(start.center.0, 280.0);
+        run(&mut drop, 0.08);
+        assert!(drop.frame(TRIGGER, menu).lean < 0.0);
+        run(&mut drop, 1.0);
+        assert_eq!(drop.frame(TRIGGER, menu).center.0, 360.0);
     }
 
     #[test]

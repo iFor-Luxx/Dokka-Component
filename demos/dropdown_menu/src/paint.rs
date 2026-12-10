@@ -10,13 +10,14 @@ use web_sys::CanvasRenderingContext2d;
 
 use crate::rows::glyph;
 
-pub(crate) const SHADOW: Shadow = Shadow {
+pub const SHADOW: Shadow = Shadow {
     color: Color::rgba(0, 0, 0, 70),
     blur: 30.0,
     offset: (0.0, 12.0),
 };
 
-pub(crate) fn theme(dark: bool) -> Theme {
+/// Los colores del menú en claro y en oscuro.
+pub fn theme(dark: bool) -> Theme {
     let mut theme = dokka_theme::light();
     if dark {
         theme.menu.background = Color::rgba(12, 12, 14, 170);
@@ -41,7 +42,7 @@ fn chevron_or_dots(
 }
 
 /// Lo que lleva el botón: "Opciones" con su flecha, o tres puntos.
-pub(crate) fn face(
+pub fn face(
     ctx: &CanvasRenderingContext2d,
     theme: &Theme,
     style: DropdownStyle,
@@ -69,7 +70,7 @@ pub(crate) fn face(
 }
 
 /// El botón: de cristal, en píldora o redondo según su ancho.
-pub(crate) fn button(
+pub fn button(
     ctx: &CanvasRenderingContext2d,
     theme: &Theme,
     style: DropdownStyle,
@@ -91,7 +92,8 @@ pub(crate) fn button(
     face(ctx, theme, style, trigger)
 }
 
-pub(crate) fn glass(ctx: &CanvasRenderingContext2d, mut overlay: Overlay) -> Result<(), JsValue> {
+/// El menú asentado: su sombra, la gota de cristal y encima las filas.
+pub fn glass(ctx: &CanvasRenderingContext2d, mut overlay: Overlay) -> Result<(), JsValue> {
     paint_shadow(ctx, &overlay.panel, &SHADOW)?;
     paint_drop(ctx, &overlay.panel)?;
     // El cristal ya está pintado: la escena solo pone lo que va encima.

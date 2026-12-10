@@ -242,45 +242,24 @@ impl MenuDemo {
         if self.style != DropdownStyle::Compact {
             return false;
         }
-        let Some(index) = self.highlighted else {
-            self.plate = None;
-            return false;
-        };
         // La fila resaltada, medida desde la esquina del menú.
-        let rows = rows::menu();
-        let size = dropdown_menu_size(self.style, &rows);
-        let area = Rect {
-            x: 0.0,
-            y: 0.0,
-            width: size.width,
-            height: size.height,
-        };
-        let theme = paint::theme(false);
-        let Some(row) = dropdown_menu(&theme, self.style, area, &rows, Some(index)).highlight
-        else {
-            return false;
-        };
-        let top = row.bounds.y;
-        let from = self.plate.unwrap_or(top);
-        let next = from + (top - from) * (1.0 - (-seconds / 0.025).exp());
-        self.plate = Some(if (top - next).abs() < 0.2 { top } else { next });
-        self.plate != Some(from)
+        let top = self.highlighted.and_then(|index| {
+            let rows = rows::menu();
+            let size = dropdown_menu_size(self.style, &rows);
+            let area = Rect {
+                x: 0.0,
+                y: 0.0,
+                width: size.width,
+                height: size.height,
+            };
+            let theme = paint::theme(false);
+            let menu = dropdown_menu(&theme, self.style, area, &rows, Some(index));
+            menu.highlight.map(|row| row.bounds.y)
+        });
+        compact::glide_plate(&mut self.plate, top, seconds)
     }
 
     fn settle_flex(&mut self, seconds: f32) -> bool {
-        let pushed = self.pushed_from.is_some();
-        let grow = if pushed { 1.025 } else { 1.0 };
-        let ease = 1.0 - (-seconds / 0.04).exp();
-        let before = self.flex;
-        let toward = |from: f32, to: f32| {
-            let next = from + (to - from) * ease;
-            if (to - next).abs() < 0.001 { to } else { next }
-        };
-        self.flex.0 = toward(self.flex.0, grow);
-        if !pushed {
-            self.flex.1 = toward(self.flex.1, 0.0);
-            self.flex.2 = toward(self.flex.2, 0.0);
-        }
-        self.flex != before
+        compact::settle_flex(&mut self.flex, self.pushed_from.is_some(), seconds)
     }
 }

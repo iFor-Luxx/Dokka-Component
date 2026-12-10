@@ -114,6 +114,9 @@ impl MenubarDemo {
         // Al abrir, cambiar o cerrar, las fotos viejas no valen.
         let hit = open.map(|(hit, _)| hit);
         if hit != self.told {
+            if let Some(old) = self.told.and_then(|old| self.panels.get_mut(old)) {
+                old.dismiss();
+            }
             self.told = hit;
             self.stale = true;
         }
@@ -144,7 +147,10 @@ impl MenubarDemo {
         };
         self.panels
             .get_mut(hit)
-            .map_or_else(Response::default, |panel| panel.input(input, size))
+            .map_or_else(Response::default, |panel| {
+                panel.placed((dx, dy));
+                panel.input(input, size)
+            })
     }
 }
 
@@ -223,8 +229,14 @@ impl MenubarDemo {
         let over_panel = |demo: &Self, x, y| {
             demo.open
                 .current()
-                .and_then(|hit| demo.place(hit, size))
-                .is_some_and(|(_, area)| contains(&area, x, y))
+                .and_then(|hit| Some((hit, demo.place(hit, size)?)))
+                .is_some_and(|(hit, ((dx, dy), area))| {
+                    contains(&area, x, y)
+                        || demo
+                            .panels
+                            .get(hit)
+                            .is_some_and(|panel| panel.covers(x - dx, y - dy, size))
+                })
         };
         match input {
             Input::Down { x, y } => {

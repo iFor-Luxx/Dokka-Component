@@ -54,6 +54,17 @@ pub trait Demo {
         None
     }
 
+    /// Otra demo la ha colocado corrida `offset` respecto a su propio sitio.
+    fn placed(&mut self, _offset: (f32, f32)) {}
+
+    /// `true` si algo suyo fuera del panel, como un menú, cubre ese punto.
+    fn covers(&self, _x: f32, _y: f32, _size: (f32, f32)) -> bool {
+        false
+    }
+
+    /// Quien la aloja la ha cerrado: recoge lo que tuviera abierto.
+    fn dismiss(&mut self) {}
+
     /// El sitio pide otro estilo (`id`) de los que ofrece la demo. Devuelve `true` si lo aplicó.
     fn set_variant(&mut self, _id: &str) -> bool {
         false

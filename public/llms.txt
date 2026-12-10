@@ -69,7 +69,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 - [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. Estilos: Wi-Fi, Ethernet, Sin internet. `dokka add network_panel`
 - [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
 - [Music Panel](/catalogo/music_panel): Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. Estilos: MiniPlayer, Carátula grande, Centro de control. `dokka add music_panel`
-- [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio. `dokka add volume_panel`
+- [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio, con volumen y salida propios para cada app. Estilos: Con mezclador, Sencillo. `dokka add volume_panel`
 - [Volume HUD](/catalogo/volume_hud): Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. Estilos: Golden Gate, Clásico, iPhone. `dokka add volume_hud`
 - [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. Estilos: Estable, Prueba. `dokka add update_card`
 - [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano, para abrirlas o salir de ellas. `dokka add background_panel`

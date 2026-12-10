@@ -12,11 +12,15 @@ crate-type = ["cdylib", "rlib"]
 embedded = []
 
 [dependencies]
+dokka-liquid.workspace = true
 dokka-model.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
+dokka-dropdown-menu = { path = "../../components/dropdown_menu" }
+dokka-demo-dropdown-menu = { path = "../dropdown_menu", features = ["embedded"] }
 dokka-volume-panel = { path = "../../components/volume_panel" }
+lucide-icons.workspace = true
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }
 

@@ -22,6 +22,8 @@ struct Stage {
     demo: RefCell<Box<dyn Demo>>,
     size: Cell<(f32, f32)>,
     pending: Cell<bool>,
+    /// El último alto que se pidió a la página.
+    height: Cell<Option<f32>>,
     frame: RefCell<Option<Frame>>,
 }
 
@@ -56,6 +58,9 @@ impl Stage {
         let drawn = demo.draw(&self.ctx, (w, h));
         self.ctx.restore();
         drawn?;
+        drop(demo);
+        // Lo que se despliega o se recoge cambia el alto que hace falta.
+        announce_height(self);
         Ok(moving)
     }
 }
@@ -127,6 +132,7 @@ pub fn run(demo: impl Demo + 'static) -> Result<(), JsValue> {
         demo: RefCell::new(Box::new(demo)),
         size: Cell::new((0.0, 0.0)),
         pending: Cell::new(false),
+        height: Cell::new(None),
         frame: RefCell::new(None),
     });
     stage.fit()?;
@@ -262,6 +268,9 @@ fn announce_height(stage: &Stage) {
     let Some(height) = demo.preferred_height(stage.size.get().0) else {
         return;
     };
+    if stage.height.replace(Some(height)) == Some(height) {
+        return;
+    }
     let Some(window) = web_sys::window() else {
         return;
     };

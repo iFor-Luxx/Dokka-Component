@@ -867,20 +867,23 @@ export const uso: Record<string, Uso> = {
     ],
   },
   volume_panel: {
-    texto: "Volume Panel es el menú de sonido que cuelga de la barra, hecho de cristal. Muestra el nivel con su porcentaje y un deslizador, las salidas de audio disponibles, el interruptor para silenciar y el acceso a los ajustes.",
+    texto: "Volume Panel es el menú de sonido que cuelga de la barra, hecho de cristal. Muestra el nivel con su porcentaje y un deslizador, las salidas de audio, el interruptor para silenciar y el acceso a los ajustes. Con el mezclador, «Opciones avanzadas» despliega las apps que están sonando: cada una tiene su volumen, se silencia pulsando su icono y, con el botón de su derecha, se elige en un menú desplegable por qué salida de audio suena.",
     donde: [
       "Colgado del icono de altavoz de la barra.",
       "Pasar de altavoces a auriculares.",
-      "Silenciar o ajustar sin abrir los ajustes.",
+      "Bajar la música sin tocar el volumen de una llamada.",
+      "Mandar una app a los auriculares y dejar el resto en los altavoces.",
     ],
     evita: [
       "Solo confirmas un cambio hecho con el teclado: usa Volume HUD.",
       "Es el volumen de un reproductor concreto: usa Slider.",
     ],
     como: [
-      "Mide con `volume_panel_size` según las salidas, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.",
-      "Al arrastrar, convierte la posición con `volume_slider_value`.",
-      "El audio real lo cambia tu aplicación.",
+      "Mide con `volume_panel_size`, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.",
+      "Al arrastrar, convierte la posición con `volume_slider_value`, o con `volume_app_value` si es la barra de una app.",
+      "Para el mezclador, pasa un `VolumeMixer` con tus `AppVolume` y pinta las piezas de `volume_mixer` recortadas a su `area`. Sin mezclador queda el panel sencillo.",
+      "El menú de salidas es el `dropdown_menu` en estilo compacto: dale las filas de `volume_output_rows` (con un icono por salida), dibuja su botón en `volume_output_button`, coloca el menú con `volume_output_menu_bounds` y traduce la fila elegida con `volume_output_choice`.",
+      "El audio real lo cambia tu aplicación. En Windows, cambiar la salida de una sola app depende de una función sin documentar.",
     ],
   },
   wheel_picker: {

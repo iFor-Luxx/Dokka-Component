@@ -4953,15 +4953,16 @@ pub fn music_panel(theme: &Theme, icons: &MusicPanelIcons, style: MusicStyle, bo
 
 ### Volume Panel
 
-Volumen, silencio y salida de audio.
+Volumen, silencio y salida de audio, con volumen y salida propios para cada app.
 
-Volume Panel es el menú de sonido que cuelga de la barra, hecho de cristal. Muestra el nivel con su porcentaje y un deslizador, las salidas de audio disponibles, el interruptor para silenciar y el acceso a los ajustes.
+Volume Panel es el menú de sonido que cuelga de la barra, hecho de cristal. Muestra el nivel con su porcentaje y un deslizador, las salidas de audio, el interruptor para silenciar y el acceso a los ajustes. Con el mezclador, «Opciones avanzadas» despliega las apps que están sonando: cada una tiene su volumen, se silencia pulsando su icono y, con el botón de su derecha, se elige en un menú desplegable por qué salida de audio suena.
 
 #### Dónde usarlo
 
 - Colgado del icono de altavoz de la barra.
 - Pasar de altavoces a auriculares.
-- Silenciar o ajustar sin abrir los ajustes.
+- Bajar la música sin tocar el volumen de una llamada.
+- Mandar una app a los auriculares y dejar el resto en los altavoces.
 
 #### Dónde evitarlo
 
@@ -4970,15 +4971,23 @@ Volume Panel es el menú de sonido que cuelga de la barra, hecho de cristal. Mue
 
 #### Cómo usarlo
 
-- Mide con `volume_panel_size` según las salidas, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.
-- Al arrastrar, convierte la posición con `volume_slider_value`.
-- El audio real lo cambia tu aplicación.
+- Mide con `volume_panel_size`, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.
+- Al arrastrar, convierte la posición con `volume_slider_value`, o con `volume_app_value` si es la barra de una app.
+- Para el mezclador, pasa un `VolumeMixer` con tus `AppVolume` y pinta las piezas de `volume_mixer` recortadas a su `area`. Sin mezclador queda el panel sencillo.
+- El menú de salidas es el `dropdown_menu` en estilo compacto: dale las filas de `volume_output_rows` (con un icono por salida), dibuja su botón en `volume_output_button`, coloca el menú con `volume_output_menu_bounds` y traduce la fila elegida con `volume_output_choice`.
+- El audio real lo cambia tu aplicación. En Windows, cambiar la salida de una sola app depende de una función sin documentar.
 
 #### Referencia
 
 Panel de volumen estilo Tahoe: título con porcentaje, barra fina con
 tirador en cápsula entre dos altavoces, sección de salidas si hay,
 silenciar (con el componente `switch`) y ajustes separados por líneas.
+
+Con [`VolumeMixer`] lleva "Opciones avanzadas": se despliegan las apps que
+suenan, cada una con su volumen, su silencio (pulsando su icono) y un
+botón para la salida por la que se la quiere oír, que se elige en el
+`dropdown_menu` compacto ([`volume_output_rows`]). [`volume_mixer`] da sus
+piezas.
 
 No sabe de dónde sale el volumen: recibe el nivel de 0 a 1,
 si está silenciado, las salidas activas y la zona bajo el cursor.
@@ -4987,6 +4996,7 @@ reconstruir capas. El deslizador es el componente `slider`
 (cuatro planos, sin puntos): la geometría vive en `layout` y el dibujo,
 el golpe y el arrastre salen de él.
 
+- Estilos: Con mezclador, Sencillo
 - Módulo: `crate::components::volume_panel`
 - Página con demo: /catalogo/volume_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
@@ -5015,12 +5025,45 @@ pub enum VolumePanelHit {
     Mute,
     /// La fila que abre los ajustes.
     Settings,
+    /// La fila "Opciones avanzadas", que muestra u oculta las apps.
+    Advanced,
+    /// El icono de una app: silencia solo esa.
+    AppMute(usize),
+    /// La barra de una app, con el valor elegido de 0 a 1.
+    AppSlider(usize, f32),
+    /// El botón del menú de salidas de una app.
+    AppOutputs(usize),
+}
+
+/// El volumen de una app dentro del mezclador.
+pub struct AppVolume {
+    /// Nombre de la app.
+    pub name: String,
+    /// Su icono, si ya se tiene.
+    pub icon: Option<Arc<Bitmap>>,
+    /// De 0 (silencio) a 1 (máximo).
+    pub level: f32,
+    /// Silenciada solo ella.
+    pub is_muted: bool,
+    /// Por qué salida suena, por su índice; `None` sigue a la predeterminada.
+    pub output: Option<usize>,
+}
+
+/// Las "Opciones avanzadas": el volumen y la salida de cada app.
+pub struct VolumeMixer<'a> {
+    /// Las apps que están sonando.
+    pub apps: &'a [AppVolume],
+    /// Cuánto está desplegado el apartado, de 0 a 1.
+    pub open: f32,
+    /// La app cuya barra se mantiene pulsada, para abrir su tirador en lente.
+    pub held: Option<usize>,
 }
 
 /// Lo que necesita el panel, sin saber de dónde sale el volumen.
-pub struct VolumePanelProps {
+pub struct VolumePanelProps<'a> {
     /// De 0 (silencio) a 1 (máximo).
     pub level: f32,
+    /// Todo el equipo silenciado.
     pub is_muted: bool,
     /// Zona bajo el cursor, si hay alguna.
     pub hovered: Option<VolumePanelHit>,
@@ -5028,6 +5071,20 @@ pub struct VolumePanelProps {
     pub swell: Swell,
     /// El interruptor de silencio; créalo con `Lens::at(is_muted)`.
     pub mute_switch: Lens,
+    /// El mezclador por app; `None` deja el panel sencillo.
+    pub mixer: Option<VolumeMixer<'a>>,
+}
+
+/// Las apps del mezclador. Píntalas recortadas a `area`, que crece al abrir.
+pub struct VolumeMixerParts {
+    /// Lo que ya ha asomado.
+    pub area: Rect,
+    /// Las cuatro piezas del deslizador de cada app.
+    pub sliders: Vec<[Panel; 4]>,
+    /// Nombres de las apps y, si no es la general, por dónde suenan.
+    pub texts: Vec<Text>,
+    /// Iconos de las apps.
+    pub icons: Vec<Icon>,
 }
 
 impl VolumePanelIcons {
@@ -5044,19 +5101,43 @@ impl VolumePanelIcons {
 /// Zona tocada: salida, silenciar, ajustes o valor sobre la barra fina.
 /// La zona de toque es la fila entera, pero el valor siempre sale del
 /// componente `slider` con su misma geometría del dibujo.
-pub fn volume_panel_hit(bounds: Rect, x: f32, y: f32, outputs: &[AudioOutput]) -> Option<VolumePanelHit>
+pub fn volume_panel_hit(bounds: Rect, x: f32, y: f32, outputs: &[AudioOutput], mixer: Option<&VolumeMixer>) -> Option<VolumePanelHit>
 
 /// Nivel que corresponde a `x` mientras se arrastra, sobre la misma pista
 /// que dibuja el deslizador: se queda en 0 o en 1 en los extremos.
 pub fn volume_slider_value(bounds: Rect, x: f32) -> f32
 
-/// Tamaño del panel para estas salidas (sin ninguna, el compacto de antes).
-pub fn volume_panel_size(output_count: usize) -> Size
+/// Nivel que corresponde a `x` al arrastrar la barra de la app `index`.
+pub fn volume_app_value(bounds: Rect, x: f32, index: usize, outputs: &[AudioOutput], mixer: &VolumeMixer) -> f32
+
+/// Dónde va el botón del menú de salidas de la app `index`. Dibuja ahí el de
+/// `dropdown_menu` en estilo `Compact`.
+pub fn volume_output_button(bounds: Rect, index: usize, outputs: &[AudioOutput], mixer: &VolumeMixer) -> Option<Rect>
+
+/// Dónde queda el menú que nace de `button`: crece hacia la derecha y hacia
+/// abajo, fuera del panel para no taparlo, sin salirse de `screen`.
+pub fn volume_output_menu_bounds(button: Rect, rows: &[DropdownRow], screen: Rect) -> Rect
+
+/// Las filas del menú de salidas de una app: cada una con su icono (`icons`, en
+/// el orden de las salidas; sin él, un altavoz) y la elegida con ✓. Píntalas con
+/// `dropdown_menu` en estilo `Compact`.
+pub fn volume_output_rows(outputs: &[AudioOutput], icons: &[IconBuilder], chosen: Option<usize>) -> Vec<DropdownRow>
+
+/// La salida de la fila `row` de ese menú: `Some(None)` es la predeterminada y
+/// `None`, que la fila no es una opción.
+pub fn volume_output_choice(row: usize) -> Option<Option<usize>>
+
+/// Tamaño del panel para estas salidas y, si lo hay, su mezclador.
+pub fn volume_panel_size(outputs: &[AudioOutput], mixer: Option<&VolumeMixer>) -> Size
 
 /// Un solo cristal Tahoe: título con porcentaje, barra fina con
 /// tirador entre dos altavoces, sección de salidas si hay, línea,
-/// silenciar con su interruptor, línea y ajustes.
+/// "Opciones avanzadas" si hay mezclador, silenciar con su interruptor, línea
+/// y ajustes. Lo de las apps va aparte, en [`volume_mixer`], para recortarlo.
 pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Overlay
+
+/// Las piezas de las apps, o nada si el panel no lleva mezclador.
+pub fn volume_mixer(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Option<VolumeMixerParts>
 
 /// Los tiradores abiertos en lente (deslizador e interruptor), para pintarlos
 /// encima como cristal, cada uno con cuánto está abierto.
@@ -6695,8 +6776,9 @@ impl DropdownDrop {
     pub fn is_settled(&self) -> bool
     /// Avanza el muelle. Devuelve `true` si hay que volver a dibujar.
     pub fn tick(&mut self, seconds: f32) -> bool
-    /// La gota entre el botón `trigger` y el menú `menu`, que comparte con él la
-    /// esquina derecha.
+    /// La gota entre el botón `trigger` y el menú `menu`. Si el menú comparte con
+    /// él la esquina derecha crece hacia la izquierda; si comparte la izquierda,
+    /// hacia la derecha, en espejo.
     pub fn frame(&self, trigger: Rect, menu: Rect) -> DropFrame
 }
 

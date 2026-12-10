@@ -49,6 +49,7 @@ impl MenubarDemo {
             return Ok(());
         };
         ctx.save();
+        panel.placed((dx, dy));
         set_embedded(true);
         let painted = ctx
             .translate(dx.into(), dy.into())

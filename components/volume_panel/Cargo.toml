@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+dokka-dropdown-menu = { path = "../dropdown_menu" }
 dokka-icons.workspace = true
 dokka-model.workspace = true
 dokka-scene.workspace = true

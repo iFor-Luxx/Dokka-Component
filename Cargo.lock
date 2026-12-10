@@ -824,11 +824,15 @@ dependencies = [
 name = "dokka-demo-volume-panel"
 version = "0.0.2"
 dependencies = [
+ "dokka-demo-dropdown-menu",
+ "dokka-dropdown-menu",
+ "dokka-liquid",
  "dokka-model",
  "dokka-scene",
  "dokka-theme",
  "dokka-volume-panel",
  "dokka-web-canvas",
+ "lucide-icons",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -1291,6 +1295,7 @@ dependencies = [
 name = "dokka-volume-panel"
 version = "0.0.2"
 dependencies = [
+ "dokka-dropdown-menu",
  "dokka-icons",
  "dokka-model",
  "dokka-scene",
