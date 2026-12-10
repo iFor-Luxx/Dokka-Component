@@ -12,7 +12,8 @@ use super::{ControlCenterIcons, ControlCenterProps, control_center_panel};
 
 /// Para `fuse`: hueco desde el que dos piezas empiezan a atraerse (menor que el
 /// de la rejilla, así en reposo ninguna cambia) y alcance de la mezcla.
-pub use dokka_theme::control_center::{FUSE_BLEND, FUSE_REACH};
+pub const FUSE_REACH: f32 = dokka_theme::control_center::FUSE_REACH;
+pub const FUSE_BLEND: f32 = dokka_theme::control_center::FUSE_BLEND;
 
 /// Zona de reposo de la pieza dentro de `bounds`, si se puede pulsar como
 /// cristal. `None` en los deslizadores y en las piezas ocultas.

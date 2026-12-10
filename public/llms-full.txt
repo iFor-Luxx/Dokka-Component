@@ -20,6 +20,7 @@ Cada componente devuelve una descripción de qué dibujar: formas, textos e icon
 ## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024).
+- Hay dos formas de usarla, y en una app se elige una: como dependencia (`dokka-ui`, con etiqueta de git; los componentes se importan como `dokka_ui::switch` y el pintor de Windows como `dokka_ui::win`) o copiando el código con `dokka add`, que es lo que describen las notas siguientes.
 - Instala el comando una vez con `cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka` y añade componentes con `dokka add <componente>`, dentro de la carpeta del proyecto.
 - `dokka add` copia el código a `src/components/<componente>/`, declara `mod components;` y añade las bases al `Cargo.toml`. Los componentes no están en crates.io.
 - Un componente se importa como `crate::components::search_field`; las bases, como `dokka_scene` y `dokka_theme`.
@@ -28,7 +29,7 @@ Cada componente devuelve una descripción de qué dibujar: formas, textos e icon
 - El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como `table_step`, `sidebar_step`, `swatch_step`, `alert_key` o `sheet_key`. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada fotograma y vuelve a dibujar mientras devuelva `true`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, el de las demos, con `paint_panel`, `paint_text`, `paint_icon`, `paint_drop` y más) y otro para Windows (`render/dokka-win-composition`). Los efectos de cristal más elaborados de las demos (desenfoques, formas fundidas, curvar la luz) están en el de navegador y en las propias demos.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, el de las demos, con `paint_panel`, `paint_text`, `paint_icon`, `paint_drop` y más) y otro para Windows (`render/dokka-win-composition`). El de Windows dibuja también las gotas de cristal y las formas fundidas; los desenfoques dentro de una tarjeta y curvar la luz están en el de navegador y en las propias demos.
 - Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
 - Usa solo las funciones y tipos que aparecen en la referencia.
 
@@ -58,6 +59,119 @@ pub fn interruptor(encendido: bool) -> [Panel; 2] {
     switch_panels(&tema, zona, &SwitchProps { on: encendido })
 }
 ```
+
+## Usar como dependencia
+
+Además de copiar el código con dokka add, la librería se puede usar entera como una dependencia: tu app añade una línea y recibe las mejoras cuando subes de versión.
+
+Añádela a tu Cargo.toml. La etiqueta fija la versión: nada cambia hasta que la subas. Requiere Rust 1.88 o superior (edición 2024).
+
+```toml
+[dependencies]
+dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }
+```
+
+Cada componente es un módulo con su nombre, como dokka_ui::switch o dokka_ui::button. La base está en scene, theme, icons, model y liquid, y el pintor y las ventanas de Windows, en win. Las dos pantallas completas, dock y menubar, se activan con features = ["screens"].
+
+Un componente describe qué dibujar: una Scene, que se pinta tal cual; un Overlay, que va en scene.overlay; o piezas sueltas (paneles, textos e iconos) que se suman a la escena. Los paneles planos, sin cristal, van en flat_panels. Este ejemplo abre una ventana con un interruptor que responde al clic. Para que la app no abra una consola, añade #![windows_subsystem = "windows"] al principio.
+
+```rust
+//! Una ventana de Windows con un interruptor.
+//! El fondo arrastra la ventana y Alt+F4 la cierra.
+
+use dokka_ui::scene::{Color, Panel, Rect, Scene};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::theme::{Theme, typography};
+use dokka_ui::win::composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
+use dokka_ui::win::surface::{InstallerEvent, InstallerWindow};
+
+const WIDTH: f32 = 320.0;
+const HEIGHT: f32 = 120.0;
+const RADIUS: f32 = 26.0;
+const BACKGROUND: Color = Color::rgba(245, 245, 247, 255);
+/// La fila donde va el interruptor, pegado a su derecha.
+const ROW: Rect = Rect {
+    x: 24.0,
+    y: 38.0,
+    width: WIDTH - 48.0,
+    height: 44.0,
+};
+
+/// La escena entera, a partir del estado de la app.
+fn scene(theme: &Theme, on: bool) -> Scene {
+    let mut scene = Scene::new(Panel {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: WIDTH,
+            height: HEIGHT,
+        },
+        corner_radius: RADIUS,
+        border_width: 0.0,
+        tint: theme.tray.clear,
+        border: theme.tray.clear,
+    });
+    // El componente devuelve sus paneles; la app los coloca en la escena.
+    scene
+        .flat_panels
+        .extend(switch_panels(theme, switch_touch(ROW), &SwitchProps { on }));
+    scene
+}
+
+fn contains(area: Rect, x: f32, y: f32) -> bool {
+    x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let theme = dokka_ui::theme::light();
+    let mut on = false;
+
+    let mut window = InstallerWindow::create()?;
+    window.set_title("Mi app")?;
+    window.place(WIDTH, HEIGHT, 0.0)?;
+    window.show()?;
+    let mut renderer = InstallerRenderer::attach(
+        window.raw(),
+        window.scale(),
+        typography::FONT_FAMILY,
+        dokka_ui::icons::LUCIDE_FONT_BYTES,
+        &InstallerPhoto::solid(BACKGROUND, WIDTH, HEIGHT, RADIUS),
+        &InstallerEntryData::none(),
+    )?;
+    renderer.draw(&scene(&theme, on))?;
+
+    // El número es el mensaje de Windows con el que la app pediría `Refresh`.
+    window.run(0x8001, |window, event| {
+        match event {
+            InstallerEvent::Pressed { x, y } if !contains(switch_touch(ROW), x, y) => {
+                window.begin_drag();
+            }
+            InstallerEvent::Clicked { x, y } if contains(switch_touch(ROW), x, y) => {
+                on = !on;
+                if let Err(error) = renderer.draw(&scene(&theme, on)) {
+                    eprintln!("no se pudo dibujar: {error:?}");
+                }
+            }
+            InstallerEvent::Dismissed => window.close(),
+            _ => {}
+        }
+        // `true` pediría fotogramas para animar; este interruptor no se anima.
+        false
+    })?;
+    Ok(())
+}
+```
+
+El pintor de Windows dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Los efectos que las demos calculan en el navegador, como ondas o desenfoques dentro de una tarjeta, no forman parte de él.
+
+No crees en tu app crates propios con los nombres de la base, ni copias de ellos: dokka-scene, dokka-theme, dokka-icons, dokka-model, dokka-liquid, dokka-win-composition, dokka-win-surface y dokka-win-text. Dos tipos con el mismo nombre no son el mismo tipo, y el pintor solo entiende los de la librería. Lo que tu app necesite en la escena o en el pintor se añade en la librería.
+
+- **Dónde queda el código**. Dependencia: En la librería. Tu app solo la usa. dokka add: En src/components/ de tu proyecto.
+- **Cambiar un componente**. Dependencia: Se cambia en la librería y vale para todas las apps. dokka add: Lo editas libremente: es tuyo.
+- **Mejoras y arreglos**. Dependencia: Llegan al subir la etiqueta. dokka add: No llegan: lo copiado no se actualiza.
+- **Cuándo conviene**. Dependencia: Una o varias apps con la misma base. dokka add: Un componente que vas a adaptar a tu gusto.
+
+Elige una de las dos formas en cada app. Mezclarlas trae dos copias de la base, con tipos que no se entienden entre sí.
 
 ## Cómo funcionan
 
@@ -486,6 +600,16 @@ impl Liquid {
     pub fn release(&mut self, rest: Rect, x: f32, y: f32) -> bool
     /// Se suelta sin que cuente como clic.
     pub fn cancel(&mut self)
+    /// Como `release`, pero el clic solo cuenta dentro de la forma redondeada,
+    /// de modo que las esquinas vacías de un círculo no responden.
+    pub fn release_rounded(&mut self, rest: Rect, rest_radius: f32, x: f32, y: f32) -> bool
+    /// Tamaño actual respecto al reposo.
+    pub fn scale(&self) -> f32
+    /// Radio dibujado ahora: el de reposo escalado, sin pasar la mitad del lado
+    /// menor (un círculo sigue siendo círculo).
+    pub fn corner_radius(&self, rest: Rect, rest_radius: f32) -> f32
+    /// `true` si no está en reposo: con el cursor, pulsada o aún moviéndose.
+    pub fn is_active(&self) -> bool
     /// `true` mientras se mantiene pulsada.
     pub fn is_held(&self) -> bool
     /// Cuánta luz tiene, de 0 (reposo) a 1 (pulsada).
@@ -695,6 +819,17 @@ pub struct Drawing {
     pub shapes: Vec<Shape>,
 }
 
+/// Varias piezas de `Overlay::tiles` que se pintan como un solo cristal.
+pub struct FusedGlass {
+    /// Índices en `tiles` que NO se pintan sueltos mientras dure la fusión.
+    pub members: Vec<usize>,
+    /// Contornos cerrados en las mismas coordenadas que `tiles`.
+    pub outlines: Vec<Vec<(f32, f32)>>,
+    /// Aspecto común (tinte, filo y grosor); sus `bounds` no se usan.
+    pub look: Panel,
+    pub source: GlassSource,
+}
+
 /// Borde donde el desenfoque es más fuerte; hacia el lado contrario se apaga.
 pub enum BlurEdge {
     Top,
@@ -782,6 +917,20 @@ pub enum LabelSide {
     Before,
 }
 
+/// De dónde toma su fondo una gota.
+pub enum GlassSource {
+    /// Cristal sobre el escritorio (`HostBackdropBrush`).
+    Desktop,
+    /// Desenfoque de lo que hay dentro de la propia ventana.
+    Window,
+}
+
+/// Pieza marcada como gota: índice en `Overlay::tiles` y su fondo.
+pub struct LiquidPiece {
+    pub tile: usize,
+    pub source: GlassSource,
+}
+
 /// Botones que deben verse por encima de una miniatura.
 pub struct Controls {
     pub panel: Panel,
@@ -797,6 +946,12 @@ pub struct Overlay {
     pub panel_shadow: Option<Shadow>,
     /// Piezas de cristal separadas (cápsulas y círculos) sobre el panel.
     pub tiles: Vec<Panel>,
+    /// Piezas marcadas como gotas "Liquid Glass": índice en `tiles` y de
+    /// dónde toman su fondo. Vacío sin gotas.
+    pub liquid: Vec<LiquidPiece>,
+    /// Grupos de piezas que se pintan como un solo cristal fundido, con sus
+    /// contornos ya calculados. Vacío sin fusión.
+    pub fused: Vec<FusedGlass>,
     /// Sombra suave bajo cada pieza (`tiles`), con su forma redondeada.
     /// La piden el buscador y el Centro de control; el resto vale `None`.
     pub tile_shadow: Option<Shadow>,
@@ -984,6 +1139,11 @@ impl Color {
 impl IconImage {
     /// `true` si es el mismo objeto en memoria, sin comparar su contenido.
     pub fn is_same(&self, other: &Self) -> bool
+}
+
+impl Scene {
+    /// Escena visible y sin nada más que su fondo: la app añade lo que dibuje.
+    pub fn new(panel: Panel) -> Self
 }
 ```
 
@@ -1289,6 +1449,10 @@ pub struct TrayColors {
     pub shadow: Color,
     /// Tinte propio del Centro de control, apenas más translúcido que `tile`.
     pub tile_translucent: Color,
+    /// Tinte de gota en reposo (blanco tenue).
+    pub liquid_rest: Color,
+    /// Borde luminoso de la gota.
+    pub liquid_border: Color,
     pub text: Color,
     pub secondary: Color,
     pub track: Color,
@@ -5555,6 +5719,11 @@ impl ControlMotionRects {
 /// sin editar, la burbuja bajo la rejilla entra en modo editar.
 pub fn control_center_hit(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps, editing: bool) -> Option<ControlCenterHit>
 
+/// Pieza de cristal bajo el punto, por su zona en reposo (también el fondo de
+/// la música, no solo sus botones). `None` sobre los deslizadores, la burbuja
+/// de editar o el vacío. Es la que se le pasa a `Liquid::press`.
+pub fn control_center_liquid_at(bounds: Rect, props: &ControlCenterProps, x: f32, y: f32) -> Option<ControlItem>
+
 /// Nivel de Sonido que corresponde a `x` mientras se arrastra, aunque el
 /// cursor se pase de la barra: se queda en 0 o en 1. Sin Sonido visible
 /// devuelve el nivel que ya había.
@@ -5575,6 +5744,10 @@ pub fn control_center_rest(bounds: Rect, props: &ControlCenterProps, item: Contr
 
 /// Como `control_center_panel` (sin editar), con las piezas reaccionando:
 /// `presses` lleva un `Liquid` por pieza, en el orden de `ControlItem`.
+///
+/// Marca cada pieza como gota en `Overlay::liquid` y, cuando alguna se aparta,
+/// deja en `Overlay::fused` los grupos que se pintan como un solo cristal: el
+/// pintor de Windows dibuja las dos cosas.
 pub fn control_center_liquid(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, presses: &[Liquid; 13]) -> Overlay
 
 /// Para `fuse`: hueco desde el que dos piezas empiezan a atraerse (menor que el

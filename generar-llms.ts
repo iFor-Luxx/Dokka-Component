@@ -9,6 +9,7 @@ const BOM = String.fromCharCode(0xfeff)
 const { componentes } = await import(`${root}/src/data/componentes.ts`)
 const d = await import(`${root}/src/data/sitio.ts`)
 const { uso } = await import(`${root}/src/data/uso.ts`)
+const i = await import(`${root}/src/data/instalacion.ts`)
 const repo = "https://github.com/iFor-Luxx/Dokka-Component"
 const read = (f: string) => readFileSync(join(root, f), "utf8").replace(/\r/g, "")
 
@@ -162,6 +163,7 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 const reglas = `## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024).
+- Hay dos formas de usarla, y en una app se elige una: como dependencia (\`dokka-ui\`, con etiqueta de git; los componentes se importan como \`dokka_ui::switch\` y el pintor de Windows como \`dokka_ui::win\`) o copiando el código con \`dokka add\`, que es lo que describen las notas siguientes.
 - Instala el comando una vez con \`cargo install --git ${repo} dokka\` y añade componentes con \`dokka add <componente>\`, dentro de la carpeta del proyecto.
 - \`dokka add\` copia el código a \`src/components/<componente>/\`, declara \`mod components;\` y añade las bases al \`Cargo.toml\`. Los componentes no están en crates.io.
 - Un componente se importa como \`crate::components::search_field\`; las bases, como \`dokka_scene\` y \`dokka_theme\`.
@@ -170,7 +172,7 @@ const reglas = `## Notas para generar código
 - El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como \`table_step\`, \`sidebar_step\`, \`swatch_step\`, \`alert_key\` o \`sheet_key\`. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (\`Liquid\`, \`Glide\`, \`AlertMotion\`…), llama a \`tick\` en cada fotograma y vuelve a dibujar mientras devuelva \`true\`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un \`enum\` o una función aparte.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (\`render/dokka-web-canvas\`, el de las demos, con \`paint_panel\`, \`paint_text\`, \`paint_icon\`, \`paint_drop\` y más) y otro para Windows (\`render/dokka-win-composition\`). Los efectos de cristal más elaborados de las demos (desenfoques, formas fundidas, curvar la luz) están en el de navegador y en las propias demos.
+- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (\`render/dokka-web-canvas\`, el de las demos, con \`paint_panel\`, \`paint_text\`, \`paint_icon\`, \`paint_drop\` y más) y otro para Windows (\`render/dokka-win-composition\`). El de Windows dibuja también las gotas de cristal y las formas fundidas; los desenfoques dentro de una tarjeta y curvar la luz están en el de navegador y en las propias demos.
 - Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
 - Usa solo las funciones y tipos que aparecen en la referencia.`
 
@@ -184,6 +186,7 @@ ${reglas}
 
 - [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento, tipos base y firmas públicas de todos los componentes
 - [Instalación](/#instalacion)
+- [Usar como dependencia](/#dependencia)
 - [Catálogo](/#catalogo)
 - [Cómo funcionan](/#como-funcionan)
 - [Motor líquido](/#motor-liquido)
@@ -285,6 +288,28 @@ ${bloque("bash", "dokka add switch")}
 3. Impórtalo. El componente devuelve paneles: posición, forma y color. No abre ventanas ni pinta; eso lo hace el renderizador de tu aplicación.
 
 ${bloque("rust", d.ejemplo)}
+
+## Usar como dependencia
+
+${i.dependencia.intro}
+
+${i.dependencia.linea}
+
+${bloque("toml", i.lineaDependencia)}
+
+${i.dependencia.importar}
+
+${i.dependencia.pintar}
+
+${bloque("rust", read("dokka-ui/examples/ventana.rs").trim())}
+
+${i.dependencia.alcance}
+
+${i.dependencia.nombres}
+
+${i.comparacion.map((f: any) => `- **${f.que}**. Dependencia: ${f.dependencia} dokka add: ${f.copia}`).join("\n")}
+
+${i.dependencia.mezcla}
 
 ## Cómo funcionan
 

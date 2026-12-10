@@ -12,6 +12,7 @@ export const navegacion = [
     enlaces: [
       { href: "/#resumen", texto: "Resumen" },
       { href: "/#instalacion", texto: "Instalación" },
+      { href: "/#dependencia", texto: "Como dependencia" },
       { href: "/#catalogo", texto: "Catálogo" },
       { href: "/#como-funcionan", texto: "Cómo funcionan" },
       { href: "/#motor-liquido", texto: "Motor líquido" },

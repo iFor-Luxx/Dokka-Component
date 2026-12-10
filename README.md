@@ -92,11 +92,60 @@ dokka add dock
 
 Los componentes no están en crates.io: el comando copia su código a `src/components/` y añade las bases al `Cargo.toml`.
 
+## Usar como dependencia
+
+La otra forma: la app añade una línea, no copia nada y recibe las mejoras al subir de versión.
+
+**1. Añade la línea.** La etiqueta fija la versión: nada cambia hasta que la subas.
+
+```toml
+[dependencies]
+dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }
+```
+
+**2. Importa lo que uses.** Cada componente es un módulo (`dokka_ui::switch`, `dokka_ui::button`…). La base está en `scene`, `theme`, `icons`, `model` y `liquid`; el pintor y las ventanas de Windows, en `win`. Las pantallas `dock` y `menubar` se activan con `features = ["screens"]`.
+
+**3. Píntalo en Windows.** Un componente describe qué dibujar: una `Scene` (se pinta tal cual), un `Overlay` (va en `scene.overlay`) o piezas sueltas que se suman a la escena (los paneles planos, en `flat_panels`). La ventana y el pintor se usan así:
+
+```rust
+let mut window = InstallerWindow::create()?;
+window.set_title("Mi app")?;
+window.place(WIDTH, HEIGHT, 0.0)?;
+window.show()?;
+let mut renderer = InstallerRenderer::attach(
+    window.raw(),
+    window.scale(),
+    typography::FONT_FAMILY,
+    dokka_ui::icons::LUCIDE_FONT_BYTES,
+    &InstallerPhoto::solid(BACKGROUND, WIDTH, HEIGHT, RADIUS),
+    &InstallerEntryData::none(),
+)?;
+renderer.draw(&scene(&theme, on))?;
+window.run(0x8001, |window, event| { /* ratón, fotogramas y cierre */ false })?;
+```
+
+El programa completo, que abre una ventana con un interruptor, está en [`dokka-ui/examples/ventana.rs`](./dokka-ui/examples/ventana.rs):
+
+```bash
+cargo run -p dokka-ui --example ventana
+```
+
+**No repitas la base.** No crees en tu app crates propios llamados `dokka-scene`, `dokka-theme`, `dokka-icons`, `dokka-model`, `dokka-liquid`, `dokka-win-composition`, `dokka-win-surface` o `dokka-win-text`, ni copias de ellos: el pintor solo entiende los tipos de la librería. Lo que tu app necesite en la escena o en el pintor se añade aquí.
+
+| | Dependencia (`dokka-ui`) | `dokka add` |
+| --- | --- | --- |
+| Dónde queda el código | En la librería | En `src/components/` de tu proyecto |
+| Cambiar un componente | Se cambia en la librería y vale para todas las apps | Lo editas libremente |
+| Mejoras y arreglos | Llegan al subir la etiqueta | No llegan: lo copiado no se actualiza |
+
+Elige una de las dos en cada app: mezclarlas trae dos copias de la base, que no se entienden entre sí.
+
 ## Estructura
 
 ```text
 core/                base compartida: scene, model, theme, icons, liquid
 components/<nombre>/ un crate por componente, con su Cargo.toml
+dokka-ui/            la entrada única para usarla como dependencia
 render/              pintores de referencia (web sobre canvas, Windows nativo)
 cli/                 comando `dokka` (init, add, list)
 ```
