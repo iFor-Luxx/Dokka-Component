@@ -3,18 +3,9 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { repositorio } from "@/data/instalacion"
-import { ejemploPintado, ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
+import { ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
 
 const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
-const pintado = [{ id: "pintado", label: "pintar.rs", cmd: ejemploPintado }]
-const dependencias = [
-  {
-    id: "web",
-    label: "cargo add",
-    cmd: [`cargo add --git ${repositorio} dokka-web-canvas`, "cargo add wasm-bindgen", "cargo add web-sys --features CanvasRenderingContext2d"].join(String.fromCharCode(10)),
-  },
-]
 ---
 
 <section id="como-funcionan" class="flex scroll-mt-24 flex-col gap-5">
@@ -41,13 +32,6 @@ const dependencias = [
   </p>
   <InstallCommand client:load comandos={codigo} language="rust" />
 
-  <h3 class="mt-4 text-base font-semibold">Verlo en pantalla</h3>
-  <p class="text-muted-foreground">
-    En el navegador puedes usar el renderizador del repositorio, el mismo de las demos. En otras plataformas, tu aplicación pinta esas piezas con el suyo.
-  </p>
-  <InstallCommand client:load comandos={dependencias} />
-  <InstallCommand client:load comandos={pintado} language="rust" />
-
   <h3 class="mt-4 text-base font-semibold">Cada pieza conoce solo lo necesario</h3>
   <p class="text-muted-foreground">
     Las dependencias van en un solo sentido, hacia el núcleo. Por eso puedes añadir o quitar componentes sin tocar el resto.
@@ -71,7 +55,7 @@ const dependencias = [
     </TableBody>
   </Table>
   <p class="text-muted-foreground">
-    Algunos componentes reutilizan otros, como el panel de volumen, que usa el deslizador. El comando los copia juntos.
+    Algunos componentes reutilizan otros, como el panel de volumen, que usa el deslizador. Llega con él, sin añadir nada más.
   </p>
 
   <h3 class="mt-4 text-base font-semibold">El núcleo</h3>

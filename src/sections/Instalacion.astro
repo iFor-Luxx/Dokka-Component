@@ -1,35 +1,28 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
-import { comandoAnadir, instalarComando } from "@/data/instalacion"
-import { ejemplo } from "@/data/sitio"
+import { dependencia, lineaDependencia } from "@/data/instalacion"
+import ejemplo from "/dokka-ui/examples/ventana.rs?raw"
 
-const codigo = [{ id: "ejemplo", label: "lib.rs", cmd: ejemplo }]
+const linea = [{ id: "cargo", label: "Cargo.toml", cmd: lineaDependencia }]
+const codigo = [{ id: "ventana", label: "main.rs", cmd: ejemplo.trim() }]
 ---
 
 <section id="instalacion" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
-  <p class="text-muted-foreground">
-    Dokka Components UI tiene su propio comando: copia el código de cada componente a tu proyecto, para que lo uses y lo edites. Si prefieres no copiar nada, puedes <a href="#dependencia" class="underline underline-offset-4">usarla como dependencia</a>.
-  </p>
+  <p class="text-muted-foreground">{dependencia.intro}</p>
 
-  <ol class="mt-2 flex flex-col [&>li:not(:last-child)]:before:absolute [&>li:not(:last-child)]:before:top-9 [&>li:not(:last-child)]:before:bottom-2 [&>li:not(:last-child)]:before:left-3.5 [&>li:not(:last-child)]:before:w-px [&>li:not(:last-child)]:before:bg-border">
-    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
-      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">1</span>
-      <h3 class="text-base font-semibold leading-7">Instala el comando</h3>
-      <p class="text-muted-foreground">Se instala una sola vez y sirve para todos tus proyectos.</p>
-      <InstallCommand client:load comandos={instalarComando} />
-    </li>
-    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
-      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">2</span>
-      <h3 class="text-base font-semibold leading-7">Añade componentes</h3>
-      <p class="text-muted-foreground">Desde la carpeta de tu proyecto (edición 2024). El código queda en <code class="font-mono text-sm">src/components/</code> y las bases se añaden solas. Este es el interruptor; el comando de los demás está en su página del <a href="#catalogo" class="underline underline-offset-4">catálogo</a>.</p>
-      <InstallCommand client:load comandos={comandoAnadir("switch")} />
-    </li>
-    <li class="relative flex min-w-0 flex-col gap-3 pb-8 pl-11 last:pb-0">
-      <span class="absolute top-0 left-0 flex size-7 items-center justify-center rounded-full bg-muted text-sm font-medium">3</span>
-      <h3 class="text-base font-semibold leading-7">Impórtalo</h3>
-      <p class="text-muted-foreground">El componente devuelve paneles: posición, forma y color. No abre ventanas ni pinta; eso lo hace el renderizador de tu aplicación. Mira <a href="#como-funcionan" class="underline underline-offset-4">cómo verlo en pantalla</a>.</p>
-      <InstallCommand client:load comandos={codigo} language="rust" />
-    </li>
-  </ol>
+  <h3 class="mt-4 text-base font-semibold">1. Añade la línea</h3>
+  <p class="text-muted-foreground">{dependencia.linea}</p>
+  <InstallCommand client:load comandos={linea} language="toml" />
+
+  <h3 class="mt-4 text-base font-semibold">2. Importa lo que uses</h3>
+  <p class="text-muted-foreground">{dependencia.importar}</p>
+
+  <h3 class="mt-4 text-base font-semibold">3. Píntalo en Windows</h3>
+  <p class="text-muted-foreground">{dependencia.pintar}</p>
+  <InstallCommand client:load comandos={codigo} language="rust" />
+  <p class="text-muted-foreground">{dependencia.alcance}</p>
+
+  <h3 class="mt-4 text-base font-semibold">No repitas la base</h3>
+  <p class="text-muted-foreground">{dependencia.nombres}</p>
 </section>

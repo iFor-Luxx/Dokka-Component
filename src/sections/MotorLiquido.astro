@@ -5,8 +5,7 @@ import { repositorio } from "@/data/instalacion"
 import { motorLiquido } from "@/data/sitio"
 import ejemplo from "/core/dokka-liquid/examples/uso.rs?raw"
 
-const instalar = [{ id: "terminal", label: "terminal", cmd: `cargo add --git ${repositorio} dokka-liquid` }]
-const codigo = [{ id: "uso", label: "uso.rs", cmd: ejemplo.trim() }]
+const codigo = [{ id: "uso", label: "uso.rs", cmd: ejemplo.trim().replaceAll("dokka_liquid", "dokka_ui::liquid").replaceAll("dokka_scene", "dokka_ui::scene").replaceAll("dokka_theme", "dokka_ui::theme") }]
 ---
 
 <section id="motor-liquido" class="flex scroll-mt-24 flex-col gap-5">
@@ -15,15 +14,9 @@ const codigo = [{ id: "uso", label: "uso.rs", cmd: ejemplo.trim() }]
     Movimiento elástico y aspecto de cristal para cualquier pieza, tuya o de la librería: se enciende con el cursor, crece al mantenerla pulsada, se deja arrastrar un poco y vuelve a su sitio rebotando. Pruébalo en el <a href="/catalogo/button" class="underline underline-offset-4">botón redondo</a>.
   </p>
 
-  <h3 class="mt-4 text-base font-semibold">Añádelo</h3>
+  <h3 class="mt-4 text-base font-semibold">Úsalo en tu app</h3>
   <p class="text-muted-foreground">
-    Con <code class="font-mono text-sm">dokka add button</code> ya viene incluido. Para usarlo en tus componentes:
-  </p>
-  <InstallCommand client:load comandos={instalar} />
-
-  <h3 class="mt-4 text-base font-semibold">Úsalo en tu componente</h3>
-  <p class="text-muted-foreground">
-    Tu aplicación guarda un <code class="font-mono text-sm">Liquid</code> por pieza, le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
+    Viene con la librería, en <code class="font-mono text-sm">dokka_ui::liquid</code>. Tu aplicación guarda un <code class="font-mono text-sm">Liquid</code> por pieza, le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
   </p>
   <InstallCommand client:load comandos={codigo} language="rust" />
 

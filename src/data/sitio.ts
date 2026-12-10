@@ -78,31 +78,8 @@ export const familias = [
   },
 ]
 
-export const ejemplo = `use dokka_scene::{Panel, Rect};
-use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
-
-pub fn interruptor(encendido: bool) -> [Panel; 2] {
-    let tema = dokka_theme::light();
-    let zona = switch_touch(Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 });
-    switch_panels(&tema, zona, &SwitchProps { on: encendido })
-}`
-
 // Recorrido de los datos en una aplicación.
 export const flujo = ["Tu aplicación", "Componente", "Piezas", "Renderizador", "Pantalla"]
-
-// En el navegador, con el renderizador que incluye el repositorio.
-export const ejemploPintado = `use dokka_scene::Panel;
-use dokka_web_canvas::paint_panel;
-use wasm_bindgen::JsValue;
-use web_sys::CanvasRenderingContext2d;
-
-/// Pinta en un <canvas> los paneles que devolvió el componente.
-pub fn pintar(ctx: &CanvasRenderingContext2d, paneles: &[Panel]) -> Result<(), JsValue> {
-    for panel in paneles {
-        paint_panel(ctx, panel)?;
-    }
-    Ok(())
-}`
 
 export const piezas = [
   { nombre: "Núcleo", conoce: "La escena, el tema, los iconos y los modelos de datos.", ignora: "El código de los componentes y tu aplicación." },
@@ -111,8 +88,8 @@ export const piezas = [
   { nombre: "Tu aplicación", conoce: "Los componentes que usa: guarda el estado y los conecta.", ignora: "Cómo calculan sus formas y medidas." },
 ]
 
-export const ejemploProyecto = `use dokka_scene::{Panel, Rect};
-use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
+export const ejemploProyecto = `use dokka_ui::scene::{Panel, Rect};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
 
 const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
 
@@ -123,7 +100,7 @@ pub struct Ajustes {
 
 impl Ajustes {
     pub fn dibujar(&self) -> [Panel; 2] {
-        let tema = dokka_theme::light();
+        let tema = dokka_ui::theme::light();
         switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
     }
 
@@ -139,99 +116,23 @@ impl Ajustes {
 
 // Lo que permite adaptar la librería a un proyecto.
 export const adaptaciones = [
-  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se suma como un módulo más de tu código, sin reorganizarlo. Solo tienes que conectar sus piezas a tu renderizador." },
+  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se añade como una dependencia, sin reorganizar tu código." },
   { nombre: "Escritorio o navegador", descripcion: "Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente." },
   { nombre: "Tu propio dibujo", descripcion: "Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses." },
   { nombre: "Tus colores", descripcion: "Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente." },
-  { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: cada componente se añade por separado." },
-  { nombre: "Cambios a fondo", descripcion: "El código está en tu proyecto: ajusta medidas, forma o comportamiento." },
+  { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: usas solo lo que importas." },
 ]
 
-export const ejemploTema = `use dokka_scene::{Color, Panel, Rect};
-use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
+export const ejemploTema = `use dokka_ui::scene::{Color, Panel, Rect};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
 
 pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
-    let mut tema = dokka_theme::light();
+    let mut tema = dokka_ui::theme::light();
     tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
     switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
 }`
 
-// Ejemplo completo de un panel con su estado; lo usa `llms-full.txt`.
-export const ejemploCalendario = `use crate::components::calendar_panel::{
-    CalendarHit, CalendarPanel, CalendarProps, Liquid, NavPillIcons, calendar_hit, calendar_panel,
-};
-use dokka_theme::Theme;
-use dokka_web_canvas::{paint_icon, paint_panel, paint_text_optical};
-use wasm_bindgen::JsValue;
-use web_sys::CanvasRenderingContext2d;
 
-/// El estado vive en tu aplicación: el mes a la vista y el día elegido.
-pub struct Calendario {
-    tema: Theme,
-    iconos: NavPillIcons,
-    /// (año, mes de 1 a 12, día).
-    hoy: (u16, u16, u16),
-    elegido: (u16, u16, u16),
-    mes: (u16, u16),
-}
-
-impl Calendario {
-    pub fn nuevo(hoy: (u16, u16, u16)) -> Self {
-        let tema = dokka_theme::light();
-        let iconos = NavPillIcons::new(&tema);
-        Self { iconos, tema, hoy, elegido: hoy, mes: (hoy.0, hoy.1) }
-    }
-
-    fn datos(&self) -> CalendarProps<'_> {
-        CalendarProps {
-            shown: self.mes,
-            selected: self.elegido,
-            today: self.hoy,
-            monday_first: true,
-            wheels: None,
-            opacity: 1.0,
-            hovered: None,
-            liquid: Liquid::default(),
-        }
-    }
-
-    pub fn dibujar(&self) -> CalendarPanel {
-        calendar_panel(&self.tema, &self.iconos, 0.0, 0.0, &self.datos())
-    }
-
-    /// La píldora cambia de mes y los días se eligen; vuelve a pintar después.
-    pub fn clic(&mut self, x: f32, y: f32) {
-        let (anio, mes) = self.mes;
-        match calendar_hit(0.0, 0.0, &self.datos(), x, y) {
-            Some(CalendarHit::Previous) => {
-                self.mes = if mes == 1 { (anio - 1, 12) } else { (anio, mes - 1) };
-            }
-            Some(CalendarHit::Next) => {
-                self.mes = if mes == 12 { (anio + 1, 1) } else { (anio, mes + 1) };
-            }
-            Some(CalendarHit::Day(dia)) => self.elegido = (anio, mes, dia),
-            // El título abre las ruedas de mes y año (\`wheels\`).
-            Some(CalendarHit::Title) | None => {}
-        }
-    }
-
-    pub fn pintar(&self, ctx: &CanvasRenderingContext2d) -> Result<(), JsValue> {
-        let panel = self.dibujar();
-        paint_panel(ctx, &panel.card)?;
-        for forma in &panel.parts.panels {
-            paint_panel(ctx, forma)?;
-        }
-        for texto in &panel.parts.texts {
-            paint_text_optical(ctx, texto)?;
-        }
-        for icono in &panel.parts.icons {
-            paint_icon(ctx, icono)?;
-        }
-        Ok(())
-    }
-}`
-
-// Motor líquido: qué hace cada llamada.
 export const motorLiquido = [
   { nombre: "hover", descripcion: "El cursor entra o sale: la pieza se enciende un poco." },
   { nombre: "press", descripcion: "Se pulsa: crece y se ilumina mientras se mantiene." },

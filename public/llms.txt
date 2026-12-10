@@ -6,104 +6,4402 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 ## Notas para generar código
 
-- Requiere Rust 1.88 o superior (edición 2024).
-- Hay dos formas de usarla, y en una app se elige una: como dependencia (`dokka-ui`, con etiqueta de git; los componentes se importan como `dokka_ui::switch` y el pintor de Windows como `dokka_ui::win`) o copiando el código con `dokka add`, que es lo que describen las notas siguientes.
-- Instala el comando una vez con `cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka` y añade componentes con `dokka add <componente>`, dentro de la carpeta del proyecto.
-- `dokka add` copia el código a `src/components/<componente>/`, declara `mod components;` y añade las bases al `Cargo.toml`. Los componentes no están en crates.io.
-- Un componente se importa como `crate::components::search_field`; las bases, como `dokka_scene` y `dokka_theme`.
+- Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
+- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se ajusta con sus props y con el tema.
+- Un componente se importa como `dokka_ui::switch`. La base está en `dokka_ui::scene`, `theme`, `icons`, `model` y `liquid`; el pintor y las ventanas, en `dokka_ui::win`. En las firmas, `dokka_scene::X` es `dokka_ui::scene::X`.
+- No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, `dokka_theme::light()`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
-- El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como `table_step`, `sidebar_step`, `swatch_step`, `alert_key` o `sheet_key`. No hay soporte de lectores de pantalla.
-- El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada fotograma y vuelve a dibujar mientras devuelva `true`.
+- Solo existe el tema claro, `dokka_ui::theme::light()`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como `table_step` o `alert_key`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
+- El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada `InstallerEvent::Frame` y vuelve a dibujar mientras devuelva `true`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (`render/dokka-web-canvas`, el de las demos, con `paint_panel`, `paint_text`, `paint_icon`, `paint_drop` y más) y otro para Windows (`render/dokka-win-composition`). El de Windows dibuja también las gotas de cristal y las formas fundidas; los desenfoques dentro de una tarjeta y curvar la luz están en el de navegador y en las propias demos.
-- Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
+- El pintor de Windows dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Los efectos que las demos calculan en el navegador, como ondas o desenfoques dentro de una tarjeta, no forman parte de él.
 - Usa solo las funciones y tipos que aparecen en la referencia.
 
-## Documentación
+## Instalación
 
-- [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento, tipos base y firmas públicas de todos los componentes
-- [Instalación](/#instalacion)
-- [Usar como dependencia](/#dependencia)
-- [Catálogo](/#catalogo)
-- [Cómo funcionan](/#como-funcionan)
-- [Motor líquido](/#motor-liquido)
-- [Adaptación](/#accesibilidad)
-- [Repositorio](https://github.com/iFor-Luxx/Dokka-Component)
+Añádela a tu Cargo.toml. La etiqueta fija la versión: nada cambia hasta que la subas. Requiere Rust 1.88 o superior (edición 2024).
+
+```toml
+[dependencies]
+dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }
+```
+
+Para las pantallas `dock` y `menubar`, la línea lleva además `features = ["screens"]`.
+
+## Programa completo
+
+Un componente describe qué dibujar: una Scene, que se pinta tal cual; un Overlay, que va en scene.overlay; o piezas sueltas (paneles, textos e iconos) que se suman a la escena. Los paneles planos, sin cristal, van en flat_panels. Este ejemplo abre una ventana con un interruptor que responde al clic. Para que la app no abra una consola, añade #![windows_subsystem = "windows"] al principio.
+
+Va entero en `src/main.rs`, sin nada más:
+
+```rust
+//! Una ventana de Windows con un interruptor.
+//! El fondo arrastra la ventana y Alt+F4 la cierra.
+
+use dokka_ui::scene::{Color, Panel, Rect, Scene};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::theme::{Theme, typography};
+use dokka_ui::win::composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
+use dokka_ui::win::surface::{InstallerEvent, InstallerWindow};
+
+const WIDTH: f32 = 320.0;
+const HEIGHT: f32 = 120.0;
+const RADIUS: f32 = 26.0;
+const BACKGROUND: Color = Color::rgba(245, 245, 247, 255);
+/// La fila donde va el interruptor, pegado a su derecha.
+const ROW: Rect = Rect {
+    x: 24.0,
+    y: 38.0,
+    width: WIDTH - 48.0,
+    height: 44.0,
+};
+
+/// La escena entera, a partir del estado de la app.
+fn scene(theme: &Theme, on: bool) -> Scene {
+    let mut scene = Scene::new(Panel {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: WIDTH,
+            height: HEIGHT,
+        },
+        corner_radius: RADIUS,
+        border_width: 0.0,
+        tint: theme.tray.clear,
+        border: theme.tray.clear,
+    });
+    // El componente devuelve sus paneles; la app los coloca en la escena.
+    scene
+        .flat_panels
+        .extend(switch_panels(theme, switch_touch(ROW), &SwitchProps { on }));
+    scene
+}
+
+fn contains(area: Rect, x: f32, y: f32) -> bool {
+    x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let theme = dokka_ui::theme::light();
+    let mut on = false;
+
+    let mut window = InstallerWindow::create()?;
+    window.set_title("Mi app")?;
+    window.place(WIDTH, HEIGHT, 0.0)?;
+    window.show()?;
+    let mut renderer = InstallerRenderer::attach(
+        window.raw(),
+        window.scale(),
+        typography::FONT_FAMILY,
+        dokka_ui::icons::LUCIDE_FONT_BYTES,
+        &InstallerPhoto::solid(BACKGROUND, WIDTH, HEIGHT, RADIUS),
+        &InstallerEntryData::none(),
+    )?;
+    renderer.draw(&scene(&theme, on))?;
+
+    // El número es el mensaje de Windows con el que la app pediría `Refresh`.
+    window.run(0x8001, |window, event| {
+        match event {
+            InstallerEvent::Pressed { x, y } if !contains(switch_touch(ROW), x, y) => {
+                window.begin_drag();
+            }
+            InstallerEvent::Clicked { x, y } if contains(switch_touch(ROW), x, y) => {
+                on = !on;
+                if let Err(error) = renderer.draw(&scene(&theme, on)) {
+                    eprintln!("no se pudo dibujar: {error:?}");
+                }
+            }
+            InstallerEvent::Dismissed => window.close(),
+            _ => {}
+        }
+        // `true` pediría fotogramas para animar; este interruptor no se anima.
+        false
+    })?;
+    Ok(())
+}
+```
+
+## La ventana y el pintor
+
+```rust
+pub enum InstallerEvent {
+    PointerMoved {
+        x: f32,
+        y: f32,
+    },
+    PointerLeft,
+    Pressed {
+        x: f32,
+        y: f32,
+    },
+    Clicked {
+        x: f32,
+        y: f32,
+    },
+    Dismissed,
+    Refresh,
+    Tick,
+    Frame {
+        seconds: f32,
+    },
+}
+
+pub struct InstallerWindow {
+    // …campos privados
+}
+
+pub struct InstallerEntryData<'a> {
+    pub fondo: &'a [u8],
+    pub izquierda: &'a [u8],
+    pub derecha: &'a [u8],
+    pub travel: f32,
+    pub blur_max: f32,
+    pub mountains_seconds: f32,
+    pub photo_fade_seconds: f32,
+    pub content_delay_seconds: f32,
+    pub content_seconds: f32,
+    pub rise: f32,
+    pub ease_x1: f32,
+    pub ease_y1: f32,
+    pub ease_x2: f32,
+    pub ease_y2: f32,
+}
+
+pub struct InstallerPhoto<'a> {
+    pub bytes: &'a [u8],
+    pub fallback: Color,
+    pub width: f32,
+    pub height: f32,
+    pub margin: f32,
+    pub radius: f32,
+}
+
+pub struct InstallerRenderer {
+    // …campos privados
+}
+
+impl InstallerWindow {
+    pub fn run(&mut self, progress_message: u32, mut handle: impl FnMut(&mut Self, InstallerEvent) -> bool) -> Result<(), SurfaceError>
+    pub fn close(&self)
+}
+
+impl InstallerWindow {
+    pub fn waker(&self, message: u32) -> InstallerWaker
+}
+
+impl InstallerWindow {
+    pub fn create() -> std::result::Result<Self, SurfaceError>
+    pub fn place(&mut self, content_width: f32, content_height: f32, margin: f32) -> std::result::Result<(), SurfaceError>
+    pub fn set_title(&self, title: &str) -> std::result::Result<(), SurfaceError>
+    pub fn show(&mut self) -> std::result::Result<(), SurfaceError>
+    pub fn begin_drag(&self)
+    pub fn scale(&self) -> f32
+    pub fn margin(&self) -> f32
+    pub fn raw(&self) -> HWND
+}
+
+impl InstallerEntryData<'static> {
+    pub fn none() -> Self
+}
+
+impl InstallerPhoto<'static> {
+    pub fn solid(color: Color, width: f32, height: f32, radius: f32) -> Self
+}
+
+impl InstallerRenderer {
+    pub fn attach(window: HWND, scale: f32, font_family: &str, icon_bytes: &'static [u8], photo: &InstallerPhoto<'_>, entry: &InstallerEntryData<'_>) -> std::result::Result<Self, CompositionError>
+    pub fn draw(&mut self, scene: &Scene) -> std::result::Result<(), CompositionError>
+    pub fn draw_drops(&mut self, drops: &[(Panel, Icon)]) -> std::result::Result<(), CompositionError>
+    pub fn entry_running(&self) -> bool
+    pub fn finish_entry(&mut self) -> std::result::Result<(), CompositionError>
+}
+```
+
+## Tipos base
+
+### dokka-scene
+
+```rust
+pub struct Bitmap {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<u8>,
+}
+
+pub struct Color {
+    pub red: u8,
+    pub green: u8,
+    pub blue: u8,
+    pub alpha: u8,
+}
+
+pub struct TextCursor {
+    pub text_x: f32,
+    pub center_y: f32,
+    pub content: String,
+    pub size: f32,
+    pub is_bold: bool,
+    pub max_x: f32,
+    pub gap: f32,
+    pub width: f32,
+    pub height: f32,
+    pub color: Color,
+    pub visible: bool,
+}
+
+pub struct Divider {
+    pub bounds: Rect,
+    pub color: Color,
+}
+
+pub struct Dot {
+    pub x: f32,
+    pub y: f32,
+    pub diameter: f32,
+    pub color: Color,
+}
+
+pub enum Shape {
+    RoundedRect {
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+        radius: f32,
+        color: Color,
+    },
+    Circle {
+        x: f32,
+        y: f32,
+        radius: f32,
+        color: Color,
+    },
+    Line {
+        from: (f32, f32),
+        to: (f32, f32),
+        width: f32,
+        color: Color,
+    },
+    Triangle {
+        points: [(f32, f32); 3],
+        color: Color,
+    },
+    Text {
+        text: String,
+        x: f32,
+        y: f32,
+        size: f32,
+        is_bold: bool,
+        color: Color,
+    },
+    Glyph {
+        glyph: char,
+        x: f32,
+        y: f32,
+        size: f32,
+        color: Color,
+    },
+}
+
+pub struct Drawing {
+    pub shapes: Vec<Shape>,
+}
+
+pub struct FusedGlass {
+    pub members: Vec<usize>,
+    pub outlines: Vec<Vec<(f32, f32)>>,
+    pub look: Panel,
+    pub source: GlassSource,
+}
+
+pub enum BlurEdge {
+    Top,
+    Bottom,
+}
+
+pub struct GradualBlur {
+    pub bounds: Rect,
+    pub edge: BlurEdge,
+    pub tint: Color,
+    pub blur_radius: f32,
+    pub layers: u8,
+    pub strength: f32,
+}
+
+pub struct HeaderVeil {
+    pub blur: GradualBlur,
+    pub panels: Vec<Panel>,
+    pub flats: Vec<Panel>,
+    pub dividers: Vec<Divider>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+}
+
+pub enum IconImage {
+    Pixels(Arc<Bitmap>),
+    Drawing(Arc<Drawing>),
+}
+
+pub struct Icon {
+    pub x: f32,
+    pub y: f32,
+    pub side: f32,
+    pub image: Option<IconImage>,
+    pub placeholder: Color,
+    pub placeholder_radius: f32,
+}
+
+pub struct Label {
+    pub text: String,
+    pub center_x: f32,
+    pub center_y: f32,
+    pub bottom: f32,
+    pub side: LabelSide,
+    pub font_size: f32,
+    pub text_color: Color,
+    pub tint: Color,
+    pub border: Color,
+    pub border_width: f32,
+    pub padding_x: f32,
+    pub padding_y: f32,
+    pub pointer_height: f32,
+    pub pointer_radius: f32,
+}
+
+pub enum LabelSide {
+    Below,
+    After,
+    Before,
+}
+
+pub enum GlassSource {
+    Desktop,
+    Window,
+}
+
+pub struct LiquidPiece {
+    pub tile: usize,
+    pub source: GlassSource,
+}
+
+pub struct Controls {
+    pub panel: Panel,
+    pub icons: Vec<Icon>,
+}
+
+pub struct Overlay {
+    pub panel: Panel,
+    pub panel_shadow: Option<Shadow>,
+    pub tiles: Vec<Panel>,
+    pub liquid: Vec<LiquidPiece>,
+    pub fused: Vec<FusedGlass>,
+    pub tile_shadow: Option<Shadow>,
+    pub lift_shadow: Option<LiftShadow>,
+    pub pill: Option<Panel>,
+    pub highlight: Option<Panel>,
+    pub flat_panels: Vec<Panel>,
+    pub dividers: Vec<Divider>,
+    pub cursors: Vec<TextCursor>,
+    pub dots: Vec<Dot>,
+    pub pointer: Option<Pointer>,
+    pub texts: Vec<Text>,
+    pub icons: Vec<Icon>,
+    pub owners: PieceOwners,
+    pub thumbnails: Vec<Thumbnail>,
+    pub controls: Option<Controls>,
+    pub opacity: f32,
+    pub scale: f32,
+    pub origin: (f32, f32),
+}
+
+pub struct Panel {
+    pub bounds: Rect,
+    pub corner_radius: f32,
+    pub border_width: f32,
+    pub tint: Color,
+    pub border: Color,
+}
+
+pub struct PieceOwners {
+    pub flats: Vec<Option<usize>>,
+    pub texts: Vec<Option<usize>>,
+    pub icons: Vec<Option<usize>>,
+}
+
+pub struct Pointer {
+    pub center_x: f32,
+    pub center_y: f32,
+    pub height: f32,
+    pub side: PointerSide,
+}
+
+pub enum PointerSide {
+    Bottom,
+    Left,
+    Right,
+}
+
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+pub struct Scene {
+    pub panel: Panel,
+    pub panel_shadow: Option<Shadow>,
+    pub panels: Vec<Panel>,
+    pub flat_panels: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub dots: Vec<Dot>,
+    pub dividers: Vec<Divider>,
+    pub cursors: Vec<TextCursor>,
+    pub thumbnails: Vec<Thumbnail>,
+    pub labels: Vec<Label>,
+    pub texts: Vec<Text>,
+    pub highlight: Option<Panel>,
+    pub overlay: Option<Overlay>,
+    pub submenu: Option<Overlay>,
+    pub opacity: f32,
+    pub scale: f32,
+    pub blur: f32,
+    pub header_veil: Option<HeaderVeil>,
+}
+
+pub struct Shadow {
+    pub color: Color,
+    pub blur: f32,
+    pub offset: (f32, f32),
+}
+
+pub struct LiftShadow {
+    pub bounds: Rect,
+    pub shadow: Shadow,
+}
+
+pub struct Size {
+    pub width: f32,
+    pub height: f32,
+}
+
+pub enum TextAlign {
+    Center,
+    Left,
+    Right,
+}
+
+pub struct Text {
+    pub x: f32,
+    pub center_y: f32,
+    pub content: String,
+    pub size: f32,
+    pub is_bold: bool,
+    pub color: Color,
+    pub align: TextAlign,
+}
+
+pub struct Thumbnail {
+    pub window: u64,
+    pub bounds: Rect,
+    pub reserved_corner: f32,
+}
+
+impl Color {
+    pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self
+}
+
+impl IconImage {
+    pub fn is_same(&self, other: &Self) -> bool
+}
+
+impl Scene {
+    pub fn new(panel: Panel) -> Self
+}
+```
+
+### dokka-model
+
+```rust
+pub enum BatteryPanelStyle {
+    Rings,
+    List,
+}
+
+pub struct ControlCell {
+    pub col: u8,
+    pub row: u8,
+}
+
+pub struct ControlCells;
+
+pub enum ControlItem {
+    Network,
+    Music,
+    Desktop,
+    Lock,
+    Settings,
+    TaskView,
+    Project,
+    Brightness,
+    Sound,
+    Calculator,
+    ScreenClip,
+    Clock,
+    TaskManager,
+}
+
+pub struct HiddenControls;
+
+pub enum BatteryKind {
+    Computer,
+    Mouse,
+    Keyboard,
+    Headset,
+    Gamepad,
+    Other,
+}
+
+pub struct DeviceBattery {
+    pub id: String,
+    pub name: String,
+    pub kind: BatteryKind,
+    pub percent: u8,
+    pub charging: bool,
+    pub stale_minutes: Option<u32>,
+}
+
+pub struct DockPreferences {
+    pub icon_scale: f32,
+    pub magnification: bool,
+    pub magnification_strength: f32,
+    pub previews: bool,
+    pub animate_launch: bool,
+    pub show_indicators: bool,
+    pub auto_hide: bool,
+    pub position: DockPosition,
+}
+
+pub enum DockPosition {
+    Left,
+    Bottom,
+    Right,
+}
+
+pub struct VolumeState {
+    pub level: f32,
+    pub is_muted: bool,
+}
+
+pub struct AudioOutput {
+    pub id: String,
+    pub name: String,
+    pub is_default: bool,
+}
+
+pub enum NetworkKind {
+    Offline,
+    Ethernet,
+    Wifi,
+    Other,
+}
+
+pub struct NetworkState {
+    pub kind: NetworkKind,
+    pub name: String,
+    pub has_internet: bool,
+    pub vpn: Option<String>,
+}
+
+pub struct NowPlayingInfo {
+    pub title: String,
+    pub artist: String,
+    pub is_playing: bool,
+}
+
+pub struct TrayItemId;
+
+pub struct Version {
+    pub major: u32,
+    pub minor: u32,
+    pub patch: u32,
+}
+
+pub enum NoteLine {
+    Heading(String),
+    Text(String),
+    Item(String),
+}
+
+impl ControlCells {
+    pub fn cell(self, item: ControlItem) -> ControlCell
+    pub fn set(&mut self, item: ControlItem, cell: ControlCell)
+    pub fn resolved(self, hidden: HiddenControls, first: Option<ControlItem>) -> Self
+    pub fn place(&mut self, item: ControlItem, col: u8, row: u8, hidden: HiddenControls)
+    pub fn auto_place(&mut self, item: ControlItem, hidden: HiddenControls)
+}
+
+impl ControlItem {
+    pub fn name(self) -> &'static str
+    pub fn from_name(name: &str) -> Option<Self>
+    pub fn span(self) -> (u8, u8)
+}
+
+impl HiddenControls {
+    pub fn empty() -> Self
+    pub fn contains(self, item: ControlItem) -> bool
+    pub fn insert(&mut self, item: ControlItem)
+    pub fn remove(&mut self, item: ControlItem)
+    pub fn with_brightness_unavailable(self, with_brightness: bool) -> Self
+}
+
+impl Version {
+    pub fn parse(text: &str) -> Option<Self>
+}
+```
+
+### dokka-theme
+
+```rust
+pub struct Theme {
+    pub dock: DockColors,
+    pub menubar: MenubarColors,
+    pub panel: PanelColors,
+    pub tooltip: TooltipColors,
+    pub media: MediaColors,
+    pub menu: MenuColors,
+    pub launchpad: LaunchpadColors,
+    pub settings: SettingsColors,
+    pub nav_pill: NavPillColors,
+    pub tray: TrayColors,
+    pub icons: IconColors,
+    pub installer: InstallerColors,
+    pub updates: UpdateColors,
+}
+
+pub struct DockColors {
+    pub background: Color,
+    pub border: Color,
+    pub placeholder: Color,
+    pub divider: Color,
+    pub running_dot: Color,
+    pub home_line: Color,
+    pub home_line_border: Color,
+}
+
+pub struct PanelColors {
+    pub background: Color,
+    pub border: Color,
+    pub text: Color,
+    pub adjacent_text: Color,
+    pub highlight: Color,
+}
+
+pub struct TooltipColors {
+    pub tint: Color,
+    pub border: Color,
+    pub text: Color,
+}
+
+pub struct MediaColors {
+    pub background: Color,
+    pub border: Color,
+    pub icon: Color,
+}
+
+pub struct MenubarColors {
+    pub background: Color,
+    pub border: Color,
+    pub text: Color,
+    pub hover: Color,
+}
+
+pub struct MenuColors {
+    pub background: Color,
+    pub border: Color,
+    pub text: Color,
+    pub highlighted_text: Color,
+    pub highlight: Color,
+    pub separator: Color,
+}
+
+pub struct LaunchpadColors {
+    pub background: Color,
+    pub text: Color,
+    pub highlight: Color,
+    pub search_background: Color,
+    pub search_border: Color,
+    pub search_text: Color,
+    pub search_placeholder: Color,
+    pub dot_active: Color,
+    pub dot_inactive: Color,
+    pub tile: Color,
+}
+
+pub struct NavPillColors {
+    pub background: Color,
+    pub border: Color,
+    pub icon: Color,
+    pub icon_disabled: Color,
+    pub divider: Color,
+    pub hover: Color,
+}
+
+pub struct TrayColors {
+    pub clear: Color,
+    pub tile: Color,
+    pub tile_border: Color,
+    pub shadow: Color,
+    pub tile_translucent: Color,
+    pub liquid_rest: Color,
+    pub liquid_border: Color,
+    pub text: Color,
+    pub secondary: Color,
+    pub track: Color,
+    pub fill: Color,
+    pub circle: Color,
+    pub circle_icon: Color,
+    pub circle_active: Color,
+    pub circle_active_icon: Color,
+    pub hover: Color,
+    pub panel: Color,
+    pub panel_border: Color,
+    pub separator: Color,
+    pub percent: Color,
+    pub battery_ok: Color,
+    pub battery_low: Color,
+    pub battery_track: Color,
+    pub update_dot: Color,
+}
+
+pub struct SettingsColors {
+    pub window: Color,
+    pub window_border: Color,
+    pub sidebar: Color,
+    pub sidebar_border: Color,
+    pub search_background: Color,
+    pub search_border: Color,
+    pub search_text: Color,
+    pub search_icon: Color,
+    pub row_text: Color,
+    pub row_text_selected: Color,
+    pub selection: Color,
+    pub hover: Color,
+    pub title: Color,
+    pub nav: Color,
+    pub divider: Color,
+    pub card: Color,
+    pub card_border: Color,
+    pub card_text: Color,
+    pub switch_on: Color,
+    pub switch_off: Color,
+    pub switch_knob: Color,
+    pub danger: Color,
+    pub slider_track: Color,
+    pub slider_fill: Color,
+    pub slider_muted: Color,
+    pub slider_tick: Color,
+    pub segment_track: Color,
+    pub segment_selected: Color,
+    pub badge: [Color; 8],
+    pub traffic: [Color; 3],
+    pub traffic_symbol: [Color; 3],
+    pub traffic_inactive: Color,
+}
+
+pub struct IconColors {
+    pub explorer_background: Color,
+    pub folder_back: Color,
+    pub folder_front: Color,
+    pub launchpad_background: Color,
+    pub launchpad_squares: [Color; 9],
+    pub calendar_background: Color,
+    pub calendar_month: Color,
+    pub calendar_day: Color,
+    pub clock_background: Color,
+    pub clock_face: Color,
+    pub clock_ink: Color,
+    pub clock_second_hand: Color,
+    pub trash_body: Color,
+    pub trash_rim: Color,
+    pub trash_rib: Color,
+    pub trash_paper: Color,
+    pub trash_waste: Color,
+    pub imac_frame: Color,
+    pub imac_chin: Color,
+    pub imac_neck_top: Color,
+    pub imac_neck_mid: Color,
+    pub imac_neck_light: Color,
+    pub imac_neck_edge: Color,
+    pub imac_screen: Color,
+    pub macbook_body: Color,
+    pub macbook_frame: Color,
+    pub macbook_screen: Color,
+    pub macbook_lip: Color,
+}
+
+pub struct InstallerColors {
+    pub text: Color,
+    pub secondary: Color,
+    pub accent: Color,
+    pub accent_hover: Color,
+    pub accent_pressed: Color,
+    pub danger: Color,
+    pub danger_hover: Color,
+    pub danger_pressed: Color,
+    pub switch_on: Color,
+    pub switch_off: Color,
+    pub switch_knob: Color,
+    pub card: Color,
+    pub card_border: Color,
+    pub fallback: Color,
+    pub close: Color,
+    pub close_border: Color,
+}
+
+pub struct UpdateColors {
+    pub window: Color,
+    pub window_border: Color,
+    pub text: Color,
+    pub secondary: Color,
+    pub accent: Color,
+    pub accent_hover: Color,
+    pub accent_pressed: Color,
+    pub muted: Color,
+    pub muted_hover: Color,
+    pub muted_pressed: Color,
+    pub card: Color,
+    pub card_border: Color,
+    pub bar_track: Color,
+    pub ring_track: Color,
+    pub app: Color,
+    pub app_ink: Color,
+    pub test_bg: Color,
+    pub test_fg: Color,
+    pub ok: Color,
+    pub danger: Color,
+    pub traffic_close: Color,
+    pub traffic_idle: Color,
+    pub traffic_symbol: Color,
+}
+
+pub fn light() -> Theme
+```
+
+## Componentes
 
 ## Pantallas
 
-- [Settings Window](/catalogo/settings_window): Ventana de ajustes completa: lista lateral, buscador y ocho páginas. `dokka add settings_window`
-- [Setup Wizard](/catalogo/setup_wizard): Asistente de instalación: bienvenida, opciones, progreso y final. Estilos: Bienvenida, Opciones, Instalando, Listo, Error, Desinstalar. `dokka add setup_wizard`
-- [Update Window](/catalogo/update_window): Ventana de actualización: novedades, descarga, al día y error. Estilos: Novedades, Buscando, Descarga, Instalando, Al día, Error. `dokka add update_window`
-- [Control Gallery](/catalogo/control_gallery): Ventana para elegir los controles del centro de control. `dokka add control_gallery`
-- [Menubar](/catalogo/menubar): Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. Estilos: Difuminado, Bloque. `dokka add menubar`
-- [App Grid](/catalogo/app_grid): Cuadrícula de apps a pantalla completa. `dokka add app_grid`
+### Settings Window
+
+Ventana de ajustes completa: lista lateral, buscador y ocho páginas.
+
+`use dokka_ui::settings_window;`
+
+- Dibuja con `settings_window`, que devuelve un `SettingsWindow`; `hit` dice qué control hay en cada punto.
+- Guarda tú los valores y vuelve a dibujar al cambiarlos.
+- Al copiarla al proyecto puedes quitar o cambiar páginas.
+
+```rust
+pub enum SettingsPage {
+    General,
+    About,
+    Update,
+    Storage,
+    DateTime,
+    Language,
+    Dock,
+    Menubar,
+    Empty(usize),
+}
+
+pub struct StorageItem {
+    pub name: String,
+    pub size: String,
+    pub fraction: f32,
+}
+
+pub struct SettingsValues {
+    pub dock: DockPreferences,
+    pub menubar: Vec<(String, bool)>,
+    pub drag: Option<(usize, f32)>,
+    pub battery_style: usize,
+    pub auto_time: bool,
+    pub hour_24: bool,
+    pub auto_zone: bool,
+    pub server: String,
+    pub server_draft: Option<String>,
+    pub now: String,
+    pub manual: Option<[u16; 5]>,
+    pub date_editor: DateEditor,
+    pub zones: Vec<String>,
+    pub zone: usize,
+    pub zone_open: bool,
+    pub zone_first: usize,
+    pub languages: Vec<String>,
+    pub language_example: String,
+    pub formats: Vec<(String, String)>,
+    pub monday: bool,
+    pub needs_admin: bool,
+    pub drive: String,
+    pub drive_total: String,
+    pub storage_summary: String,
+    pub storage: Vec<StorageItem>,
+    pub other_disks: Vec<(String, String)>,
+    pub device: String,
+    pub portable: bool,
+    pub specs: Vec<(String, String)>,
+    pub os_name: String,
+    pub os_version: String,
+    pub display_name: String,
+    pub resolution: String,
+    pub disk_free: String,
+    pub version: String,
+    pub update_status: String,
+    pub new_version: bool,
+    pub auto_update: bool,
+    pub test_versions: bool,
+    pub can_uninstall: bool,
+}
+
+pub struct SettingsWindowProps<'a> {
+    pub app_name: &'a str,
+    pub page: SettingsPage,
+    pub header: bool,
+    pub values: &'a SettingsValues,
+    pub query: &'a str,
+    pub search_focused: bool,
+    pub scroll: f32,
+    pub hovered: Option<SettingsControl>,
+    pub can_back: bool,
+    pub can_forward: bool,
+    pub swells: [Swell; 2],
+    pub nav: Liquid,
+    pub date_press: Liquid,
+}
+
+pub enum SettingsControl {
+    Traffic(TrafficButton),
+    Search,
+    ClearSearch,
+    Section(usize),
+    Back,
+    Forward,
+    Open(SettingsPage),
+    CloseHeader,
+    IconScale,
+    Magnification,
+    Strength,
+    Position(usize),
+    AutoHide,
+    AnimateLaunch,
+    Indicators,
+    Previews,
+    MenubarRow(usize),
+    MenubarSwitch(usize),
+    BatteryStyle(usize),
+    AutoTime,
+    EditServer,
+    ApplyServer,
+    CancelServer,
+    EditDate,
+    DateField(usize),
+    DateStep(i8),
+    Hour24,
+    AutoZone,
+    ZoneList,
+    Zone(usize),
+    WeekStart(usize),
+    LanguageSettings,
+    DateSettings,
+    DisplaySettings,
+    StorageSettings,
+    SystemReport,
+    EmptyTrash,
+    ViewUpdate,
+    CheckUpdates,
+    AutoUpdate,
+    TestVersions,
+    Uninstall,
+}
+
+pub struct SettingsWindow {
+    pub scene: Scene,
+    pub bounds: Rect,
+    pub max_scroll: f32,
+    // …campos privados
+}
+
+impl SettingsPage {
+    pub fn section(self) -> usize
+    pub fn from_section(section: usize) -> Self
+}
+
+impl SettingsWindow {
+    pub fn hit(&self, x: f32, y: f32) -> Option<SettingsControl>
+    pub fn bounds_of(&self, control: SettingsControl) -> Option<Rect>
+}
+
+pub fn settings_window_size() -> Size
+
+pub fn settings_window(theme: &Theme, x: f32, y: f32, props: &SettingsWindowProps<'_>) -> SettingsWindow
+```
+
+### Setup Wizard
+
+Asistente de instalación: bienvenida, opciones, progreso y final. Estilos: Bienvenida, Opciones, Instalando, Listo, Error, Desinstalar.
+
+`use dokka_ui::setup_wizard;`
+
+- Dibuja con `setup_wizard` indicando la pantalla (`SetupScreen`) y el nombre de la app.
+- `setup_wizard_hit` devuelve el control pulsado; tu código decide el siguiente paso e instala.
+- El fondo es transparente: pon detrás tu imagen o color.
+
+```rust
+pub struct OptionRow<'a> {
+    pub label: &'a str,
+    pub on: bool,
+}
+
+pub enum SetupScreen<'a> {
+    Welcome,
+    Options {
+        rows: &'a [OptionRow<'a>],
+    },
+    Installing {
+        fraction: f32,
+        step: &'a str,
+    },
+    Done,
+    Error {
+        detail: &'a str,
+    },
+    ConfirmUninstall {
+        remove_settings: bool,
+    },
+}
+
+pub enum SetupControl {
+    Round,
+    Primary,
+    Link,
+    Option(usize),
+    Check,
+}
+
+pub struct SetupWizardProps<'a> {
+    pub app_name: &'a str,
+    pub tagline: &'a str,
+    pub screen: SetupScreen<'a>,
+    pub hovered: Option<SetupControl>,
+    pub pressed: Option<SetupControl>,
+}
+
+pub fn setup_wizard_size() -> Size
+
+pub fn setup_wizard_switch(left: f32, top: f32, index: usize) -> Rect
+
+pub fn setup_wizard_hit(left: f32, top: f32, props: &SetupWizardProps<'_>, x: f32, y: f32) -> Option<SetupControl>
+
+pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>) -> Scene
+```
+
+### Update Window
+
+Ventana de actualización: novedades, descarga, al día y error. Estilos: Novedades, Buscando, Descarga, Instalando, Al día, Error.
+
+`use dokka_ui::update_window;`
+
+- Dibuja con `update_window` pasando el `UpdateState` y el nombre de la app.
+- `window_footer_hit` dice qué botón se pulsó; las notas se desplazan con `release_notes_scroll_step`.
+- El componente no busca ni descarga: cambia el estado según tu proceso.
+
+```rust
+pub enum FooterControl {
+    Primary,
+    Secondary,
+}
+
+pub struct FooterProps<'a> {
+    pub hint: &'a str,
+    pub primary: Option<&'a str>,
+    pub secondary: Option<&'a str>,
+    pub primary_style: ButtonStyle,
+    pub hovered: Option<FooterControl>,
+    pub pressed: Option<FooterControl>,
+}
+
+pub enum UpdateState<'a> {
+    Checking,
+    Available {
+        version: &'a str,
+        size: &'a str,
+        notes: &'a [NoteLine],
+        is_test: bool,
+    },
+    Downloading {
+        version: &'a str,
+        detail: &'a str,
+        fraction: f32,
+    },
+    Installing,
+    UpToDate,
+    Failed {
+        reason: &'a str,
+    },
+}
+
+pub struct UpdateWindowProps<'a> {
+    pub app_name: &'a str,
+    pub current: &'a str,
+    pub state: UpdateState<'a>,
+    pub scroll: f32,
+    pub close_hovered: bool,
+    pub hovered: Option<FooterControl>,
+    pub pressed: Option<FooterControl>,
+}
+
+pub fn window_footer_hit(window: Rect, props: &FooterProps<'_>, x: f32, y: f32) -> Option<FooterControl>
+
+pub fn release_notes_scroll_step() -> f32
+
+pub fn release_notes_max_scroll(bounds: Rect, notes: &[NoteLine]) -> f32
+
+pub fn update_window_size() -> Size
+
+pub fn update_window_footer<'a>(props: &UpdateWindowProps<'a>) -> FooterProps<'a>
+
+pub fn update_window(theme: &Theme, x: f32, y: f32, props: &UpdateWindowProps<'_>) -> Scene
+```
+
+### Control Gallery
+
+Ventana para elegir los controles del centro de control.
+
+`use dokka_ui::control_gallery;`
+
+- Dibuja con `gallery_panel` y resuelve el ratón con `gallery_hit`: categoría, control, búsqueda o Aceptar.
+- `visible_items` filtra según la categoría elegida y lo escrito.
+- Úsala junto a Control Center Panel en modo edición.
+
+```rust
+pub struct PlacedItem {
+    pub item: ControlItem,
+    pub tile: Rect,
+    pub label_y: f32,
+    pub category: usize,
+}
+
+pub struct PlacedSection {
+    pub category: usize,
+    pub title: Rect,
+    pub items: Vec<PlacedItem>,
+}
+
+pub struct ControlGalleryProps {
+    pub center: ControlCenterProps,
+    pub selected: usize,
+    pub query: String,
+    pub list_scroll: f32,
+    pub grid_scroll: f32,
+    pub cursor_visible: bool,
+}
+
+pub enum GalleryHit {
+    Category(usize),
+    Control(ControlItem),
+    Search,
+    Accept,
+}
+
+pub fn category_name(index: usize) -> &'static str
+
+pub fn category_items(index: usize, with_brightness: bool) -> Vec<ControlItem>
+
+pub fn item_category(item: ControlItem) -> usize
+
+pub fn item_name(item: ControlItem) -> &'static str
+
+pub fn visible_items(selected: usize, query: &str, with_brightness: bool) -> Vec<(usize, ControlItem)>
+
+pub const CATEGORY_COUNT: usize;
+
+pub fn gallery_hit(gallery: Rect, props: &ControlGalleryProps, x: f32, y: f32) -> Option<GalleryHit>
+
+pub fn gallery_contains(gallery: Rect, x: f32, y: f32) -> bool
+
+pub fn search_box(gallery: Rect) -> Rect
+
+pub fn list_view(gallery: Rect) -> Rect
+
+pub fn category_row(gallery: Rect, index: usize, list_scroll: f32) -> Rect
+
+pub fn list_height() -> f32
+
+pub fn clamp_list_scroll(gallery: Rect, scroll: f32) -> f32
+
+pub fn grid_view(gallery: Rect) -> Rect
+
+pub fn footer_line(gallery: Rect) -> Rect
+
+pub fn accept_button(gallery: Rect) -> Rect
+
+pub fn place_sections(gallery: Rect, selected: usize, query: &str, with_brightness: bool, grid_scroll: f32) -> Vec<PlacedSection>
+
+pub fn grid_height(selected: usize, query: &str, with_brightness: bool) -> f32
+
+pub fn clamp_grid_scroll(gallery: Rect, selected: usize, query: &str, with_brightness: bool, scroll: f32) -> f32
+
+pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<Drawing>, badges: &[Arc<Drawing>], gallery: Rect, props: &ControlGalleryProps) -> Overlay
+```
+
+### Menubar
+
+Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. Estilos: Difuminado, Bloque.
+
+`use dokka_ui::menubar;`
+
+- Dibuja con `menubar` y resuelve con `menubar_hit`.
+- Guarda un `MenubarOpen` (`press`, `hover`, `away`, `tick`) para saber qué panel está abierto, y colócalo con `menubar_anchor`.
+- Elige el fondo difuminado o en bloque según lo que haya detrás.
+- Se instala con los paneles que abre.
+
+```rust
+pub struct MenubarMotion {
+    // …campos privados
+}
+
+pub struct MenubarOpen {
+    // …campos privados
+}
+
+pub enum MenubarEntry {
+    Icon(Option<IconImage>),
+    Battery {
+        image: Option<IconImage>,
+        percent: Option<u8>,
+    },
+    Language(String),
+}
+
+pub enum MenubarHit {
+    Menu,
+    Entry(usize),
+    Update,
+    Clock,
+}
+
+pub struct MenubarProps<'a> {
+    pub mark: Option<IconImage>,
+    pub app_name: &'a str,
+    pub entries: &'a [MenubarEntry],
+    pub update: Option<IconImage>,
+    pub clock: &'a str,
+    pub active: Option<MenubarHit>,
+}
+
+pub enum MenubarStyle {
+    Fade,
+    Block,
+}
+
+pub enum MenubarBackdrop {
+    Fade(GradualBlur),
+    Block {
+        panel: Panel,
+        radius: f32,
+    },
+}
+
+impl MenubarMotion {
+    pub fn follow(&mut self, open: Option<(MenubarHit, Rect)>, morph: bool)
+    pub fn panel(&self) -> Option<MenubarHit>
+    pub fn previous(&self) -> Option<MenubarHit>
+    pub fn bounds(&self) -> Rect
+    pub fn opening(&self) -> f32
+    pub fn mix(&self) -> f32
+    pub fn scale(&self) -> f32
+    pub fn blur(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl MenubarOpen {
+    pub fn press(&mut self, hit: MenubarHit)
+    pub fn hover(&mut self, hit: MenubarHit)
+    pub fn inside(&mut self)
+    pub fn away(&mut self)
+    pub fn hold(&mut self)
+    pub fn close(&mut self)
+    pub fn tick(&mut self, seconds: f32) -> bool
+    pub fn current(&self) -> Option<MenubarHit>
+    pub fn is_pinned(&self) -> bool
+}
+
+pub fn menubar_anchor(width: f32, props: &MenubarProps<'_>, hit: MenubarHit, panel: Size) -> Rect
+
+pub fn menubar_backdrop(width: f32, style: MenubarStyle) -> MenubarBackdrop
+
+pub fn menubar_size(width: f32) -> Size
+
+pub fn menubar_cells(width: f32, props: &MenubarProps<'_>) -> (Vec<Rect>, Option<Rect>)
+
+pub fn menubar_cell(width: f32, props: &MenubarProps<'_>, hit: MenubarHit) -> Option<Rect>
+
+pub fn menubar_hit(width: f32, props: &MenubarProps<'_>, x: f32, y: f32) -> Option<MenubarHit>
+
+pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
+```
+
+### App Grid
+
+Cuadrícula de apps a pantalla completa.
+
+`use dokka_ui::app_grid;`
+
+- Calcula con `page_capacity` cuántas apps caben en la pantalla y pasa solo las de la página actual.
+- Dibuja con `app_highlight`, `app_icons` y `app_texts`; `app_at` dice qué app hay bajo el cursor.
+- Combínalo con Page Dots para las páginas y con Search Field para filtrar; si el filtro no encuentra nada, muestra `empty_label`.
+
+```rust
+pub struct AppGridItem {
+    pub name: String,
+    pub image: Option<IconImage>,
+}
+
+pub struct AppGridProps {
+    pub apps: Vec<AppGridItem>,
+    pub highlighted: Option<usize>,
+    pub screen: Size,
+}
+
+pub fn grid_cells(props: &AppGridProps) -> Vec<GridCell>
+
+pub fn app_icons(theme: &Theme, props: &AppGridProps) -> Vec<Icon>
+
+pub fn app_texts(theme: &Theme, props: &AppGridProps) -> Vec<Text>
+
+pub fn app_highlight(theme: &Theme, props: &AppGridProps) -> Panel
+
+pub fn page_capacity(screen: Size) -> usize
+
+pub fn app_at(props: &AppGridProps, x: f32, y: f32) -> Option<usize>
+
+pub fn empty_label(theme: &Theme, screen: Size) -> Text
+```
 
 ## Controles básicos
 
-- [Button](/catalogo/button): Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. Estilos: Button, Round Button, Alert Button. `dokka add button`
-- [Progress Bar](/catalogo/progress_bar): Progreso en barra, en aro y el indicador giratorio de macOS. Estilos: Progress Bar, Circle Progress, macOS. `dokka add progress_bar`
-- [Switch](/catalogo/switch): Interruptor que enciende o apaga una opción al momento. `dokka add switch`
-- [Slider](/catalogo/slider): Deslizador con marca opcional del valor de fábrica. `dokka add slider`
-- [Segmented Control](/catalogo/segmented_control): Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. Estilos: Pestañas, Relleno, Varias. `dokka add segmented_control`
-- [Page Dots](/catalogo/page_dots): Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. Estilos: Cristal, Líquido. `dokka add page_dots`
-- [Nav Pill](/catalogo/nav_pill): Botones de anterior y siguiente en una cápsula. `dokka add nav_pill`
-- [Window Controls](/catalogo/window_controls): Botones de cerrar, minimizar y ampliar la ventana. `dokka add window_controls`
-- [Search Field](/catalogo/search_field): Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. Estilos: Ajustes, Barra, Launchpad. `dokka add search_field`
-- [Text Field](/catalogo/text_field): Campo de texto con ayuda, foco, selección y botón para borrar. `dokka add text_field`
-- [Toolbar](/catalogo/toolbar): Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. Estilos: Archivos, Notas. Fondo: Flotante, Con fondo. `dokka add toolbar`
-- [Storage Bar](/catalogo/storage_bar): Almacenamiento de un disco: espacio usado, barra por categorías y leyenda. `dokka add storage_bar`
-- [Checkbox](/catalogo/checkbox): Casillas cuadradas y botones de opción circulares, como los de macOS. Estilos: Cuadrado, Circular. `dokka add checkbox`
-- [Tag](/catalogo/tag): Aviso con punto de color, fichas de destinatarios y contador de avisos. Estilos: Aviso, Ficha, Contador. `dokka add tag`
+### Button
+
+Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. Estilos: Button, Round Button, Alert Button.
+
+`use dokka_ui::button;`
+
+- Dibuja con `button` y comprueba el clic con `button_hit`; tu aplicación le dice si el cursor está encima o pulsando.
+- Usa `Accent` solo en la acción más probable (una por vista), `Muted` en las demás y `Danger` en las destructivas.
+- Para el redondo usa `round_button` y, si quieres el cristal elástico, guarda un `Liquid` por botón y llama a `tick`.
+- Distingue la acción preferida por el estilo, no por el tamaño.
+
+```rust
+pub enum ButtonStyle {
+    Accent,
+    Muted,
+    Danger,
+}
+
+pub enum ButtonSize {
+    Regular,
+    Large,
+    Alert,
+}
+
+pub struct ButtonProps<'a> {
+    pub label: &'a str,
+    pub style: ButtonStyle,
+    pub size: ButtonSize,
+    pub hovered: bool,
+    pub pressed: bool,
+}
+
+pub enum RoundGlyph {
+    Close,
+    Back,
+}
+
+pub struct RoundButtonProps {
+    pub glyph: RoundGlyph,
+    pub hovered: bool,
+    pub pressed: bool,
+}
+
+pub fn round_button_side() -> f32
+
+pub fn round_button(theme: &Theme, bounds: Rect, props: &RoundButtonProps) -> (Panel, Icon)
+
+pub fn round_button_hit(bounds: Rect, x: f32, y: f32) -> bool
+
+pub fn button_height(size: ButtonSize) -> f32
+
+pub fn button(theme: &Theme, bounds: Rect, props: &ButtonProps<'_>) -> (Panel, Text)
+
+pub fn button_hit(bounds: Rect, x: f32, y: f32) -> bool
+```
+
+### Progress Bar
+
+Progreso en barra, en aro y el indicador giratorio de macOS. Estilos: Progress Bar, Circle Progress, macOS.
+
+`use dokka_ui::progress_bar;`
+
+- Si sabes cuánto va, usa `progress_bar` o `progress_circle` con un valor de 0 a 1.
+- Si no, usa `progress_bar_busy`, `progress_circle_busy` o `progress_spinner` pasando los segundos y repintando cada fotograma.
+- Cambia a la versión medida en cuanto sepas el total y no alternes entre barra y aro.
+
+```rust
+pub fn progress_circle(theme: &Theme, bounds: Rect, fraction: f32) -> Icon
+
+pub fn progress_circle_busy(theme: &Theme, bounds: Rect, seconds: f32) -> Icon
+
+pub fn progress_spinner(theme: &Theme, bounds: Rect, seconds: f32) -> Icon
+
+pub fn progress_bar_size() -> Size
+
+pub fn progress_bar(theme: &Theme, bounds: Rect, fraction: f32) -> [Panel; 2]
+
+pub fn progress_bar_busy(theme: &Theme, bounds: Rect, seconds: f32) -> [Panel; 2]
+```
+
+### Switch
+
+Interruptor que enciende o apaga una opción al momento.
+
+`use dokka_ui::switch;`
+
+- Calcula la zona con `switch_touch`, dibuja con `switch_panels` pasando `on` y cambia el dato al pulsar.
+- Para la lente guarda un `Lens` y usa `switch_liquid`, repintando mientras `tick` devuelva `true`.
+- Aplica el efecto al momento y pon al lado un texto que diga qué enciende.
+
+```rust
+pub struct SwitchProps {
+    pub on: bool,
+}
+
+pub fn switch_touch(row: Rect) -> Rect
+
+pub fn switch_knob_bounds(touch: Rect, on: bool) -> Rect
+
+pub fn switch_panels(theme: &Theme, touch: Rect, props: &SwitchProps) -> [Panel; 2]
+
+pub fn switch_liquid(theme: &Theme, touch: Rect, lens: &Lens) -> [Panel; 2]
+
+pub fn switch_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, lens: &Lens) -> Option<Panel>
+```
+
+### Slider
+
+Deslizador con marca opcional del valor de fábrica.
+
+`use dokka_ui::slider;`
+
+- Obtén el riel con `slider_track_bounds`, dibuja con `slider_panels` y convierte el cursor en valor (0 a 1) con `slider_hit` y `slider_value_at`.
+- Para la lente guarda un `Swell` y usa `slider_liquid`.
+- Aplica el cambio mientras se arrastra y escala el valor a tu rango.
+
+```rust
+pub struct SliderIcons;
+
+pub struct SliderProps {
+    pub value: f32,
+    pub neutral: Option<f32>,
+    pub active: bool,
+}
+
+pub struct SliderColors {
+    pub track: Color,
+    pub fill: Color,
+    pub muted: Color,
+    pub tick: Color,
+    pub knob: Color,
+    pub knob_border: Color,
+}
+
+impl SliderIcons {
+    pub fn new(_theme: &Theme) -> Self
+}
+
+impl SliderColors {
+    pub fn card(theme: &Theme) -> Self
+    pub fn glass(theme: &Theme) -> Self
+}
+
+pub fn slider_track_bounds(area: Rect) -> Rect
+
+pub fn slider_track_panel(track: Rect, colors: &SliderColors) -> Panel
+
+pub fn slider_fill_panel(track: Rect, value: f32, neutral: Option<f32>, active: bool, colors: &SliderColors) -> Panel
+
+pub fn slider_tick_bounds(track: Rect, neutral: Option<f32>) -> Rect
+
+pub fn slider_tick_panel(track: Rect, neutral: Option<f32>, colors: &SliderColors) -> Panel
+
+pub fn slider_knob_bounds(track: Rect, value: f32) -> Rect
+
+pub fn slider_knob_panel(track: Rect, value: f32, knob: dokka_scene::Color, edge: dokka_scene::Color) -> Panel
+
+pub fn slider_panels(track: Rect, props: &SliderProps, colors: &SliderColors) -> [Panel; 4]
+
+pub fn slider_liquid(track: Rect, props: &SliderProps, colors: &SliderColors, swell: &Swell) -> [Panel; 4]
+
+pub fn slider_value_at(track: Rect, x: f32) -> f32
+
+pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
+```
+
+### Segmented Control
+
+Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. Estilos: Pestañas, Relleno, Varias.
+
+`use dokka_ui::segmented_control;`
+
+- Dibuja con `segmented_panels` y `segmented_texts`; `segmented_at` dice la opción pulsada.
+- Para la lente que se arrastra guarda un `SegmentedGlide` (`press`, `drag`, `release`, `tick`) y usa `segmented_liquid`.
+- Para varias a la vez usa `segmented_toggles`.
+- Segmentos del mismo ancho, con texto o con icono, sin mezclar.
+
+```rust
+pub struct SegmentedGlide {
+    // …campos privados
+}
+
+pub enum SegmentedStyle {
+    Gray,
+    Tabs,
+    Fill,
+}
+
+pub struct SegmentedProps {
+    pub options: Vec<String>,
+    pub selected: usize,
+    pub style: SegmentedStyle,
+}
+
+pub struct Toggles {
+    pub track: Panel,
+    pub fills: Vec<Panel>,
+    pub dividers: Vec<Rect>,
+}
+
+impl SegmentedGlide {
+    pub fn at(selected: usize, count: usize) -> Self
+    pub fn selected(&self) -> usize
+    pub fn position(&self) -> f32
+    pub fn lift(&self) -> f32
+    pub fn is_pressed(&self) -> bool
+    pub fn press(&mut self, at: f32)
+    pub fn drag(&mut self, at: f32)
+    pub fn release(&mut self) -> usize
+    pub fn set(&mut self, index: usize)
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+pub fn segmented_touch(row: Rect) -> Rect
+
+pub fn segmented_position(touch: Rect, count: usize, x: f32) -> f32
+
+pub fn segment_bounds(touch: Rect, index: usize, count: usize) -> Rect
+
+pub fn segmented_toggles(theme: &Theme, touch: Rect, on: &[bool], pop: Option<(usize, f32)>) -> Toggles
+
+pub fn segmented_panels(theme: &Theme, touch: Rect, props: &SegmentedProps) -> [Panel; 2]
+
+pub fn segmented_liquid(theme: &Theme, touch: Rect, props: &SegmentedProps, glide: &SegmentedGlide) -> [Panel; 2]
+
+pub fn segmented_liquid_texts(theme: &Theme, touch: Rect, props: &SegmentedProps, glide: &SegmentedGlide) -> Vec<Text>
+
+pub fn segmented_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, count: usize, glide: &SegmentedGlide) -> Option<Panel>
+
+pub fn segmented_texts(theme: &Theme, touch: Rect, props: &SegmentedProps) -> Vec<Text>
+
+pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+```
+
+### Page Dots
+
+Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. Estilos: Cristal, Líquido.
+
+`use dokka_ui::page_dots;`
+
+- Los puntos sueltos son `page_dots` y `dot_at`; la cápsula de Apple es `control_capsule`, `control_dots` y `control_page`.
+- Para la gota líquida guarda un `DotFlow`, llama a `go` al cambiar de página y a `tick` cada fotograma.
+- Céntralos abajo del contenido y úsalos solo en páginas con orden.
+
+```rust
+pub struct DotFlow {
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
+pub struct PageDotsProps {
+    pub screen: Size,
+    pub total: usize,
+    pub current: usize,
+}
+
+impl DotFlow {
+    pub fn at(page: usize) -> Self
+    pub fn go(&mut self, page: usize)
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+pub fn window_first(first: usize, current: usize, total: usize) -> usize
+
+pub fn control_dots(theme: &Theme, props: &PageDotsProps, first: f32) -> Vec<Dot>
+
+pub fn control_capsule(props: &PageDotsProps) -> Rect
+
+pub fn control_page(props: &PageDotsProps, first: f32, x: f32) -> usize
+
+pub fn drop_outlines(props: &PageDotsProps, first: f32, flow: &DotFlow) -> Vec<Vec<(f32, f32)>>
+
+pub fn page_dots(theme: &Theme, props: &PageDotsProps) -> Vec<Dot>
+
+pub fn dot_at(props: &PageDotsProps, x: f32, y: f32) -> Option<usize>
+
+pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
+```
+
+### Nav Pill
+
+Botones de anterior y siguiente en una cápsula.
+
+`use dokka_ui::nav_pill;`
+
+- Dibuja con `nav_pill_panel`, `nav_pill_highlight`, `nav_pill_divider` y `nav_pill_icons`; `nav_pill_at` dice qué mitad se pulsó.
+- Indica qué lados están disponibles para que el otro se vea apagado.
+- Para el cristal elástico pasa un `Liquid` en las props y llama a `tick`.
+
+```rust
+pub struct NavPillIcons {
+    // …campos privados
+}
+
+pub enum NavHalf {
+    Previous,
+    Next,
+}
+
+pub struct NavPillProps {
+    pub bounds: Rect,
+    pub can_previous: bool,
+    pub can_next: bool,
+    pub hovered: Option<NavHalf>,
+    pub liquid: Liquid,
+}
+
+impl NavPillIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn nav_pill_panel(theme: &Theme, props: &NavPillProps) -> Panel
+
+pub fn nav_pill_highlight(theme: &Theme, props: &NavPillProps) -> Panel
+
+pub fn nav_pill_divider(theme: &Theme, props: &NavPillProps) -> Divider
+
+pub fn nav_pill_icons(theme: &Theme, drawings: &NavPillIcons, props: &NavPillProps) -> Vec<Icon>
+
+pub fn nav_pill_at(props: &NavPillProps, x: f32, y: f32) -> Option<NavHalf>
+
+pub fn nav_pill_contains(bounds: Rect, x: f32, y: f32) -> bool
+```
+
+### Window Controls
+
+Botones de cerrar, minimizar y ampliar la ventana.
+
+`use dokka_ui::window_controls;`
+
+- Crea `TrafficButtons::new` una vez y dibuja con `traffic_icons` indicando foco y cursor.
+- `traffic_at` devuelve cerrar, minimizar o ampliar; la acción es tuya.
+- Déjalos arriba a la izquierda, alineados con el título.
+
+```rust
+pub enum TrafficButton {
+    Close,
+    Minimize,
+    Zoom,
+}
+
+pub struct TrafficButtons {
+    // …campos privados
+}
+
+impl TrafficButtons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn traffic_icons(theme: &Theme, drawings: &TrafficButtons, focused: bool, hovered: bool) -> Vec<Icon>
+
+pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
+```
+
+### Search Field
+
+Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. Estilos: Ajustes, Barra, Launchpad.
+
+`use dokka_ui::search_field;`
+
+- Dibuja con `search_panel`, `search_magnifier`, `search_label` y `search_cursor`.
+- Filtra mientras se escribe con `search_matches` y borra con `search_clear` y Escape.
+- Para sugerencias usa `suggestion_menu` y `suggestion_at`.
+- El texto de ayuda debe decir qué se puede buscar.
+
+```rust
+pub struct SearchClear {
+    pub circle: Panel,
+    pub cross: Text,
+}
+
+pub struct SearchFieldProps {
+    pub screen: Size,
+    pub query: String,
+    pub focused: bool,
+    pub cursor_visible: bool,
+}
+
+pub fn search_clear_bounds(field: Rect) -> Rect
+
+pub fn search_clear(field: Rect, query: &str) -> Option<SearchClear>
+
+pub fn search_clear_at(field: Rect, query: &str, x: f32, y: f32) -> bool
+
+pub fn text_cursor(mut cursor: TextCursor) -> TextCursor
+
+pub fn search_matches(label: &str, query: &str) -> bool
+
+pub fn settings_search_text(text_color: Color, bounds: Rect, query: &str) -> Text
+
+pub fn settings_search_cursor(cursor_color: Color, bounds: Rect, query: &str, focused: bool) -> TextCursor
+
+pub fn search_halo(field: Rect) -> Panel
+
+pub fn suggestion_menu(field: Rect, count: usize) -> Rect
+
+pub fn suggestion_radius() -> f32
+
+pub fn suggestion_row(menu: Rect, index: usize) -> Rect
+
+pub fn suggestion_highlight(menu: Rect, index: usize) -> Panel
+
+pub fn suggestion_at(menu: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+
+pub const SUGGESTION_HEIGHT: f32;
+
+pub fn search_bounds(props: &SearchFieldProps) -> Rect
+
+pub fn search_panel(theme: &Theme, props: &SearchFieldProps) -> Panel
+
+pub fn search_panel_at(tint: Color, border: Color, bounds: Rect, corner_radius: f32, border_width: f32) -> Panel
+
+pub fn search_magnifier(theme: &Theme, props: &SearchFieldProps, drawing: &Arc<Drawing>) -> Icon
+
+pub fn search_magnifier_at(placeholder: Color, x: f32, y: f32, side: f32, drawing: &Arc<Drawing>) -> Icon
+
+pub fn search_label(theme: &Theme, props: &SearchFieldProps) -> Text
+
+pub fn search_cursor(theme: &Theme, props: &SearchFieldProps) -> TextCursor
+
+pub fn search_contains(props: &SearchFieldProps, x: f32, y: f32) -> bool
+
+pub fn search_contains_at(bounds: Rect, x: f32, y: f32) -> bool
+
+pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size: f32) -> Text
+```
+
+### Text Field
+
+Campo de texto con ayuda, foco, selección y botón para borrar.
+
+`use dokka_ui::text_field;`
+
+- Guarda un `TextEdit` y pásale las teclas con `insert`, `backspace`, `left` o `select_all`.
+- Dibuja con `text_field`; `text_field_hit` distingue el texto de la X y `text_field_index` coloca el cursor.
+- Pon texto de ayuda, un ancho acorde a lo esperado y valida cuando tenga sentido.
+
+```rust
+pub struct TextEdit {
+    // …campos privados
+}
+
+pub struct TextFieldProps<'a> {
+    pub placeholder: &'a str,
+    pub focused: bool,
+    pub caret_visible: bool,
+}
+
+pub struct TextFieldParts {
+    pub ring: Option<Panel>,
+    pub panel: Panel,
+    pub clip: Rect,
+    pub selection: Option<Panel>,
+    pub text: Text,
+    pub caret: Option<Panel>,
+    pub clear: Option<Icon>,
+}
+
+pub enum TextFieldHit {
+    Text,
+    Clear,
+}
+
+impl TextEdit {
+    pub fn new(text: impl Into<String>) -> Self
+    pub fn text(&self) -> &str
+    pub fn caret(&self) -> usize
+    pub fn selection(&self) -> Option<(usize, usize)>
+    pub fn insert(&mut self, text: &str)
+    pub fn backspace(&mut self)
+    pub fn delete(&mut self)
+    pub fn place(&mut self, index: usize, extend: bool)
+    pub fn left(&mut self, extend: bool)
+    pub fn right(&mut self, extend: bool)
+    pub fn home(&mut self, extend: bool)
+    pub fn end(&mut self, extend: bool)
+    pub fn select_all(&mut self)
+    pub fn clear(&mut self)
+}
+
+pub fn text_field(theme: &Theme, bounds: Rect, edit: &TextEdit, props: &TextFieldProps, measure: &dyn Fn(&str) -> f32) -> TextFieldParts
+
+pub fn text_field_hit(bounds: Rect, edit: &TextEdit, x: f32, y: f32) -> Option<TextFieldHit>
+
+pub fn text_field_index(bounds: Rect, edit: &TextEdit, x: f32, measure: &dyn Fn(&str) -> f32) -> usize
+```
+
+### Toolbar
+
+Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. Estilos: Archivos, Notas. Fondo: Flotante, Con fondo.
+
+`use dokka_ui::toolbar;`
+
+- Crea los botones con `ToolbarButton::new`, agrúpalos por afinidad y dibuja con `toolbar`.
+- `toolbar_hit` resuelve el ratón; lo que no cabe sale con `toolbar_overflow_rows` en un Dropdown Menu.
+- Guarda un `ToolbarPress` por grupo para el efecto elástico.
+- Pocas acciones: las demás, tras el botón de dos flechas.
+
+```rust
+pub enum ToolbarBackground {
+    Floating,
+    Solid,
+}
+
+pub enum ToolbarBackdrop {
+    Fade(GradualBlur),
+    Solid {
+        panel: Panel,
+        line: Panel,
+    },
+}
+
+pub struct ToolbarLayout {
+    pub groups: Vec<Option<Rect>>,
+    pub overflow: Option<Rect>,
+    pub search: Option<Rect>,
+    pub title_x: f32,
+}
+
+pub struct ToolbarPress {
+    // …campos privados
+}
+
+pub enum ToolbarSide {
+    Leading,
+    Trailing,
+}
+
+pub struct ToolbarButton {
+    pub label: String,
+    pub icon: IconBuilder,
+    pub selected: bool,
+    pub disabled: bool,
+    pub menu: bool,
+    pub prominent: bool,
+}
+
+pub struct ToolbarGroup {
+    pub side: ToolbarSide,
+    pub buttons: Vec<ToolbarButton>,
+}
+
+pub struct ToolbarSearch<'a> {
+    pub open: f32,
+    pub query: &'a str,
+    pub query_width: f32,
+    pub cursor: bool,
+}
+
+pub enum ToolbarHit {
+    Button {
+        group: usize,
+        index: usize,
+    },
+    Overflow,
+    Search,
+    Clear,
+}
+
+pub struct ToolbarProps<'a> {
+    pub bounds: Rect,
+    pub title: &'a str,
+    pub subtitle: &'a str,
+    pub groups: &'a [ToolbarGroup],
+    pub search: Option<ToolbarSearch<'a>>,
+    pub hovered: Option<ToolbarHit>,
+    pub opened: Option<ToolbarHit>,
+}
+
+pub struct ToolbarPiece {
+    pub group: Option<usize>,
+    pub glass: Panel,
+    pub plates: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub lens: Option<Panel>,
+    pub opacity: f32,
+    pub content: f32,
+}
+
+pub struct ToolbarParts {
+    pub pieces: Vec<ToolbarPiece>,
+    pub title: Vec<Text>,
+    pub cursor: Option<Rect>,
+}
+
+impl ToolbarPress {
+    pub fn press(&mut self, x: f32, y: f32)
+    pub fn drag(&mut self, x: f32, y: f32)
+    pub fn release(&mut self)
+    pub fn is_held(&self) -> bool
+    pub fn lift(&self) -> f32
+    pub fn pull(&self) -> (f32, f32)
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl ToolbarButton {
+    pub fn new(label: impl Into<String>, icon: IconBuilder) -> Self
+    pub fn selected(mut self, selected: bool) -> Self
+    pub fn disabled(mut self, disabled: bool) -> Self
+    pub fn menu(mut self) -> Self
+    pub fn prominent(mut self) -> Self
+}
+
+pub fn toolbar_backdrop(bounds: Rect, background: ToolbarBackground, window: Color) -> ToolbarBackdrop
+
+pub fn toolbar_layout(props: &ToolbarProps<'_>) -> ToolbarLayout
+
+pub fn toolbar_button(props: &ToolbarProps<'_>, group: usize, index: usize) -> Option<Rect>
+
+pub fn toolbar_position(props: &ToolbarProps<'_>, group: usize, x: f32) -> f32
+
+pub fn toolbar_hit(props: &ToolbarProps<'_>, x: f32, y: f32) -> Option<ToolbarHit>
+
+pub const TOOLBAR_HEIGHT: f32;
+
+pub fn toolbar_overflow_rows(props: &ToolbarProps<'_>) -> Vec<DropdownRow>
+
+pub fn toolbar_overflow_item(props: &ToolbarProps<'_>, row: usize) -> Option<(usize, usize)>
+
+pub fn toolbar(theme: &Theme, props: &ToolbarProps<'_>) -> ToolbarParts
+
+pub fn toolbar_press(piece: &mut ToolbarPiece, press: &ToolbarPress)
+
+pub fn toolbar_slide(theme: &Theme, props: &ToolbarProps<'_>, piece: &mut ToolbarPiece, glide: &SegmentedGlide)
+```
+
+### Storage Bar
+
+Almacenamiento de un disco: espacio usado, barra por categorías y leyenda.
+
+`use dokka_ui::storage_bar;`
+
+- La tarjeta completa es `storage_card`; su `hit` dice qué categoría está señalada. Solo la barra: `storage_bar`.
+- Pasa los tamaños ya formateados y la parte de cada categoría de 0 a 1.
+- Colores con `storage_color` y pocas categorías: agrupa el resto en «Otros».
+
+```rust
+pub struct StorageCategory<'a> {
+    pub name: &'a str,
+    pub size: &'a str,
+    pub segment: StorageSegment,
+}
+
+pub struct StorageCardProps<'a> {
+    pub title: &'a str,
+    pub summary: &'a str,
+    pub categories: &'a [StorageCategory<'a>],
+    pub free: &'a str,
+    pub hovered: Option<usize>,
+}
+
+pub struct StorageCard {
+    pub panel: Panel,
+    pub panels: Vec<Panel>,
+    pub texts: Vec<Text>,
+    // …campos privados
+}
+
+pub struct StorageSegment {
+    pub fraction: f32,
+    pub color: Color,
+}
+
+impl StorageCard {
+    pub fn hit(&self, x: f32, y: f32) -> Option<usize>
+}
+
+pub fn storage_card_height(width: f32, categories: usize) -> f32
+
+pub fn storage_card(theme: &Theme, x: f32, y: f32, width: f32, props: &StorageCardProps<'_>) -> StorageCard
+
+pub fn storage_bar_height() -> f32
+
+pub fn storage_color(theme: &Theme, index: usize) -> Color
+
+pub fn storage_bar(theme: &Theme, bounds: Rect, segments: &[StorageSegment]) -> Vec<Panel>
+```
+
+### Checkbox
+
+Casillas cuadradas y botones de opción circulares, como los de macOS. Estilos: Cuadrado, Circular.
+
+`use dokka_ui::checkbox;`
+
+- Dibuja con `checkbox` o `radio_button` y detecta el clic con `checkbox_hit`, que incluye el texto.
+- Para una casilla que gobierna a otras, calcula su estado con `check_group_state`: queda en `Mixed` si no coinciden.
+- En un grupo de botones de opción, tu aplicación deja marcado solo uno.
+
+```rust
+pub enum CheckState {
+    Off,
+    On,
+    Mixed,
+}
+
+pub fn check_group_state(children: &[bool]) -> CheckState
+
+pub fn checkbox(theme: &Theme, x: f32, center_y: f32, label: &str, state: CheckState) -> (Panel, Option<Icon>, Text)
+
+pub fn radio_button(theme: &Theme, x: f32, center_y: f32, label: &str, selected: bool) -> (Panel, Option<Icon>, Text)
+
+pub fn checkbox_hit(x: f32, center_y: f32, text_width: f32, px: f32, py: f32) -> bool
+```
+
+### Tag
+
+Aviso con punto de color, fichas de destinatarios y contador de avisos. Estilos: Aviso, Ficha, Contador.
+
+`use dokka_ui::tag;`
+
+- Usa `notice` con su `NoticeKind`, `token` junto a un `TokenList` que atiende las teclas y `badge` para el contador.
+- Mide el ancho con `notice_width` o `token_width`.
+- Una o dos palabras y no dependas solo del color.
+
+```rust
+pub struct Badge {
+    pub panel: Panel,
+    pub text: Text,
+}
+
+pub enum NoticeKind {
+    Test,
+    New,
+    Error,
+}
+
+pub struct Notice {
+    pub panel: Panel,
+    pub dot: Panel,
+    pub text: Text,
+}
+
+pub struct Token {
+    pub panel: Panel,
+    pub text: Text,
+    pub chevron: (f32, f32),
+}
+
+pub struct TokenList {
+    pub items: Vec<String>,
+    pub selected: Option<usize>,
+    pub typing: String,
+}
+
+impl TokenList {
+    pub fn key(&mut self, key: &str) -> bool
+}
+
+pub fn badge(count: u32, icon: Rect, pop: f32) -> Option<Badge>
+
+pub fn notice_width(text_width: f32) -> f32
+
+pub fn notice(bounds: Rect, label: &str, kind: NoticeKind, dark: bool) -> Notice
+
+pub const NOTICE_HEIGHT: f32;
+
+pub fn token_width(text_width: f32) -> f32
+
+pub fn token(bounds: Rect, label: &str, selected: bool, dark: bool) -> Token
+
+pub const TOKEN_HEIGHT: f32;
+
+pub const TOKEN_GAP: f32;
+```
 
 ## Widgets
 
-- [Widgets](/catalogo/widgets): Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos. Estilos: Todos, Calendario, Reloj, Batería, Tiempo, Música, Recordatorios. Tamaño: Pequeño, Mediano, Grande. Estilo: Color, Transparente, Tintado. Tinte: Morado, Azul, Verde, Naranja. `dokka add widgets`
+### Widgets
+
+Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos. Estilos: Todos, Calendario, Reloj, Batería, Tiempo, Música, Recordatorios. Tamaño: Pequeño, Mediano, Grande. Estilo: Color, Transparente, Tintado. Tinte: Morado, Azul, Verde, Naranja.
+
+`use dokka_ui::widgets;`
+
+- Pide el tamaño con `widget_size` y dibuja con el de cada tipo, como `clock_widget` o `weather_widget`.
+- Para uno propio usa `widget_card` y los colores de `widget_palette`.
+- Una sola idea por widget y los datos los aporta tu aplicación.
+
+```rust
+pub struct CalendarEvent<'a> {
+    pub title: &'a str,
+    pub place: &'a str,
+    pub start: (u16, u16),
+    pub end: (u16, u16),
+}
+
+pub struct CalendarWidgetProps<'a> {
+    pub weekday: &'a str,
+    pub day: u16,
+    pub today: &'a [CalendarEvent<'a>],
+    pub tomorrow: &'a [CalendarEvent<'a>],
+    pub now: (u16, u16),
+}
+
+pub struct ClockCity<'a> {
+    pub name: &'a str,
+    pub offset: &'a str,
+    pub time: ClockTime,
+}
+
+pub struct ClockTime {
+    pub hour: u16,
+    pub minute: u16,
+    pub second: f32,
+}
+
+pub struct MusicWidgetProps<'a> {
+    pub title: &'a str,
+    pub artist: &'a str,
+    pub playing: bool,
+    pub progress: f32,
+    pub art: [Color; 3],
+}
+
+pub enum MusicHit {
+    Previous,
+    PlayPause,
+    Next,
+}
+
+pub enum WidgetStyle {
+    FullColor,
+    Clear,
+    Tinted,
+}
+
+pub struct WidgetLook {
+    pub style: WidgetStyle,
+    pub dark: bool,
+    pub tint: Color,
+    pub glass: f32,
+}
+
+pub struct WidgetPalette {
+    pub background: Color,
+    pub border: Color,
+    pub primary: Color,
+    pub secondary: Color,
+    pub line: Color,
+    pub blurs: bool,
+    pub colorful: bool,
+}
+
+pub struct WidgetParts {
+    pub panels: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+}
+
+pub struct Reminder<'a> {
+    pub title: &'a str,
+    pub done: bool,
+}
+
+pub enum WidgetSize {
+    Small,
+    Medium,
+    Large,
+}
+
+pub struct HourForecast<'a> {
+    pub label: &'a str,
+    pub sky: Sky,
+    pub temperature: i16,
+}
+
+pub struct DayForecast<'a> {
+    pub label: &'a str,
+    pub sky: Sky,
+    pub low: i16,
+    pub high: i16,
+}
+
+pub struct WeatherWidgetProps<'a> {
+    pub city: &'a str,
+    pub temperature: i16,
+    pub sky: Sky,
+    pub summary: &'a str,
+    pub high: i16,
+    pub low: i16,
+    pub hours: &'a [HourForecast<'a>],
+    pub days: &'a [DayForecast<'a>],
+}
+
+pub enum Sky {
+    Sunny,
+    PartlyCloudy,
+    Cloudy,
+    Rain,
+}
+
+impl ClockTime {
+    pub fn turns(self) -> [f32; 3]
+}
+
+pub fn battery_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, devices: &[DeviceBattery], reveal: f32) -> WidgetParts
+
+pub fn calendar_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: &CalendarWidgetProps<'_>) -> WidgetParts
+
+pub fn clock_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, cities: &[ClockCity<'_>]) -> WidgetParts
+
+pub fn music_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: &MusicWidgetProps<'_>) -> WidgetParts
+
+pub fn music_widget_hit(bounds: Rect, size: WidgetSize, x: f32, y: f32) -> Option<MusicHit>
+
+pub fn widget_palette(look: &WidgetLook) -> WidgetPalette
+
+pub fn reminders_widget_hit(bounds: Rect, size: WidgetSize, count: usize, x: f32, y: f32) -> Option<usize>
+
+pub fn reminders_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, list: &str, reminders: &[Reminder<'_>]) -> WidgetParts
+
+pub fn widget_size(size: WidgetSize) -> Size
+
+pub fn widget_card(look: &WidgetLook, bounds: Rect) -> Panel
+
+pub const WIDGET_MARGIN: f32;
+
+pub const WIDGET_RADIUS: f32;
+
+pub fn weather_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: &WeatherWidgetProps<'_>) -> WidgetParts
+```
 
 ## Dock
 
-- [Dock](/catalogo/dock): Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse. Estilos: Dock, Home Line. `dokka add dock`
+### Dock
+
+Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse. Estilos: Dock, Home Line.
+
+`use dokka_ui::dock;`
+
+- Calcula la geometría con `dock_layout` y dibuja con `dock`; `dock_hit` devuelve el índice del icono bajo el cursor.
+- Pasa en las props la posición del cursor para la ampliación, y repinta cuando se mueva.
+- Al ocultarlo, dibuja `home_line` y usa `home_line_touch` para volver a mostrarlo.
+- Combínalo con Preview Card para las ventanas de cada app.
+
+```rust
+pub struct DockItem {
+    pub image: Option<IconImage>,
+    pub label: String,
+    pub running: bool,
+    pub minimized: Option<u64>,
+    pub lift: f32,
+}
+
+pub struct DockProps<'a> {
+    pub items: &'a [DockItem],
+    pub separator_after: Option<usize>,
+    pub position: DockPosition,
+    pub scale: f32,
+    pub magnification: f32,
+    pub cursor: Option<(f32, f32)>,
+}
+
+pub struct DockLayout {
+    pub bar: Rect,
+    pub slots: Vec<Rect>,
+    pub separator: Option<Rect>,
+}
+
+pub fn home_line_bounds(screen: Rect, position: DockPosition) -> Rect
+
+pub fn home_line(theme: &Theme, bounds: Rect) -> Panel
+
+pub fn home_line_touch(screen: Rect, position: DockPosition) -> Rect
+
+pub fn dock_layout(screen: Rect, props: &DockProps<'_>) -> DockLayout
+
+pub fn dock_hit(layout: &DockLayout, x: f32, y: f32) -> Option<usize>
+
+pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
+```
 
 ## Barra superior
 
-- [Battery Panel](/catalogo/battery_panel): Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. Estilos: Lista, Anillos. `dokka add battery_panel`
-- [Network Panel](/catalogo/network_panel): Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. Estilos: Wi-Fi, Ethernet, Sin internet. `dokka add network_panel`
-- [Language Panel](/catalogo/language_panel): Lista para cambiar de idioma. `dokka add language_panel`
-- [Music Panel](/catalogo/music_panel): Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. Estilos: MiniPlayer, Carátula grande, Centro de control. `dokka add music_panel`
-- [Volume Panel](/catalogo/volume_panel): Volumen, silencio y salida de audio, con volumen y salida propios para cada app. Estilos: Con mezclador, Sencillo. `dokka add volume_panel`
-- [Volume HUD](/catalogo/volume_hud): Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. Estilos: Golden Gate, Clásico, iPhone. `dokka add volume_hud`
-- [Update Card](/catalogo/update_card): Aviso de una nueva versión, para instalar o dejar para luego. Estilos: Estable, Prueba. `dokka add update_card`
-- [Background Panel](/catalogo/background_panel): Apps abiertas en segundo plano, para abrirlas o salir de ellas. `dokka add background_panel`
-- [Control Center Panel](/catalogo/control_center_panel): Centro de control con red, música, brillo y sonido. `dokka add control_center_panel`
+### Battery Panel
+
+Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. Estilos: Lista, Anillos.
+
+`use dokka_ui::battery_panel;`
+
+- Dibuja con `battery_panel` tras medirlo con `battery_panel_size`; la lista sirve para actuar y los anillos para consultar.
+- `battery_hit` devuelve el modo, la app o los ajustes pulsados: el cambio lo aplica tu aplicación.
+- Crea `BatteryPanelIcons` una vez y reutilízalo.
+
+```rust
+pub struct BatteryPanelIcons {
+    // …campos privados
+}
+
+pub enum EnergyMode {
+    Automatic,
+    LowPower,
+    HighPower,
+}
+
+pub struct EnergyApp {
+    pub name: String,
+    pub icon: Option<Arc<Bitmap>>,
+}
+
+pub enum BatteryHit {
+    Mode(EnergyMode),
+    App(usize),
+    Settings,
+}
+
+pub struct BatteryPanelProps<'a> {
+    pub devices: &'a [DeviceBattery],
+    pub style: BatteryPanelStyle,
+    pub plugged: bool,
+    pub minutes_to_full: Option<u16>,
+    pub mode: EnergyMode,
+    pub apps: &'a [EnergyApp],
+    pub highlighted: Option<BatteryHit>,
+}
+
+impl BatteryPanelIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn device(&self, kind: BatteryKind) -> &Arc<Drawing>
+    pub fn ring(&self, percent: u8, charging: bool) -> Arc<Drawing>
+    pub fn menubar(&self, percent: u8, charging: bool) -> Arc<Drawing>
+}
+
+pub fn battery_hit(bounds: Rect, x: f32, y: f32, props: &BatteryPanelProps) -> Option<BatteryHit>
+
+pub fn battery_next(bounds: Rect, props: &BatteryPanelProps, current: Option<BatteryHit>, step: isize) -> Option<BatteryHit>
+
+pub fn battery_panel_size(props: &BatteryPanelProps) -> Size
+
+pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, props: &BatteryPanelProps) -> Overlay
+```
+
+### Network Panel
+
+Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. Estilos: Wi-Fi, Ethernet, Sin internet.
+
+`use dokka_ui::network_panel;`
+
+- Mide con `network_size`, dibuja con `network_panel` y resuelve con `network_hit`; con teclado, `network_next`.
+- Anima el interruptor de Wi-Fi con `network_animate_switch`.
+- No busca ni conecta redes: pásale la lista y actúa tú.
+
+```rust
+pub struct NetworkIcons {
+    // …campos privados
+}
+
+pub enum NetworkType {
+    Offline,
+    Ethernet,
+    Wifi,
+    Other,
+}
+
+pub struct Network<'a> {
+    pub name: &'a str,
+    pub secure: bool,
+}
+
+pub struct Hotspot<'a> {
+    pub name: &'a str,
+    pub signal: u8,
+    pub technology: &'a str,
+    pub battery: f32,
+}
+
+pub enum NetworkHit {
+    Switch,
+    Hotspot,
+    Known(usize),
+    OtherNetworks,
+    Other(usize),
+    Settings,
+}
+
+pub struct NetworkPanelData<'a> {
+    pub kind: NetworkType,
+    pub name: &'a str,
+    pub has_internet: bool,
+    pub wifi_on: bool,
+    pub hotspot: Option<Hotspot<'a>>,
+    pub known: &'a [Network<'a>],
+    pub others: &'a [Network<'a>],
+    pub expanded: bool,
+    pub vpn: Option<&'a str>,
+    pub highlighted: Option<NetworkHit>,
+}
+
+impl NetworkIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn for_bar(&self, kind: NetworkType) -> Arc<Drawing>
+}
+
+impl<'a> NetworkPanelData<'a> {
+    pub fn vpn_name(&self) -> Option<&'a str>
+    pub fn is_empty(&self) -> bool
+    pub fn is_wired(&self) -> bool
+}
+
+pub fn network_hit(bounds: Rect, data: &NetworkPanelData, x: f32, y: f32) -> Option<NetworkHit>
+
+pub fn network_next(data: &NetworkPanelData, current: Option<NetworkHit>, step: isize) -> Option<NetworkHit>
+
+pub fn network_size(data: &NetworkPanelData) -> Size
+
+pub fn network_switch_touch(bounds: Rect) -> Rect
+
+pub const NETWORK_PANEL_RADIUS: f32;
+
+pub fn network_animate_switch(theme: &Theme, overlay: &mut Overlay, bounds: Rect, lens: &Lens) -> Option<Panel>
+
+pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &NetworkPanelData) -> Overlay
+```
+
+### Language Panel
+
+Lista para cambiar de idioma.
+
+`use dokka_ui::language_panel;`
+
+- Mide con `language_size`, dibuja con `language_panel` y resuelve con `language_hit`.
+- Pasa los idiomas instalados con su nombre completo; el que está en uso lleva la marca.
+- El componente no cambia el idioma: lo hace tu aplicación.
+
+```rust
+pub struct LanguageIcons {
+    // …campos privados
+}
+
+pub struct LanguageEntry {
+    pub id: u64,
+    pub name: String,
+    pub is_active: bool,
+}
+
+pub enum LanguageHit {
+    Language(u64),
+    Settings,
+}
+
+impl LanguageIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn language_hit(bounds: Rect, x: f32, y: f32, languages: &[LanguageEntry]) -> Option<LanguageHit>
+
+pub fn language_size(languages: &[LanguageEntry]) -> Size
+
+pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, languages: &[LanguageEntry], highlighted: Option<LanguageHit>) -> Overlay
+```
+
+### Music Panel
+
+Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. Estilos: MiniPlayer, Carátula grande, Centro de control.
+
+`use dokka_ui::music_panel;`
+
+- Dibuja con `music_panel` según el estilo y resuelve con `music_panel_hit`; `music_panel_progress` convierte un clic en posición de la canción.
+- En el estilo de carátula grande, prepara antes la imagen con `music_panel_cover`.
+- El componente no reproduce audio: pásale la canción y su avance.
+
+```rust
+pub struct MusicPanelIcons {
+    // …campos privados
+}
+
+pub enum MusicStyle {
+    MiniPlayer,
+    Cover,
+    Square,
+}
+
+pub struct MusicTrack {
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub is_playing: bool,
+    pub position: f32,
+    pub duration: f32,
+    pub shuffle: bool,
+    pub repeat: bool,
+}
+
+pub enum MusicPanelHit {
+    Previous,
+    Toggle,
+    Next,
+    Shuffle,
+    Repeat,
+    Seek(f32),
+}
+
+pub struct MusicPanelState {
+    pub hovered: Option<MusicPanelHit>,
+    pub pressed: Option<MusicPanelHit>,
+}
+
+pub struct MusicPanelParts {
+    pub card: Panel,
+    pub artwork: Icon,
+    pub artwork_radius: f32,
+    pub content: Overlay,
+}
+
+impl MusicPanelIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn music_panel_cover(artwork: &Arc<Bitmap>) -> Arc<Bitmap>
+
+pub fn music_panel_size(style: MusicStyle) -> Size
+
+pub fn music_panel_progress(style: MusicStyle, bounds: Rect, x: f32) -> Option<f32>
+
+pub fn music_panel_hit(style: MusicStyle, bounds: Rect, x: f32, y: f32, track: Option<&MusicTrack>) -> Option<MusicPanelHit>
+
+pub fn music_panel(theme: &Theme, icons: &MusicPanelIcons, style: MusicStyle, bounds: Rect, track: Option<&MusicTrack>, artwork: Option<&Arc<Bitmap>>, state: MusicPanelState) -> MusicPanelParts
+```
+
+### Volume Panel
+
+Volumen, silencio y salida de audio, con volumen y salida propios para cada app. Estilos: Con mezclador, Sencillo.
+
+`use dokka_ui::volume_panel;`
+
+- Mide con `volume_panel_size`, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.
+- Al arrastrar, convierte la posición con `volume_slider_value`, o con `volume_app_value` si es la barra de una app.
+- Para el mezclador, pasa un `VolumeMixer` con tus `AppVolume` y pinta las piezas de `volume_mixer` recortadas a su `area`. Sin mezclador queda el panel sencillo.
+- El menú de salidas es el `dropdown_menu` en estilo compacto: dale las filas de `volume_output_rows` (con un icono por salida), dibuja su botón en `volume_output_button`, coloca el menú con `volume_output_menu_bounds` y traduce la fila elegida con `volume_output_choice`.
+- El audio real lo cambia tu aplicación. En Windows, cambiar la salida de una sola app depende de una función sin documentar.
+
+```rust
+pub struct VolumePanelIcons {
+    // …campos privados
+}
+
+pub enum VolumePanelHit {
+    Slider(f32),
+    Output(usize),
+    Mute,
+    Settings,
+    Advanced,
+    AppMute(usize),
+    AppSlider(usize, f32),
+    AppOutputs(usize),
+}
+
+pub struct AppVolume {
+    pub name: String,
+    pub icon: Option<Arc<Bitmap>>,
+    pub level: f32,
+    pub is_muted: bool,
+    pub output: Option<usize>,
+}
+
+pub struct VolumeMixer<'a> {
+    pub apps: &'a [AppVolume],
+    pub open: f32,
+    pub held: Option<usize>,
+}
+
+pub struct VolumePanelProps<'a> {
+    pub level: f32,
+    pub is_muted: bool,
+    pub hovered: Option<VolumePanelHit>,
+    pub swell: Swell,
+    pub mute_switch: Lens,
+    pub mixer: Option<VolumeMixer<'a>>,
+}
+
+pub struct VolumeMixerParts {
+    pub area: Rect,
+    pub sliders: Vec<[Panel; 4]>,
+    pub texts: Vec<Text>,
+    pub icons: Vec<Icon>,
+}
+
+impl VolumePanelIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn speaker(&self, level: f32, is_muted: bool) -> &Arc<Drawing>
+    pub fn bar(&self, level: f32, is_muted: bool) -> &Arc<Drawing>
+    pub fn chevron(&self) -> &Arc<Drawing>
+}
+
+pub fn volume_panel_hit(bounds: Rect, x: f32, y: f32, outputs: &[AudioOutput], mixer: Option<&VolumeMixer>) -> Option<VolumePanelHit>
+
+pub fn volume_slider_value(bounds: Rect, x: f32) -> f32
+
+pub fn volume_app_value(bounds: Rect, x: f32, index: usize, outputs: &[AudioOutput], mixer: &VolumeMixer) -> f32
+
+pub fn volume_output_button(bounds: Rect, index: usize, outputs: &[AudioOutput], mixer: &VolumeMixer) -> Option<Rect>
+
+pub fn volume_output_menu_bounds(button: Rect, rows: &[DropdownRow], screen: Rect) -> Rect
+
+pub fn volume_output_rows(outputs: &[AudioOutput], icons: &[IconBuilder], chosen: Option<usize>) -> Vec<DropdownRow>
+
+pub fn volume_output_choice(row: usize) -> Option<Option<usize>>
+
+pub fn volume_panel_size(outputs: &[AudioOutput], mixer: Option<&VolumeMixer>) -> Size
+
+pub fn volume_panel(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Overlay
+
+pub fn volume_mixer(theme: &Theme, icons: &VolumePanelIcons, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Option<VolumeMixerParts>
+
+pub fn volume_panel_lenses(theme: &Theme, bounds: Rect, props: &VolumePanelProps, outputs: &[AudioOutput]) -> Vec<(Panel, f32)>
+```
+
+### Volume HUD
+
+Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. Estilos: Golden Gate, Clásico, iPhone.
+
+`use dokka_ui::volume_hud;`
+
+- Sube y baja el nivel con `volume_hud_step`, colócalo con `volume_hud_bounds` y dibuja con `volume_hud`; el de borde es `volume_hud_edge`.
+- Muéstralo al cambiar el volumen y escóndelo tú tras un momento.
+- No lee el teclado ni cambia el audio.
+
+```rust
+pub struct EdgeHudProps {
+    pub level: f32,
+    pub muted: bool,
+    pub open: f32,
+}
+
+pub struct EdgeHud {
+    pub outline: Vec<Vec<(f32, f32)>>,
+    pub body: Color,
+    pub track: Panel,
+    pub fill: Rect,
+    pub fill_color: Color,
+    pub icon: Icon,
+}
+
+pub enum HudStyle {
+    GoldenGate,
+    Classic,
+}
+
+pub struct VolumeHudProps<'a> {
+    pub style: HudStyle,
+    pub level: f32,
+    pub muted: bool,
+    pub device: &'a str,
+}
+
+pub fn volume_hud_edge_level(screen: Rect, y: f32) -> f32
+
+pub fn volume_hud_edge_hit(screen: Rect, x: f32, y: f32) -> Option<f32>
+
+pub fn volume_hud_edge(screen: Rect, props: &EdgeHudProps) -> EdgeHud
+
+pub const VOLUME_HUD_STEPS: u8;
+
+pub fn volume_hud_size(style: HudStyle) -> Size
+
+pub fn volume_hud_bounds(style: HudStyle, screen: Rect, icon: Option<Rect>) -> Rect
+
+pub fn volume_hud_step(level: f32, up: bool) -> f32
+
+pub fn volume_hud(theme: &Theme, bounds: Rect, props: &VolumeHudProps) -> Overlay
+```
+
+### Update Card
+
+Aviso de una nueva versión, para instalar o dejar para luego. Estilos: Estable, Prueba.
+
+`use dokka_ui::update_card;`
+
+- Mide con `update_card_size`, dibuja con `update_card_panel` y resuelve con `update_card_hit`.
+- Pasa el nombre de tu app y la versión; la descarga la hace tu código.
+
+```rust
+pub enum UpdateCardHit {
+    Later,
+    Install,
+    Inside,
+}
+
+pub struct UpdateCardIcons {
+    // …campos privados
+}
+
+pub struct UpdateCardProps<'a> {
+    pub app_name: &'a str,
+    pub version: Version,
+    pub is_test: bool,
+}
+
+impl UpdateCardIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn badge(&self) -> &Arc<Drawing>
+}
+
+pub fn update_card_hit(bounds: Rect, x: f32, y: f32) -> Option<UpdateCardHit>
+
+pub fn update_card_panel(theme: &Theme, icons: &UpdateCardIcons, bounds: Rect, props: &UpdateCardProps<'_>, hovered: Option<UpdateCardHit>) -> Overlay
+
+pub fn update_card_size() -> Size
+```
+
+### Background Panel
+
+Apps abiertas en segundo plano, para abrirlas o salir de ellas.
+
+`use dokka_ui::background_panel;`
+
+- Crea cada entrada con `BackgroundApp::new` y mide el panel con `background_size`.
+- Dibuja con `background_panel` y resuelve con `background_hit`: la fila abre la app y la X sale de ella; tu aplicación hace el trabajo.
+- Con las flechas del teclado, avanza con `background_next`.
+
+```rust
+pub struct BackgroundApp {
+    pub id: TrayItemId,
+    pub name: String,
+    pub icon: Option<Arc<Bitmap>>,
+}
+
+pub enum BackgroundHit {
+    Row(TrayItemId),
+    Quit(TrayItemId),
+}
+
+impl BackgroundApp {
+    pub fn new(id: TrayItemId, name: impl Into<String>, icon: Option<Arc<Bitmap>>) -> Self
+}
+
+pub fn background_hit(bounds: Rect, x: f32, y: f32, apps: &[BackgroundApp]) -> Option<BackgroundHit>
+
+pub fn background_next(apps: &[BackgroundApp], current: Option<BackgroundHit>, step: isize) -> Option<BackgroundHit>
+
+pub fn background_size(count: usize) -> Size
+
+pub const BACKGROUND_PANEL_RADIUS: f32;
+
+pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], highlighted: Option<BackgroundHit>) -> Overlay
+```
+
+### Control Center Panel
+
+Centro de control con red, música, brillo y sonido.
+
+`use dokka_ui::control_center_panel;`
+
+- Mide con `control_center_size` y dibuja con `control_center_panel`, o con `control_center_liquid` para las piezas elásticas.
+- `control_center_hit` dice qué control se pulsó; `control_center_slider_value` convierte el arrastre en volumen.
+- El componente no toca el sistema: tu aplicación cambia la red, el brillo o el sonido.
+
+```rust
+pub struct ControlCenterIcons {
+    pub bar: Arc<Drawing>,
+    // …campos privados
+}
+
+pub struct ControlCenterProps {
+    pub network: NetworkState,
+    pub volume: VolumeState,
+    pub now_playing: NowPlayingInfo,
+    pub artwork: Option<Arc<Bitmap>>,
+    pub brightness: Option<f32>,
+    pub hidden: HiddenControls,
+    pub cells: ControlCells,
+    pub motion: ControlMotionRects,
+    pub lifted: Option<(ControlItem, f32)>,
+    pub ghost: Option<ControlItem>,
+    pub volume_swell: Swell,
+    pub brightness_swell: Swell,
+}
+
+pub struct ControlMotionRects {
+    // …campos privados
+}
+
+pub enum ControlCenterHit {
+    Network,
+    Slider(f32),
+    Brightness(f32),
+    Mute,
+    Previous,
+    Toggle,
+    Next,
+    Preferences,
+    Desktop,
+    Lock,
+    TaskView,
+    Project,
+    Calculator,
+    ScreenClip,
+    Clock,
+    TaskManager,
+    Edit,
+    Remove(dokka_model::ControlItem),
+    Grab(dokka_model::ControlItem),
+}
+
+impl ControlCenterIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl ControlMotionRects {
+    pub fn new(rects: [Option<Rect>; 13]) -> Self
+    pub fn get(self, item: ControlItem) -> Option<Rect>
+    pub fn set(&mut self, item: ControlItem, rect: Option<Rect>)
+}
+
+pub fn control_center_hit(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps, editing: bool) -> Option<ControlCenterHit>
+
+pub fn control_center_liquid_at(bounds: Rect, props: &ControlCenterProps, x: f32, y: f32) -> Option<ControlItem>
+
+pub fn control_center_slider_value(bounds: Rect, x: f32, props: &ControlCenterProps) -> f32
+
+pub fn control_center_brightness_value(bounds: Rect, x: f32, props: &ControlCenterProps) -> f32
+
+pub fn control_center_piece_at(bounds: Rect, x: f32, y: f32, props: &ControlCenterProps) -> Option<ControlItem>
+
+pub fn control_center_rest(bounds: Rect, props: &ControlCenterProps, item: ControlItem) -> Option<Rect>
+
+pub fn control_center_liquid(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, presses: &[Liquid; 13]) -> Overlay
+
+pub const FUSE_REACH: f32;
+
+pub const FUSE_BLEND: f32;
+
+pub fn preview_size(item: ControlItem) -> Size
+
+pub fn preview_panels(theme: &Theme, icons: &ControlCenterIcons, item: ControlItem, props: &ControlCenterProps, origin: (f32, f32)) -> (Vec<Panel>, Vec<Panel>, Vec<Text>, Vec<Icon>)
+
+pub fn control_center_targets(cells: ControlCells, hidden: HiddenControls, with_brightness: bool) -> ControlMotionRects
+
+pub fn control_center_row_bands(cells: ControlCells, hidden: HiddenControls, with_brightness: bool) -> (Vec<(f32, f32)>, Vec<u8>)
+
+pub fn control_center_cell_at(cells: ControlCells, hidden: HiddenControls, with_brightness: bool, dragged: ControlItem, left_top: (f32, f32)) -> Option<(u8, u8)>
+
+pub fn control_center_size(cells: ControlCells, hidden: HiddenControls, brightness: Option<f32>, editing: bool) -> Size
+
+pub fn control_center_panel(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps, editing: bool) -> Overlay
+
+pub fn control_center_lenses(theme: &Theme, icons: &ControlCenterIcons, bounds: Rect, props: &ControlCenterProps) -> Vec<(Panel, f32)>
+```
 
 ## Apps y búsqueda
 
-- [App Tile](/catalogo/app_tile): Convierte cualquier icono en una baldosa cuadrada. Estilos: Silueta, Cuadrado. `dokka add app_tile`
-- [Spotlight](/catalogo/spotlight): Buscador del sistema: barra, accesos rápidos y resultados con filtros. `dokka add spotlight`
+### App Tile
+
+Convierte cualquier icono en una baldosa cuadrada. Estilos: Silueta, Cuadrado.
+
+`use dokka_ui::app_tile;`
+
+- Llama a `app_tile` con el icono original y el tema; devuelve la imagen ya compuesta o nada si no puede.
+- Hazlo una vez por icono y guarda el resultado: no lo repitas en cada fotograma.
+
+```rust
+pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
+```
+
+### Spotlight
+
+Buscador del sistema: barra, accesos rápidos y resultados con filtros.
+
+`use dokka_ui::spotlight;`
+
+- Filtra con `filter_spotlight_items`, mide con `spotlight_size` y dibuja con `spotlight_panel`.
+- `spotlight_hit` resuelve el ratón y `spotlight_completion` da el texto sugerido.
+- Tu aplicación busca y le pasa los resultados; ábrelo centrado y ciérralo con Escape.
+
+```rust
+pub struct SpotlightIcons {
+    // …campos privados
+}
+
+pub enum SpotlightCategory {
+    Apps,
+    Files,
+    People,
+    Actions,
+}
+
+pub struct SpotlightItem {
+    pub name: String,
+    pub detail: String,
+    pub category: SpotlightCategory,
+    pub image: Option<Arc<Bitmap>>,
+}
+
+pub struct SpotlightProps {
+    pub query: String,
+    pub results: Vec<SpotlightItem>,
+    pub highlighted: Option<usize>,
+    pub category: Option<SpotlightCategory>,
+    pub hovered: Option<SpotlightCategory>,
+    pub buttons: Bud,
+    pub height: f32,
+    pub cursor_visible: bool,
+    pub query_width: f32,
+    pub completion_width: f32,
+}
+
+pub enum SpotlightHit {
+    Field,
+    Category(SpotlightCategory),
+    Result(usize),
+}
+
+impl SpotlightIcons {
+    pub fn new(theme: &Theme) -> Self
+    pub fn field(&self) -> &Arc<Drawing>
+    pub fn bar(&self) -> &Arc<Drawing>
+    pub fn category(&self, category: SpotlightCategory) -> &Arc<Drawing>
+}
+
+impl SpotlightCategory {
+    pub fn label(self) -> &'static str
+}
+
+pub fn filter_spotlight_order(names: &[String], query: &str) -> Vec<usize>
+
+pub fn filter_spotlight_items(items: &[SpotlightItem], query: &str, category: Option<SpotlightCategory>) -> Vec<SpotlightItem>
+
+pub fn spotlight_completion(props: &SpotlightProps) -> Option<String>
+
+pub fn spotlight_size(props: &SpotlightProps) -> Size
+
+pub fn spotlight_panel(theme: &Theme, drawings: &SpotlightIcons, bounds: Rect, props: &SpotlightProps) -> Overlay
+
+pub fn spotlight_necks(bounds: Rect, props: &SpotlightProps) -> Vec<Neck>
+
+pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Option<SpotlightHit>
+```
 
 ## Flotantes
 
-- [Alert](/catalogo/alert): Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. Estilos: Confirmar, Destructiva, Contraseña. `dokka add alert`
-- [Sheet](/catalogo/sheet): Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo. Estilos: Guardar, Novedades, Pasos, Inferior. `dokka add sheet`
-- [Notification](/catalogo/notification): Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados. Estilos: Banner, Con acciones, Apiladas, Brotar. `dokka add notification`
-- [Tooltip](/catalogo/tooltip): Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. Estilos: Ayuda, Consejo, Dock. `dokka add tooltip`
-- [Menu Panel](/catalogo/menu_panel): Menú contextual con punta y submenús, como el de la línea del Dock. `dokka add menu_panel`
-- [Dropdown Menu](/catalogo/dropdown_menu): Un botón que se convierte en una lista corta de acciones. Estilos: Con iconos, Compacto. `dokka add dropdown_menu`
-- [Preview Card](/catalogo/preview_card): Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música. `dokka add preview_card`
-- [Popover](/catalogo/popover): Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola. `dokka add popover`
+### Alert
+
+Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. Estilos: Confirmar, Destructiva, Contraseña.
+
+`use dokka_ui::alert;`
+
+- Crea los botones con `AlertButton::new` y su `AlertRole`; en una acción destructiva usa `Destructive` y no marques ningún principal.
+- Dibuja con `alert`, resuelve el ratón con `alert_hit` y pasa las teclas a `alert_key` para Intro y Escape.
+- Guarda un `AlertMotion`: `open` al mostrarla, `shake` si la respuesta no vale, `close` al salir, y llama a `tick` cada fotograma hasta que `is_gone`.
+- Escribe un título que diga qué va a pasar y botones con el verbo (Eliminar, no Aceptar).
+
+```rust
+pub struct AlertMotion {
+    // …campos privados
+}
+
+pub enum AlertRole {
+    Default,
+    Cancel,
+    Destructive,
+    Normal,
+}
+
+pub struct AlertButton<'a> {
+    pub label: &'a str,
+    pub role: AlertRole,
+}
+
+pub struct AlertProps<'a> {
+    pub title: &'a str,
+    pub body: &'a str,
+    pub icon: Option<IconImage>,
+    pub caution: bool,
+    pub buttons: &'a [AlertButton<'a>],
+    pub check: &'a str,
+    pub checked: bool,
+    pub field: Option<&'a TextEdit>,
+    pub secure: bool,
+    pub placeholder: &'a str,
+    pub caret_visible: bool,
+    pub hovered: Option<usize>,
+    pub pressed: Option<usize>,
+}
+
+pub enum AlertHit {
+    Button(usize),
+    Check,
+    Field,
+    Clear,
+}
+
+pub struct AlertParts {
+    pub dim: Panel,
+    pub glass: Panel,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub field: Option<TextFieldParts>,
+    pub check: Option<(Panel, Option<Icon>, Text)>,
+    pub buttons: Vec<(Panel, Text)>,
+    // …campos privados
+}
+
+impl AlertMotion {
+    pub fn open() -> Self
+    pub fn close(&mut self)
+    pub fn shake(&mut self)
+    pub fn is_closing(&self) -> bool
+    pub fn is_gone(&self) -> bool
+    pub fn opacity(&self) -> f32
+    pub fn scale(&self) -> f32
+    pub fn shift(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl<'a> AlertButton<'a> {
+    pub const fn new(label: &'a str, role: AlertRole) -> Self
+}
+
+pub fn alert_key(buttons: &[AlertButton], key: &str) -> Option<usize>
+
+pub fn alert(theme: &Theme, props: &AlertProps, window: Rect, shift: f32, measure: &Measure) -> AlertParts
+
+pub fn alert_hit(parts: &AlertParts, x: f32, y: f32) -> Option<AlertHit>
+
+pub const ALERT_WIDTH: f32;
+
+pub const ALERT_RADIUS: f32;
+```
+
+### Sheet
+
+Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo. Estilos: Guardar, Novedades, Pasos, Inferior.
+
+`use dokka_ui::sheet;`
+
+- Define las filas con `SheetItem` y los botones con `SheetButton::new`, el principal el último.
+- Dibuja con `sheet`, resuelve con `sheet_hit` y pasa Intro y Escape a `sheet_key`.
+- Anima con `SheetMotion`; la inferior que se estira usa `SheetDrawer`.
+- Una sola hoja cada vez, y no juntes Cancelar, Atrás y el principal.
+
+```rust
+pub struct SheetDrawer {
+    // …campos privados
+}
+
+pub struct SheetMotion {
+    // …campos privados
+}
+
+pub enum SheetPlace {
+    Hanging,
+    Bottom,
+}
+
+pub enum SheetRole {
+    Default,
+    Cancel,
+    Back,
+    Normal,
+}
+
+pub struct SheetButton<'a> {
+    pub label: &'a str,
+    pub role: SheetRole,
+    pub enabled: bool,
+}
+
+pub enum SheetItem<'a> {
+    Feature {
+        icon: IconImage,
+        title: &'a str,
+        body: &'a str,
+    },
+    Field {
+        label: &'a str,
+        edit: &'a TextEdit,
+        placeholder: &'a str,
+    },
+    Choice {
+        label: &'a str,
+        value: &'a str,
+    },
+    Radio {
+        label: &'a str,
+        selected: bool,
+    },
+    Check {
+        label: &'a str,
+        checked: bool,
+    },
+    Switch {
+        label: &'a str,
+        on: bool,
+    },
+}
+
+pub struct SheetProps<'a> {
+    pub place: SheetPlace,
+    pub fold: Option<usize>,
+    pub title: &'a str,
+    pub body: &'a str,
+    pub items: &'a [SheetItem<'a>],
+    pub buttons: &'a [SheetButton<'a>],
+    pub focused: Option<usize>,
+    pub caret_visible: bool,
+    pub hovered: Option<SheetHit>,
+    pub pressed: Option<usize>,
+}
+
+pub enum SheetHit {
+    Button(usize),
+    Field(usize),
+    Clear(usize),
+    Choice(usize),
+    Mark(usize),
+}
+
+pub struct SheetParts {
+    pub dim: Panel,
+    pub glass: Panel,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub fields: Vec<TextFieldParts>,
+    pub choices: Vec<Overlay>,
+    pub marks: Vec<(Panel, Option<Icon>, Text)>,
+    pub buttons: Vec<(Panel, Text)>,
+    pub switches: Vec<(Rect, [Panel; 2])>,
+    pub grabber: Option<Panel>,
+    pub full: f32,
+    // …campos privados
+}
+
+impl SheetDrawer {
+    pub fn open(rest: f32, full: f32) -> Self
+    pub fn press(&mut self, y: f32)
+    pub fn drag(&mut self, y: f32)
+    pub fn release(&mut self)
+    pub fn close(&mut self)
+    pub fn is_held(&self) -> bool
+    pub fn is_closing(&self) -> bool
+    pub fn is_gone(&self) -> bool
+    pub fn height(&self) -> f32
+    pub fn sunk(&self) -> f32
+    pub fn opacity(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl SheetMotion {
+    pub fn open(height: f32) -> Self
+    pub fn resize(&mut self, height: f32)
+    pub fn close(&mut self)
+    pub fn is_closing(&self) -> bool
+    pub fn is_gone(&self) -> bool
+    pub fn opacity(&self) -> f32
+    pub fn scale(&self) -> f32
+    pub fn offset(&self) -> f32
+    pub fn height(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl<'a> SheetButton<'a> {
+    pub const fn new(label: &'a str, role: SheetRole) -> Self
+}
+
+pub fn sheet_key(buttons: &[SheetButton], key: &str) -> Option<usize>
+
+pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure) -> SheetParts
+
+pub fn sheet_choice(parts: &SheetParts, item: usize) -> Option<Rect>
+
+pub fn sheet_hit(parts: &SheetParts, props: &SheetProps, x: f32, y: f32) -> Option<SheetHit>
+
+pub const SHEET_WIDTH: f32;
+
+pub const SHEET_RADIUS: f32;
+```
+
+### Notification
+
+Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados. Estilos: Banner, Con acciones, Apiladas, Brotar.
+
+`use dokka_ui::notification;`
+
+- Dibuja con `notification` y resuelve con `notification_hit`; para agrupar las de una app usa `notification_stack`.
+- Guarda un `NotificationMotion::arrive` con su duración, avísale con `hover`, `press`, `drag` y `release`, y quítala cuando `is_gone`.
+- Texto breve (título y hasta tres líneas) y no repitas el mismo aviso.
+
+```rust
+pub struct NotificationBloom {
+    // …campos privados
+}
+
+pub struct NotificationMotion {
+    // …campos privados
+}
+
+pub struct NotificationProps<'a> {
+    pub title: &'a str,
+    pub subtitle: &'a str,
+    pub body: &'a str,
+    pub icon: Option<IconImage>,
+    pub actions: &'a [&'a str],
+    pub reply: Option<&'a TextEdit>,
+    pub caret_visible: bool,
+    pub reveal: f32,
+    pub clear_all: f32,
+    pub hovered_action: Option<usize>,
+}
+
+pub enum NotificationHit {
+    Close,
+    Action(usize),
+    Field,
+    Send,
+    Body,
+}
+
+pub struct NotificationRipple {
+    // …campos privados
+}
+
+pub struct NotificationRippleFrame {
+    // …campos privados
+}
+
+pub struct NotificationRippleSample {
+    pub shift: (f32, f32),
+    pub blur: f32,
+    pub shown: f32,
+    pub split: (f32, f32),
+}
+
+pub struct NotificationSlot {
+    pub y: f32,
+    pub inset: f32,
+    pub height: f32,
+    pub content: f32,
+    pub opacity: f32,
+}
+
+pub struct NotificationHeader {
+    pub name: Text,
+    pub less: Panel,
+    pub label: Text,
+    pub height: f32,
+    pub opacity: f32,
+}
+
+pub struct NotificationClose {
+    pub glass: Panel,
+    pub icon: Icon,
+    pub icon_opacity: f32,
+    pub label: Text,
+    pub label_opacity: f32,
+    pub opacity: f32,
+}
+
+pub struct NotificationParts {
+    pub glass: Panel,
+    pub icon: Icon,
+    pub texts: Vec<Text>,
+    pub actions: Vec<(Panel, Text)>,
+    pub reply: Option<TextFieldParts>,
+    pub send: Option<(Panel, Icon)>,
+    pub row_opacity: f32,
+    pub close: Option<NotificationClose>,
+}
+
+impl NotificationBloom {
+    pub fn tick(&mut self, seconds: f32, leaving: bool) -> bool
+    pub fn scale(&self) -> f32
+    pub fn opacity(&self) -> f32
+    pub fn blur(&self) -> f32
+    pub fn is_gone(&self) -> bool
+}
+
+impl NotificationMotion {
+    pub fn arrive(lifetime: Option<f32>) -> Self
+    pub fn in_place(lifetime: Option<f32>) -> Self
+    pub fn resting() -> Self
+    pub fn hover(&mut self, hovered: bool)
+    pub fn leave(&mut self)
+    pub fn press(&mut self, x: f32)
+    pub fn drag(&mut self, x: f32)
+    pub fn release(&mut self) -> bool
+    pub fn is_held(&self) -> bool
+    pub fn is_leaving(&self) -> bool
+    pub fn is_thrown(&self) -> bool
+    pub fn is_gone(&self) -> bool
+    pub fn offset(&self) -> f32
+    pub fn reveal(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl NotificationRipple {
+    pub fn tick(&mut self, seconds: f32) -> bool
+    pub fn frame(&self) -> Option<NotificationRippleFrame>
+}
+
+impl NotificationRippleFrame {
+    pub fn at(&self, dx: f32, dy: f32) -> NotificationRippleSample
+}
+
+pub const NOTIFICATION_RIPPLE_REACH: f32;
+
+pub fn notification_stack(heights: &[f32], open: f32) -> Vec<NotificationSlot>
+
+pub fn notification_header(theme: &Theme, name: &str, x: f32, y: f32, open: f32, measure: &Measure) -> NotificationHeader
+
+pub const NOTIFICATION_STACK_GAP: f32;
+
+pub fn notification(theme: &Theme, props: &NotificationProps, x: f32, y: f32, measure: &Measure) -> NotificationParts
+
+pub fn notification_hit(parts: &NotificationParts, x: f32, y: f32) -> Option<NotificationHit>
+
+pub const NOTIFICATION_WIDTH: f32;
+
+pub const NOTIFICATION_RADIUS: f32;
+```
+
+### Tooltip
+
+Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. Estilos: Ayuda, Consejo, Dock.
+
+`use dokka_ui::tooltip;`
+
+- Para la ayuda guarda un `HelpDelay` y dibuja `help_tag`; para el consejo usa `tip_above` o `tip_below` con `tip_close`; la etiqueta es `tooltip`.
+- Texto corto que diga qué se puede hacer.
+- No repitas lo que ya dice el control.
+
+```rust
+pub struct HelpTag {
+    pub panel: Panel,
+    pub text: Text,
+}
+
+pub struct HelpDelay {
+    // …campos privados
+}
+
+pub struct Tip {
+    pub bounds: Rect,
+    pub tip: (f32, f32),
+}
+
+impl HelpDelay {
+    pub fn hover(&mut self, over: Option<usize>)
+    pub fn shown(&self) -> Option<usize>
+    pub fn opacity(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+pub fn help_tag(theme: &Theme, content: &str, text_width: f32, pointer_x: f32, control_bottom: f32, screen_width: f32) -> HelpTag
+
+pub const HELP_DELAY: f32;
+
+pub fn tip_above(anchor: Rect, lines: usize, screen_width: f32) -> Tip
+
+pub fn tip_below(anchor: Rect, lines: usize, screen_width: f32) -> Tip
+
+pub fn tip_close(bounds: Rect) -> Rect
+
+pub fn tip_texts(theme: &Theme, bounds: Rect, title: &str, lines: &[&str]) -> Vec<Text>
+
+pub fn tip_outline(tip: Tip) -> Vec<(f32, f32)>
+
+pub const TIP_DELAY: f32;
+
+pub const TIP_RADIUS: f32;
+
+pub fn tooltip(theme: &Theme, text: &str, center_x: f32, target_top: f32) -> Label
+
+pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, after: bool) -> Label
+```
+
+### Menu Panel
+
+Menú contextual con punta y submenús, como el de la línea del Dock.
+
+`use dokka_ui::menu_panel;`
+
+- Crea las filas con `MenuRow::item`, `MenuRow::checked` y `MenuRow::submenu`.
+- Mide con `menu_size`, dibuja con `menu_overlay` y resuelve con `menu_row_at`; los submenús usan `submenu_overlay`.
+- Pocas entradas, las más usadas primero; oculta las que no apliquen y no pases de un nivel de submenú.
+
+```rust
+pub struct MenuChecks {
+    // …campos privados
+}
+
+pub struct MenuChevrons {
+    // …campos privados
+}
+
+pub struct MenuItem {
+    pub label: String,
+    pub checked: bool,
+    pub has_submenu: bool,
+}
+
+pub enum MenuRow {
+    Item(MenuItem),
+    Separator,
+}
+
+impl MenuChecks {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl MenuChevrons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl MenuRow {
+    pub fn item(label: impl Into<String>) -> Self
+    pub fn submenu(label: impl Into<String>) -> Self
+    pub fn checked(label: impl Into<String>, checked: bool) -> Self
+}
+
+pub fn menu_outline(bounds: Rect, pointer: Option<Pointer>) -> Vec<(f32, f32)>
+
+pub fn menu_size(rows: &[MenuRow]) -> Size
+
+pub fn menu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip_x: f32, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+
+pub fn menu_overlay_side(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, tip: (f32, bool), rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+
+pub fn submenu_overlay(theme: &Theme, chevrons: &MenuChevrons, checks: &MenuChecks, bounds: Rect, rows: &[MenuRow], highlighted: Option<usize>) -> Overlay
+
+pub fn menu_row_at(rows: &[MenuRow], bounds: Rect, x: f32, y: f32) -> Option<usize>
+
+pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
+```
+
+### Dropdown Menu
+
+Un botón que se convierte en una lista corta de acciones. Estilos: Con iconos, Compacto.
+
+`use dokka_ui::dropdown_menu;`
+
+- Crea las filas con `DropdownRow::item` y márcalas con `icon` o `destructive`; añade `Separator` entre grupos.
+- Coloca con `dropdown_menu_bounds`, dibuja con `dropdown_menu` y resuelve con `dropdown_menu_hit`; `dropdown_menu_next` sirve para las flechas.
+- Para la animación de gota guarda un `DropdownDrop` y llama a `tick`.
+- Pocas acciones y con nombre corto; la peligrosa al final.
+
+```rust
+pub struct DropFrame {
+    pub outline: Vec<(f32, f32)>,
+    pub center: (f32, f32),
+    pub lean: f32,
+    pub glass_opacity: f32,
+    pub face_opacity: f32,
+    pub face_scale: f32,
+    pub face_blur: f32,
+    pub content_opacity: f32,
+    pub content_scale: f32,
+    pub content_blur: f32,
+    pub content_origin: (f32, f32),
+}
+
+pub struct DropdownDrop {
+    // …campos privados
+}
+
+pub enum DropdownStyle {
+    Actions,
+    Compact,
+}
+
+pub struct DropdownItem {
+    pub label: String,
+    pub icon: Option<IconBuilder>,
+    pub destructive: bool,
+}
+
+pub enum DropdownRow {
+    Item(DropdownItem),
+    Separator,
+}
+
+impl DropdownDrop {
+    pub fn set(&mut self, open: bool)
+    pub fn is_open(&self) -> bool
+    pub fn is_visible(&self) -> bool
+    pub fn is_settled(&self) -> bool
+    pub fn tick(&mut self, seconds: f32) -> bool
+    pub fn frame(&self, trigger: Rect, menu: Rect) -> DropFrame
+}
+
+impl DropdownRow {
+    pub fn item(label: impl Into<String>) -> Self
+    pub fn icon(mut self, icon: IconBuilder) -> Self
+    pub fn destructive(mut self) -> Self
+}
+
+pub fn dropdown_menu_size(style: DropdownStyle, rows: &[DropdownRow]) -> Size
+
+pub fn dropdown_menu_bounds(style: DropdownStyle, trigger: Rect, rows: &[DropdownRow], screen: Rect) -> Rect
+
+pub fn dropdown_menu_hit(style: DropdownStyle, rows: &[DropdownRow], bounds: Rect, x: f32, y: f32) -> Option<usize>
+
+pub fn dropdown_menu_next(rows: &[DropdownRow], current: Option<usize>, down: bool) -> Option<usize>
+
+pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[DropdownRow], highlighted: Option<usize>) -> Overlay
+```
+
+### Preview Card
+
+Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música.
+
+`use dokka_ui::preview_card;`
+
+- Guarda un `StackMotion`: `open` desde el centro del icono, `close` al salir y `tick` cada fotograma.
+- Coloca con `stack_bounds` y dibuja `stack_thumbnails`, `stack_blur`, `stack_title` y `stack_dots`.
+- Las miniaturas en vivo las aporta tu aplicación.
+
+```rust
+pub struct MediaIcons {
+    // …campos privados
+}
+
+pub struct PreviewWindow {
+    pub window: u64,
+    pub title: String,
+}
+
+pub struct NowPlaying {
+    pub is_playing: bool,
+}
+
+pub struct PreviewHover {
+    pub index: usize,
+    pub is_pinned: bool,
+}
+
+pub struct BlurBand {
+    pub bounds: Rect,
+    pub radius: f32,
+}
+
+pub struct StackMotion {
+    // …campos privados
+}
+
+pub struct WindowButtonIcons {
+    // …campos privados
+}
+
+impl MediaIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+impl StackMotion {
+    pub fn open(&mut self, center_x: f32, page: usize)
+    pub fn close(&mut self)
+    pub fn go(&mut self, page: usize)
+    pub fn is_shown(&self) -> bool
+    pub fn is_visible(&self) -> bool
+    pub fn progress(&self) -> f32
+    pub fn center_x(&self) -> f32
+    pub fn page(&self) -> f32
+    pub fn scale(&self) -> f32
+    pub fn opacity(&self) -> f32
+    pub fn blur(&self) -> f32
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+impl WindowButtonIcons {
+    pub fn new(theme: &Theme) -> Self
+}
+
+pub fn media_buttons(bounds: Rect) -> [Rect; 3]
+
+pub fn stack_size() -> Size
+
+pub fn stack_bounds(center_x: f32, bottom: f32, screen_width: f32) -> Rect
+
+pub fn stack_thumbnails(card: Rect, windows: &[PreviewWindow], page: f32) -> Vec<Thumbnail>
+
+pub fn stack_blur(card: Rect) -> Vec<BlurBand>
+
+pub fn stack_buttons(card: Rect) -> [Rect; 2]
+
+pub fn stack_button_icons(theme: &Theme, buttons: &WindowButtonIcons, card: Rect, is_pinned: bool) -> Vec<Icon>
+
+pub fn stack_media(card: Rect, count: usize) -> [Rect; 3]
+
+pub fn stack_media_pill(card: Rect, count: usize) -> Panel
+
+pub fn stack_media_icons(theme: &Theme, icons: &MediaIcons, card: Rect, count: usize, playing: &NowPlaying) -> Vec<Icon>
+
+pub fn stack_title(card: Rect, title: &str, count: usize, has_media: bool) -> Text
+
+pub fn stack_dots(card: Rect, count: usize, page: f32) -> Vec<Panel>
+
+pub fn stack_dot_at(card: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+
+pub const STACK_RADIUS: f32;
+
+pub fn preview_size(windows: usize, has_media: bool) -> Size
+
+pub fn preview_slot(bounds: Rect, index: usize) -> Rect
+
+pub fn preview_card(theme: &Theme, buttons: &WindowButtonIcons, bounds: Rect, windows: &[PreviewWindow], media: Option<(&NowPlaying, &MediaIcons)>, hovered: Option<PreviewHover>) -> Overlay
+
+pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
+```
+
+### Popover
+
+Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola.
+
+`use dokka_ui::popover;`
+
+- Colócalo con `popover_beside`, que evita tapar lo que lo abrió; dibuja `popover_panel` con el contorno de `popover_outline` y agrupa con `popover_card`.
+- Ciérralo al pulsar fuera; si se arrastra, cambia a `popover_detached` y atiende `popover_close`.
+- Muestra uno cada vez y guarda lo editado al cerrarlo.
+
+```rust
+pub struct Popover {
+    pub bounds: Rect,
+    pub pointer: Option<Pointer>,
+}
+
+pub fn popover_outline(bounds: Rect, pointer: Option<Pointer>) -> Vec<(f32, f32)>
+
+pub fn popover_beside(size: Size, anchor: Rect, screen: Size) -> Popover
+
+pub fn popover_detached(size: Size, x: f32, y: f32) -> Popover
+
+pub fn popover_close(bounds: Rect) -> Rect
+
+pub fn popover_card(theme: &Theme, bounds: Rect, y: f32, height: f32) -> Panel
+
+pub const POPOVER_WIDTH: f32;
+
+pub const POPOVER_RADIUS: f32;
+
+pub const POPOVER_INSET: f32;
+
+pub const POPOVER_CARD_GAP: f32;
+
+pub const POPOVER_HEADER: f32;
+
+pub fn place_above(size: Size, center_x: f32, bottom: f32, limit: f32) -> Rect
+
+pub fn place_after(size: Size, left: f32, center_y: f32, limit: f32) -> Rect
+
+pub fn place_before(size: Size, right: f32, center_y: f32, limit: f32) -> Rect
+
+pub fn popover_panel(theme: &Theme, bounds: Rect) -> Panel
+
+pub fn text(theme: &Theme, content: String, center: (f32, f32), size: f32, is_bold: bool) -> Text
+```
 
 ## Piezas de ventanas
 
-- [Page Header](/catalogo/page_header): Cabecera de página con icono, título y ayuda, que se puede cerrar. `dokka add page_header`
-- [Dropdown List](/catalogo/dropdown_list): Casilla con la opción elegida; el menú para cambiarla se abre encima. `dokka add dropdown_list`
-- [Date Picker](/catalogo/date_picker): Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. Estilos: Compacto, En línea, Calendario, Hora, Campo. `dokka add date_picker`
-- [Wheel Picker](/catalogo/wheel_picker): Ruedas que se arrastran, se lanzan y caen en una opción. Estilos: Hora, Fecha y hora. `dokka add wheel_picker`
-- [Window](/catalogo/window): La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo. Estilos: Con barra, Solo título, Panel. Esquina: Tahoe, Golden Gate. `dokka add window`
-- [Sidebar](/catalogo/sidebar): Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. Estilos: Flotante, Al borde, Fijo. Contenido: Archivos, Notas, Ajustes. `dokka add sidebar`
-- [Table](/catalogo/table): Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. Estilos: Agrupada, Columnas, Árbol. `dokka add table`
-- [Stepper](/catalogo/stepper): Sube y baja un valor de paso en paso. De cristal, se deja jalar y repite al mantenerlo. Estilos: Mac, Horizontal. `dokka add stepper`
-- [Disclosure](/catalogo/disclosure): Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren. Estilos: Triángulo, Botón, Grupos. `dokka add disclosure`
-- [Color Well](/catalogo/color_well): Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. Estilos: Muestras, Selector. `dokka add color_well`
-- [Combo Box](/catalogo/combo_box): Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado. Estilos: Lista, Autocompletar. `dokka add combo_box`
-- [Gradual Blur](/catalogo/gradual_blur): Desenfoque progresivo en el borde de una lista o cabecera. `dokka add gradual_blur`
+### Page Header
+
+Cabecera de página con icono, título y ayuda, que se puede cerrar.
+
+`use dokka_ui::page_header;`
+
+- Dibuja con `page_header` y reserva `page_header_height`.
+- Si se puede cerrar, comprueba la X con `page_header_close_bounds` y guarda que no vuelva a salir.
+
+```rust
+pub struct PageHeader<'a> {
+    pub color: Color,
+    pub glyph: Arc<Drawing>,
+    pub title: &'a str,
+    pub help: [&'a str; 2],
+    pub close: Option<RoundButtonProps>,
+}
+
+pub struct PageHeaderParts {
+    pub panels: [Panel; 2],
+    pub icon: Icon,
+    pub texts: Vec<Text>,
+    pub close: Option<(Panel, Icon)>,
+}
+
+pub fn page_header_height() -> f32
+
+pub fn page_header_close_bounds(x: f32, y: f32, width: f32) -> Rect
+
+pub fn page_header(theme: &Theme, x: f32, y: f32, width: f32, header: &PageHeader<'_>) -> PageHeaderParts
+```
+
+### Dropdown List
+
+Casilla con la opción elegida; el menú para cambiarla se abre encima.
+
+`use dokka_ui::dropdown_list;`
+
+- Dibuja la casilla con `dropdown_list_button`; al pulsarla coloca el menú con `dropdown_list_menu_bounds` y dibuja `dropdown_list_menu`.
+- `dropdown_list_hit` devuelve la opción bajo el cursor; guarda tú cuál está elegida.
+- Pon siempre una opción elegida de partida.
+
+```rust
+pub struct DropdownListProps<'a> {
+    pub options: &'a [&'a str],
+    pub selected: usize,
+    pub highlighted: Option<usize>,
+}
+
+pub fn dropdown_list_menu_bounds(button: Rect, count: usize, selected: usize, screen: Rect) -> Rect
+
+pub fn dropdown_list_hit(menu: Rect, count: usize, x: f32, y: f32) -> Option<usize>
+
+pub const DROPDOWN_LIST_HEIGHT: f32;
+
+pub const DROPDOWN_LIST_RADIUS: f32;
+
+pub fn dropdown_list_button(theme: &Theme, bounds: Rect, value: &str, hovered: bool) -> Overlay
+
+pub fn dropdown_list_menu(theme: &Theme, bounds: Rect, props: &DropdownListProps) -> Overlay
+```
+
+### Date Picker
+
+Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. Estilos: Compacto, En línea, Calendario, Hora, Campo.
+
+`use dokka_ui::date_picker;`
+
+- Dibuja la fila con `date_picker_row` y la cápsula con `date_picker_pill`; el calendario es el de `calendar_panel` y las horas usan `Wheel`.
+- Calcula con `date_add` y `month_shift` en lugar de sumar días a mano.
+- Elige el estilo según el sitio: compacto en formularios, calendario cuando importa el día de la semana, campo para ajustes pequeños.
+
+```rust
+pub fn month_shift((year, month): (u16, u16), by: i32) -> (u16, u16)
+
+pub fn date_add((year, month, day): Date, days: i32) -> Date
+
+pub fn date_label((year, month, day): Date) -> String
+
+pub fn time_label(hour: u16, minute: u16) -> String
+
+pub fn date_picker_card(theme: &Theme, bounds: Rect) -> Panel
+
+pub fn date_picker_pill(row: Rect, value: &str) -> Rect
+
+pub fn date_picker_row(theme: &Theme, row: Rect, label: &str, value: Option<&str>, active: bool) -> Parts
+
+pub const ROW_HEIGHT: f32;
+```
+
+### Wheel Picker
+
+Ruedas que se arrastran, se lanzan y caen en una opción. Estilos: Hora, Fecha y hora.
+
+`use dokka_ui::wheel_picker;`
+
+- Guarda un `Wheel` por columna con `Wheel::new` y llama a `press`, `drag`, `release` y `tick`.
+- Dibuja con `wheel_columns`; `wheel_column_at` dice qué columna se toca.
+- Lee el valor elegido con `index` cuando se detenga.
+
+```rust
+pub struct WheelColumn<'a> {
+    pub items: &'a [String],
+    pub wheel: &'a Wheel,
+    pub width: f32,
+}
+
+pub struct WheelParts {
+    pub band: Panel,
+    pub texts: Vec<Text>,
+    pub squash: Vec<f32>,
+}
+
+pub struct Wheel {
+    pub reduced_motion: bool,
+    // …campos privados
+}
+
+impl Wheel {
+    pub fn new(len: usize, loops: bool, index: usize) -> Self
+    pub fn len(&self) -> usize
+    pub fn is_empty(&self) -> bool
+    pub fn loops(&self) -> bool
+    pub fn position(&self) -> f32
+    pub fn index(&self) -> usize
+    pub fn resize(&mut self, len: usize)
+    pub fn step(&mut self, rows: i32)
+    pub fn press(&mut self, y: f32)
+    pub fn drag(&mut self, y: f32)
+    pub fn release(&mut self, offset: f32)
+    pub fn is_dragging(&self) -> bool
+    pub fn tick(&mut self, seconds: f32) -> bool
+}
+
+pub fn wheel_columns(theme: &Theme, center_x: f32, center_y: f32, columns: &[WheelColumn<'_>]) -> WheelParts
+
+pub fn wheel_column_at(center_x: f32, widths: &[f32], x: f32) -> Option<usize>
+
+pub fn wheel_offset(center_y: f32, y: f32) -> f32
+
+pub const WHEEL_ROW: f32;
+
+pub const WHEEL_HEIGHT: f32;
+```
+
+### Window
+
+La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo. Estilos: Con barra, Solo título, Panel. Esquina: Tahoe, Golden Gate.
+
+`use dokka_ui::window;`
+
+- Dibuja con `window` y resuelve con `window_hit`: botones, arrastre o cambio de tamaño.
+- Tu aplicación mueve, agranda e indica si está activa; el contenido va recortado al radio de la ventana.
+- Usa `window_radius` para que lo de dentro tenga esquinas acordes.
+
+```rust
+pub enum WindowStyle {
+    Toolbar,
+    Title,
+    Panel,
+}
+
+pub enum WindowCorner {
+    Tahoe,
+    GoldenGate,
+}
+
+pub struct WindowProps<'a> {
+    pub title: &'a str,
+    pub style: WindowStyle,
+    pub corner: WindowCorner,
+    pub active: bool,
+    pub over_controls: bool,
+}
+
+pub enum WindowHit {
+    Control(TrafficButton),
+    Drag,
+    Resize,
+}
+
+pub struct WindowParts {
+    pub frame: Panel,
+    pub shadow: Shadow,
+    pub controls: Vec<Icon>,
+    pub title: Text,
+    pub bar: Rect,
+    pub content: Rect,
+}
+
+pub fn window_radius(style: WindowStyle, corner: WindowCorner) -> f32
+
+pub fn window(theme: &Theme, drawings: &TrafficButtons, bounds: Rect, props: &WindowProps) -> WindowParts
+
+pub fn window_hit(bounds: Rect, style: WindowStyle, x: f32, y: f32) -> Option<WindowHit>
+```
+
+### Sidebar
+
+Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. Estilos: Flotante, Al borde, Fijo. Contenido: Archivos, Notas, Ajustes.
+
+`use dokka_ui::sidebar;`
+
+- Dibuja con `sidebar` y resuelve con `sidebar_hit`; `sidebar_step` mueve la selección con las flechas.
+- Guarda tú qué sección está abierta, qué fila elegida y el desplazamiento.
+- Elige flotante, al borde o fija según si el contenido debe pasar por debajo.
+
+```rust
+pub struct SidebarItem {
+    pub id: usize,
+    pub label: String,
+    pub icon: Option<Arc<Drawing>>,
+    pub selected_icon: Option<Arc<Drawing>>,
+    pub badge: Option<Arc<Drawing>>,
+    pub count: String,
+    pub children: Vec<SidebarItem>,
+    pub open: bool,
+}
+
+pub struct SidebarSection {
+    pub title: String,
+    pub closed: bool,
+    pub items: Vec<SidebarItem>,
+}
+
+pub enum SidebarSize {
+    Compact,
+    Large,
+}
+
+pub enum SidebarPlace {
+    Floating,
+    Edge,
+}
+
+pub struct SidebarProps<'a> {
+    pub sections: &'a [SidebarSection],
+    pub selected: Option<usize>,
+    pub hovered: Option<SidebarHit>,
+    pub size: SidebarSize,
+    pub place: SidebarPlace,
+    pub top: f32,
+    pub scroll: f32,
+    pub empty: &'a str,
+}
+
+pub enum SidebarHit {
+    Item(usize),
+    Disclosure(usize),
+    Section(usize),
+}
+
+pub struct SidebarParts {
+    pub panel: Panel,
+    pub highlights: [Panel; 2],
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub hits: Vec<(Rect, SidebarHit)>,
+    pub clip: Rect,
+    pub content: f32,
+}
+
+pub fn sidebar_step(sections: &[SidebarSection], selected: Option<usize>, forward: bool) -> Option<usize>
+
+pub fn sidebar_panel(theme: &Theme, window: Rect, width: f32, place: SidebarPlace) -> Panel
+
+pub fn sidebar_search_bounds(window: Rect, width: f32) -> Rect
+
+pub fn sidebar(theme: &Theme, window: Rect, width: f32, props: &SidebarProps) -> SidebarParts
+
+pub fn sidebar_hit(parts: &SidebarParts, x: f32, y: f32) -> Option<SidebarHit>
+```
+
+### Table
+
+Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. Estilos: Agrupada, Columnas, Árbol.
+
+`use dokka_ui::table;`
+
+- Dibuja con `table` o `grouped_list` y resuelve con `table_hit`: fila, triángulo, encabezado o línea de columna.
+- Usa `table_sort`, `table_resize`, `table_select` y `table_step` para ordenar, ensanchar, seleccionar y moverte con flechas.
+- Texto corto por celda y encabezados que describan cada columna.
+
+```rust
+pub struct TableParts {
+    pub lines: Vec<Panel>,
+    pub header: Vec<Text>,
+    pub header_icons: Vec<Icon>,
+    pub backs: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub hits: Vec<(Rect, TableHit)>,
+    pub clip: Rect,
+    pub content: f32,
+}
+
+pub struct GroupedParts {
+    pub cards: Vec<Panel>,
+    pub highlights: Vec<Panel>,
+    pub lines: Vec<Panel>,
+    pub icons: Vec<Icon>,
+    pub texts: Vec<Text>,
+    pub hits: Vec<(Rect, usize)>,
+    pub clip: Rect,
+    pub content: f32,
+}
+
+pub enum Accessory {
+    None,
+    Chevron,
+    Value(String),
+    Check,
+}
+
+pub struct ListRow {
+    pub id: usize,
+    pub label: String,
+    pub icon: Option<Arc<Drawing>>,
+    pub accessory: Accessory,
+}
+
+pub struct ListSection {
+    pub header: String,
+    pub footer: String,
+    pub rows: Vec<ListRow>,
+}
+
+pub struct TableColumn {
+    pub title: String,
+    pub width: f32,
+    pub end: bool,
+}
+
+pub struct TableCell {
+    pub text: String,
+    pub order: Option<i64>,
+}
+
+pub struct TableRow {
+    pub id: usize,
+    pub cells: Vec<TableCell>,
+    pub icon: Option<Arc<Drawing>>,
+    pub selected_icon: Option<Arc<Drawing>>,
+    pub children: Vec<TableRow>,
+    pub open: bool,
+}
+
+pub struct TableProps<'a> {
+    pub columns: &'a [TableColumn],
+    pub rows: &'a [TableRow],
+    pub selected: &'a [usize],
+    pub sort: Option<(usize, bool)>,
+    pub scroll: f32,
+}
+
+pub enum TableHit {
+    Row(usize),
+    Disclosure(usize),
+    Header(usize),
+    Divider(usize),
+}
+
+pub fn table_resize(columns: &mut [TableColumn], divider: usize, delta: f32)
+
+pub fn table(theme: &Theme, bounds: Rect, props: &TableProps) -> TableParts
+
+pub fn table_hit(parts: &TableParts, x: f32, y: f32) -> Option<TableHit>
+
+pub fn grouped_list(theme: &Theme, bounds: Rect, sections: &[ListSection], marked: Option<usize>, scroll: f32) -> GroupedParts
+
+pub fn table_step(rows: &[TableRow], from: Option<usize>, forward: bool) -> Option<usize>
+
+pub fn table_select(rows: &[TableRow], selected: &mut Vec<usize>, anchor: &mut Option<usize>, id: usize, toggle: bool, range: bool)
+
+pub fn table_sort(rows: &mut [TableRow], column: usize, ascending: bool)
+```
+
+### Stepper
+
+Sube y baja un valor de paso en paso. De cristal, se deja jalar y repite al mantenerlo. Estilos: Mac, Horizontal.
+
+`use dokka_ui::stepper;`
+
+- Dibuja con `stepper` y muestra el valor tú: él no lo enseña.
+- Con `stepper_hit` sabes el lado y con `stepper_step` calculas el nuevo valor dentro del rango.
+- Guarda un `StepperHold` para repetir al mantenerlo y activa `at_min` y `at_max` en los límites.
+
+```rust
+pub struct StepperHold {
+    // …campos privados
+}
+
+pub enum StepperStyle {
+    Vertical,
+    Horizontal,
+}
+
+pub enum StepperSide {
+    Increase,
+    Decrease,
+}
+
+pub struct StepperProps {
+    pub style: StepperStyle,
+    pub at_max: bool,
+    pub at_min: bool,
+    pub focused: bool,
+    pub liquid: Liquid,
+}
+
+pub struct StepperParts {
+    pub ring: Option<Panel>,
+    pub capsule: Panel,
+    pub divider: Panel,
+    pub icons: [Icon; 2],
+}
+
+impl StepperHold {
+    pub fn press(&mut self, side: StepperSide)
+    pub fn release(&mut self)
+    pub fn side(&self) -> Option<StepperSide>
+    pub fn tick(&mut self, seconds: f32) -> usize
+}
+
+pub fn stepper_size(style: StepperStyle) -> (f32, f32)
+
+pub fn stepper(theme: &Theme, bounds: Rect, props: &StepperProps) -> StepperParts
+
+pub fn stepper_hit(style: StepperStyle, bounds: Rect, x: f32, y: f32) -> Option<StepperSide>
+
+pub fn stepper_step(value: i64, side: StepperSide, increment: i64, range: (i64, i64)) -> i64
+```
+
+### Disclosure
+
+Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren. Estilos: Triángulo, Botón, Grupos.
+
+`use dokka_ui::disclosure;`
+
+- Elige `disclosure_triangle` para una zona de opciones, `disclosure_button` junto al control que amplía y `disclosure_group` para tarjetas.
+- Pasa `open` entre 0 y 1, anímalo con `Glide` y recorta el contenido a lo que haya salido.
+- Pon un texto que diga qué se va a mostrar y no más de un botón de este tipo por vista.
+
+```rust
+pub struct GroupParts {
+    pub card: Panel,
+    pub title: Text,
+    pub arrow: Icon,
+    pub divider: Option<Panel>,
+    pub header: Rect,
+    pub content: Rect,
+}
+
+pub fn disclosure_triangle(theme: &Theme, x: f32, center_y: f32, label: &str, open: f32) -> (Icon, Text)
+
+pub fn disclosure_button(theme: &Theme, bounds: Rect, open: f32, liquid: Liquid) -> (Panel, Icon)
+
+pub fn disclosure_group(theme: &Theme, (x, y): (f32, f32), width: f32, title: &str, inner: f32, open: f32) -> GroupParts
+
+pub const BUTTON_SIDE: f32;
+
+pub const GROUP_HEADER: f32;
+```
+
+### Color Well
+
+Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. Estilos: Muestras, Selector.
+
+`use dokka_ui::color_well;`
+
+- Dibuja la casilla con `color_well` y pinta en orden las `Layer` que devuelve.
+- Al pulsarla, abre `swatch_popover` para los colores rápidos o `color_picker` dentro de una Window para el control total.
+- En la ventana, usa `picker_hit` para saber qué se pulsó y `picker_drag` mientras se arrastra; guarda el valor como `ColorValue`.
+
+```rust
+pub struct ColorValue {
+    pub hue: f32,
+    pub saturation: f32,
+    pub brightness: f32,
+    pub alpha: f32,
+}
+
+pub enum Layer {
+    Panel(Panel),
+    Icon(Icon),
+    Text(Text),
+    Clip {
+        bounds: Rect,
+        radius: f32,
+        panels: Vec<Panel>,
+    },
+}
+
+pub enum PickerTab {
+    Wheel,
+    Sliders,
+    Pencils,
+}
+
+pub struct PickerProps<'a> {
+    pub tab: PickerTab,
+    pub value: ColorValue,
+    pub wheel: &'a Arc<Bitmap>,
+    pub saved: &'a [Option<Color>],
+    pub picking: bool,
+}
+
+pub enum PickerHit {
+    Tab(PickerTab),
+    Wheel,
+    Brightness,
+    Channel(usize),
+    Hex,
+    Pencil(usize),
+    Opacity,
+    Current,
+    Eyedropper,
+    Slot(usize),
+}
+
+pub struct PickerLayout {
+    pub tabs: [Rect; 3],
+    pub wheel: Rect,
+    pub brightness: Rect,
+    pub channels: [Rect; 3],
+    pub hex: Rect,
+    pub pencils: [Rect; PENCILS],
+    pub opacity: Rect,
+    pub opacity_value: Rect,
+    pub current: Rect,
+    pub eyedropper: Rect,
+    pub slots: [Rect; SLOTS],
+}
+
+pub struct SwatchPopover {
+    pub popover: Popover,
+    pub outline: Vec<(f32, f32)>,
+    pub layers: Vec<Layer>,
+    pub cells: Vec<Rect>,
+    pub more: Rect,
+}
+
+pub struct WellState {
+    pub active: bool,
+    pub hovered: bool,
+    pub target: bool,
+    pub chevron: bool,
+}
+
+impl ColorValue {
+    pub fn from_color(color: Color) -> Self
+    pub fn to_color(self) -> Color
+    pub fn hex(self) -> String
+    pub fn with_hex(self, hex: &str) -> Option<Self>
+}
+
+pub fn picker_layout(bounds: Rect) -> PickerLayout
+
+pub fn picker_hit(bounds: Rect, tab: PickerTab, x: f32, y: f32) -> Option<PickerHit>
+
+pub fn picker_drag(bounds: Rect, hit: PickerHit, value: ColorValue, x: f32, y: f32) -> Option<ColorValue>
+
+pub fn pencil_color(index: usize) -> Color
+
+pub fn color_picker(theme: &Theme, bounds: Rect, props: &PickerProps) -> Vec<Layer>
+
+pub const PICKER_WIDTH: f32;
+
+pub const PICKER_HEIGHT: f32;
+
+pub fn swatch_color(index: usize) -> Color
+
+pub fn swatch_step(index: usize, columns: i32, rows: i32) -> usize
+
+pub fn swatch_popover(theme: &Theme, anchor: Rect, screen: Size, chosen: Color) -> SwatchPopover
+
+pub fn color_well(theme: &Theme, bounds: Rect, color: Color, state: WellState) -> Vec<Layer>
+
+pub const WELL_WIDTH: f32;
+
+pub const WELL_HEIGHT: f32;
+
+pub fn color_wheel(side: u32, brightness: f32) -> Arc<Bitmap>
+```
+
+### Combo Box
+
+Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado. Estilos: Lista, Autocompletar.
+
+`use dokka_ui::combo_box;`
+
+- Guarda lo escrito en un `TextEdit`; dibuja la casilla con `combo_box` y la lista con `combo_list`.
+- Filtra con `combo_matches` y, si quieres autocompletado, aplica `combo_complete` tras cada letra.
+- Pon un valor inicial de la propia lista y una etiqueta delante que diga qué se espera.
+- No añadas a la lista lo que el usuario escribe a mano.
+
+```rust
+pub struct ComboProps<'a> {
+    pub placeholder: &'a str,
+    pub focused: bool,
+    pub caret_visible: bool,
+    pub open: bool,
+}
+
+pub struct ComboParts {
+    pub field: TextFieldParts,
+    pub button: Panel,
+    pub chevron: Icon,
+}
+
+pub enum ComboHit {
+    Text,
+    Button,
+}
+
+pub struct ComboList {
+    pub panel: Panel,
+    pub highlight: Option<Panel>,
+    pub rows: Vec<Text>,
+}
+
+pub fn combo_matches(options: &[&str], typed: &str) -> Vec<usize>
+
+pub fn combo_complete(options: &[&str], edit: &mut TextEdit)
+
+pub fn combo_box(theme: &Theme, bounds: Rect, edit: &TextEdit, props: &ComboProps, measure: &dyn Fn(&str) -> f32) -> ComboParts
+
+pub fn combo_hit(bounds: Rect, x: f32, y: f32) -> Option<ComboHit>
+
+pub const COMBO_HEIGHT: f32;
+
+pub fn combo_list(theme: &Theme, field: Rect, options: &[&str], shown: &[usize], highlighted: Option<usize>, scroll: usize, open: f32) -> Option<ComboList>
+
+pub fn combo_list_hit(field: Rect, count: usize, scroll: usize, x: f32, y: f32) -> Option<usize>
+
+pub fn combo_scroll(at: usize, scroll: usize, count: usize) -> usize
+
+pub const COMBO_ROWS: usize;
+```
+
+### Gradual Blur
+
+Desenfoque progresivo en el borde de una lista o cabecera.
+
+`use dokka_ui::gradual_blur;`
+
+- Describe el efecto con `gradual_blur`, indicando el borde donde es más fuerte, el color de fondo y su intensidad.
+- Pinta primero el contenido, luego el desenfoque y encima los controles.
+- Tu renderizador es quien desenfoca: comprueba que lo soporta.
+
+```rust
+pub struct GradualBlurProps {
+    pub bounds: Rect,
+    pub edge: BlurEdge,
+    pub tint: Color,
+    pub strength: f32,
+    pub radius: Option<f32>,
+}
+
+pub fn gradual_blur(props: GradualBlurProps) -> GradualBlur
+```
+
+## Más
+
+- [Referencia con comentarios y guía de cuándo usar cada componente](/llms-full.txt)
+- [Repositorio](https://github.com/iFor-Luxx/Dokka-Component)

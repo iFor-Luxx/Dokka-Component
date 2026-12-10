@@ -1,18 +1,21 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
-import { comandoAnadir } from "@/data/instalacion"
+import { importar, lineaPara } from "@/data/instalacion"
 
 interface Props {
   slug: string
 }
 
 const { slug } = Astro.props
+const linea = [{ id: "cargo", label: "Cargo.toml", cmd: lineaPara(slug) }]
+const uso = [{ id: "uso", label: "main.rs", cmd: importar(slug) }]
 ---
 
 <section class="flex flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
-  <InstallCommand client:load comandos={comandoAnadir(slug)} />
+  <InstallCommand client:load comandos={linea} language="toml" />
+  <InstallCommand client:load comandos={uso} language="rust" />
   <p class="text-sm text-muted-foreground">
-    ¿Primera vez? Antes <a href="/#instalacion" class="underline underline-offset-4">instala el comando</a>.
+    La línea se añade una sola vez y sirve para todos los componentes. <a href="/#instalacion" class="underline underline-offset-4">Cómo abrir una ventana</a>.
   </p>
 </section>

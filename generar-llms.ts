@@ -20,7 +20,7 @@ if (resumen.length !== 2) throw new Error("párrafos de la portada: " + resumen.
 const guion = (slug: string) => `dokka-${slug.replaceAll("_", "-")}`
 const NUCLEO = ["dokka-scene", "dokka-theme", "dokka-model", "dokka-icons", "dokka-liquid"]
 const carpeta = (crate: string) =>
-  NUCLEO.includes(crate) ? `core/${crate}` : `components/${crate.replace("dokka-", "").replaceAll("-", "_")}`
+  NUCLEO.includes(crate) ? `core/${crate}` : crate.startsWith("dokka-win-") ? `render/${crate}` : `components/${crate.replace("dokka-", "").replaceAll("-", "_")}`
 
 const archivos = (dir: string): string[] =>
   readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) =>
@@ -162,46 +162,33 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 const reglas = `## Notas para generar código
 
-- Requiere Rust 1.88 o superior (edición 2024).
-- Hay dos formas de usarla, y en una app se elige una: como dependencia (\`dokka-ui\`, con etiqueta de git; los componentes se importan como \`dokka_ui::switch\` y el pintor de Windows como \`dokka_ui::win\`) o copiando el código con \`dokka add\`, que es lo que describen las notas siguientes.
-- Instala el comando una vez con \`cargo install --git ${repo} dokka\` y añade componentes con \`dokka add <componente>\`, dentro de la carpeta del proyecto.
-- \`dokka add\` copia el código a \`src/components/<componente>/\`, declara \`mod components;\` y añade las bases al \`Cargo.toml\`. Los componentes no están en crates.io.
-- Un componente se importa como \`crate::components::search_field\`; las bases, como \`dokka_scene\` y \`dokka_theme\`.
+- Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
+- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se ajusta con sus props y con el tema.
+- Un componente se importa como \`dokka_ui::switch\`. La base está en \`dokka_ui::scene\`, \`theme\`, \`icons\`, \`model\` y \`liquid\`; el pintor y las ventanas, en \`dokka_ui::win\`. En las firmas, \`dokka_scene::X\` es \`dokka_ui::scene::X\`.
+- No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, \`dokka_theme::light()\`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
-- El teclado y el foco los pone la aplicación. Varios componentes traen funciones que ayudan, como \`table_step\`, \`sidebar_step\`, \`swatch_step\`, \`alert_key\` o \`sheet_key\`. No hay soporte de lectores de pantalla.
-- El movimiento lo avanza la aplicación: guarda el valor (\`Liquid\`, \`Glide\`, \`AlertMotion\`…), llama a \`tick\` en cada fotograma y vuelve a dibujar mientras devuelva \`true\`.
+- Solo existe el tema claro, \`dokka_ui::theme::light()\`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como \`table_step\` o \`alert_key\`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
+- El movimiento lo avanza la aplicación: guarda el valor (\`Liquid\`, \`Glide\`, \`AlertMotion\`…), llama a \`tick\` en cada \`InstallerEvent::Frame\` y vuelve a dibujar mientras devuelva \`true\`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un \`enum\` o una función aparte.
-- El dibujo lo hace un renderizador. El repositorio incluye uno para navegador (\`render/dokka-web-canvas\`, el de las demos, con \`paint_panel\`, \`paint_text\`, \`paint_icon\`, \`paint_drop\` y más) y otro para Windows (\`render/dokka-win-composition\`). El de Windows dibuja también las gotas de cristal y las formas fundidas; los desenfoques dentro de una tarjeta y curvar la luz están en el de navegador y en las propias demos.
-- Antes de elegir un componente, lee en llms-full.txt su «Dónde usarlo» y «Dónde evitarlo»: cuando no conviene, ahí se dice cuál usar en su lugar. «Cómo usarlo» explica cómo integrarlo.
+- El pintor de Windows dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Los efectos que las demos calculan en el navegador, como ondas o desenfoques dentro de una tarjeta, no forman parte de él.
 - Usa solo las funciones y tipos que aparecen en la referencia.`
 
-writeFileSync(
-  join(root, "public/llms.txt"),
-  BOM + `${intro}
+const instalacion = `## Instalación
 
-${reglas}
+${i.dependencia.linea}
 
-## Documentación
+${bloque("toml", i.lineaDependencia)}
 
-- [Documentación completa en Markdown](/llms-full.txt): instalación, funcionamiento, tipos base y firmas públicas de todos los componentes
-- [Instalación](/#instalacion)
-- [Usar como dependencia](/#dependencia)
-- [Catálogo](/#catalogo)
-- [Cómo funcionan](/#como-funcionan)
-- [Motor líquido](/#motor-liquido)
-- [Adaptación](/#accesibilidad)
-- [Repositorio](${repo})
+Para las pantallas \`dock\` y \`menubar\`, la línea lleva además \`features = ["screens"]\`.
 
-${lineas(
-  d.familias.map(
-    (f: any) => `## ${f.nombre}
+## Programa completo
 
-${lineas(f.slugs.map((s: string) => `- [${porSlug(s).nombre}](/catalogo/${s}): ${porSlug(s).descripcion}${variantes(porSlug(s)).map((v) => ` ${v}.`).join("")} \`dokka add ${s}\``))}
-`,
-  ),
-)}`,
-)
+${i.dependencia.pintar}
+
+Va entero en \`src/main.rs\`, sin nada más:
+
+${bloque("rust", read("dokka-ui/examples/ventana.rs").trim())}`
 
 const moduloDe = (slug: string) =>
   comentario(read(`components/${slug}/src/lib.rs`).split("\n").filter((l) => l.startsWith("//!")), "//!")
@@ -253,11 +240,9 @@ ${c.descripcion}
 
 ${guia(slug)}${moduloDe(slug)}
 
-${variantes(c).map((v) => `- ${v}\n`).join("")}- Módulo: \`crate::components::${slug}\`
+${variantes(c).map((v) => `- ${v}\n`).join("")}- Módulo: \`dokka_ui::${slug}\`
 - Página con demo: /catalogo/${slug}
 - Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/tree/main/demos/${slug}/src` : ""}
-
-${bloque("bash", `dokka add ${slug}`)}
 
 ${bloque("rust", apis.get(slug)!)}
 `
@@ -275,41 +260,7 @@ ${lista(d.caracteristicas)}
 
 ${reglas}
 
-## Instalación
-
-1. Instala el comando, una sola vez:
-
-${bloque("bash", `cargo install --git ${repo} dokka`)}
-
-2. En la carpeta de tu proyecto (edición 2024), añade componentes. Este es el interruptor:
-
-${bloque("bash", "dokka add switch")}
-
-3. Impórtalo. El componente devuelve paneles: posición, forma y color. No abre ventanas ni pinta; eso lo hace el renderizador de tu aplicación.
-
-${bloque("rust", d.ejemplo)}
-
-## Usar como dependencia
-
-${i.dependencia.intro}
-
-${i.dependencia.linea}
-
-${bloque("toml", i.lineaDependencia)}
-
-${i.dependencia.importar}
-
-${i.dependencia.pintar}
-
-${bloque("rust", read("dokka-ui/examples/ventana.rs").trim())}
-
-${i.dependencia.alcance}
-
-${i.dependencia.nombres}
-
-${i.comparacion.map((f: any) => `- **${f.que}**. Dependencia: ${f.dependencia} dokka add: ${f.copia}`).join("\n")}
-
-${i.dependencia.mezcla}
+${instalacion}
 
 ## Cómo funcionan
 
@@ -320,22 +271,6 @@ La aplicación guarda el dato, pide el dibujo al componente y, cuando alguien pu
 ${bloque("rust", d.ejemploProyecto)}
 
 Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa (\`Overlay\`). Tu aplicación se las entrega a su renderizador, que es quien las pinta.
-
-### Verlo en pantalla
-
-En el navegador puedes usar el renderizador del repositorio. En otras plataformas, tu aplicación pinta las piezas con el suyo.
-
-${bloque("bash", `cargo add --git ${repo} dokka-web-canvas` + "\ncargo add wasm-bindgen\ncargo add web-sys --features CanvasRenderingContext2d")}
-
-Con paneles sueltos:
-
-${bloque("rust", d.ejemploPintado)}
-
-Un panel con su estado, por ejemplo el calendario completo. Además de lo anterior:
-
-${bloque("bash", "dokka add calendar_panel")}
-
-${bloque("rust", d.ejemploCalendario)}
 
 Las dependencias van en un solo sentido, hacia el núcleo:
 
@@ -351,9 +286,7 @@ Movimiento elástico y aspecto de cristal para cualquier pieza flotante (botones
 
 ${lista(d.motorLiquido)}
 
-${bloque("bash", `cargo add --git ${repo} dokka-liquid`)}
-
-${bloque("rust", read("core/dokka-liquid/examples/uso.rs").trim())}
+${bloque("rust", read("core/dokka-liquid/examples/uso.rs").trim().replaceAll("dokka_liquid", "dokka_ui::liquid").replaceAll("dokka_scene", "dokka_ui::scene").replaceAll("dokka_theme", "dokka_ui::theme"))}
 
 ${bloque("rust", unir(piezasDe("dokka-liquid")))}
 
@@ -381,5 +314,48 @@ ${lineas(["dokka-scene", "dokka-model", "dokka-theme"].map(base))}
 Cada bloque lista los tipos y las firmas públicas del crate, con sus comentarios y sin sus cuerpos.
 
 ${lineas(d.familias.map((f: any) => `## ${f.nombre}\n\n${f.descripcion}\n\n${lineas(f.slugs.map(referencia))}`))}`,
+)
+// llms.txt se basta solo: instalación, programa, tipos base y cómo usar cada componente.
+const sinDoc = (c: string) => c.split("\n").filter((l) => !/^\s*\/\/\//.test(l)).join("\n")
+const ventana = ["dokka-win-surface", "dokka-win-composition"]
+  .flatMap(piezasDe)
+  .filter((p) => /^Installer(Window|Event|Renderer|Photo|EntryData)$/.test(p.nombre))
+const corta = (slug: string) => {
+  const c = porSlug(slug)
+  return `### ${c.nombre}
+
+${c.descripcion}${variantes(c).map((v) => ` ${v}.`).join("")}
+
+\`use dokka_ui::${slug};\`
+
+${uso[slug].como.map((x: string) => `- ${x}`).join("\n")}
+
+${bloque("rust", sinDoc(apis.get(slug)!))}
+`
+}
+
+writeFileSync(
+  join(root, "public/llms.txt"),
+  BOM + `${intro}
+
+${reglas}
+
+${instalacion}
+
+## La ventana y el pintor
+
+${bloque("rust", sinDoc(unir(ventana)))}
+
+## Tipos base
+
+${lineas(["dokka-scene", "dokka-model", "dokka-theme"].map((x) => sinDoc(base(x))))}
+## Componentes
+
+${lineas(d.familias.map((f: any) => `## ${f.nombre}\n\n${lineas(f.slugs.map(corta))}`))}
+## Más
+
+- [Referencia con comentarios y guía de cuándo usar cada componente](/llms-full.txt)
+- [Repositorio](${repo})
+`,
 )
 console.log(componentes.length, "componentes")

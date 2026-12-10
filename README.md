@@ -13,7 +13,7 @@
   En web tienes miles de librerías UI. En Windows + Rust no hay nada: todo toca crearlo de cero. Dokka Components UI es esa pieza que falta: interruptores, deslizadores, dock, spotlight, centro de control, ventanas, tablas y más, con Liquid Glass y movimiento elástico. Sin webview, sin runtime.
 </p>
 
-<h3 align="center"><code>cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka</code> &nbsp;·&nbsp; <code>dokka add button</code></h3>
+<h3 align="center"><code>dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }</code></h3>
 
 <p align="center">
   <img src="./Frame%203.webp" alt="Dokka Components UI en acción" width="960" />
@@ -24,8 +24,8 @@
 Tu aplicación guarda el estado. El componente devuelve qué dibujar: paneles, textos e iconos con su posición y color. Tu renderizador lo pinta. Así no impone ventanas ni marcos de trabajo.
 
 ```rust
-use dokka_scene::{Panel, Rect};
-use crate::components::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::scene::{Panel, Rect};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
 
 const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
 
@@ -36,7 +36,7 @@ pub struct Ajustes {
 
 impl Ajustes {
     pub fn dibujar(&self) -> [Panel; 2] {
-        let tema = dokka_theme::light();
+        let tema = dokka_ui::theme::light();
         switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
     }
 
@@ -55,12 +55,12 @@ El recorrido de los datos: tu aplicación → componente → piezas → renderiz
 
 ## Características
 
-- **El código es tuyo.** `dokka add <componente>` copia el fuente a tu proyecto: cambia medidas, formas o comportamiento.
+- **Una sola línea.** Se añade como dependencia y las mejoras llegan al subir la etiqueta.
 - **Sin dependencias pesadas.** Un componente solo conoce el núcleo (`dokka-scene`, `dokka-theme`, `dokka-model`, `dokka-icons`) y, si lo necesita, otro componente declarado en su `Cargo.toml`.
 - **Teclado y foco incluidos.** Varios componentes traen funciones de ayuda (`table_step`, `sidebar_step`, `alert_key`, `sheet_key`…); el foco y los lectores los pone tu aplicación.
 - **Motor líquido.** `dokka-liquid` da movimiento elástico y aspecto de cristal a cualquier pieza (`Liquid`, `Glide`, `Lens`, `Swell`…), reutilizable fuera de los componentes.
 - **Tu tema.** Un tema claro con colores públicos que puedes modificar para un modo oscuro, sin tocar ningún componente.
-- **Solo lo que necesitas.** Cada componente se añade por separado, del interruptor suelto a las ventanas completas.
+- **Solo lo que necesitas.** Usas solo lo que importas, del interruptor suelto a las ventanas completas.
 
 ## Componentes
 
@@ -77,24 +77,7 @@ El recorrido de los datos: tu aplicación → componente → piezas → renderiz
 
 ## Instalación
 
-Requiere Rust 1.88 o superior (edición 2024). Instala el comando una sola vez:
-
-```bash
-cargo install --git https://github.com/iFor-Luxx/Dokka-Component dokka
-```
-
-En la carpeta de tu proyecto, añade componentes:
-
-```bash
-dokka add switch
-dokka add dock
-```
-
-Los componentes no están en crates.io: el comando copia su código a `src/components/` y añade las bases al `Cargo.toml`.
-
-## Usar como dependencia
-
-La otra forma: la app añade una línea, no copia nada y recibe las mejoras al subir de versión.
+Requiere Rust 1.88 o superior (edición 2024). La app añade una línea: no copia ni modifica componentes.
 
 **1. Añade la línea.** La etiqueta fija la versión: nada cambia hasta que la subas.
 
@@ -132,14 +115,6 @@ cargo run -p dokka-ui --example ventana
 
 **No repitas la base.** No crees en tu app crates propios llamados `dokka-scene`, `dokka-theme`, `dokka-icons`, `dokka-model`, `dokka-liquid`, `dokka-win-composition`, `dokka-win-surface` o `dokka-win-text`, ni copias de ellos: el pintor solo entiende los tipos de la librería. Lo que tu app necesite en la escena o en el pintor se añade aquí.
 
-| | Dependencia (`dokka-ui`) | `dokka add` |
-| --- | --- | --- |
-| Dónde queda el código | En la librería | En `src/components/` de tu proyecto |
-| Cambiar un componente | Se cambia en la librería y vale para todas las apps | Lo editas libremente |
-| Mejoras y arreglos | Llegan al subir la etiqueta | No llegan: lo copiado no se actualiza |
-
-Elige una de las dos en cada app: mezclarlas trae dos copias de la base, que no se entienden entre sí.
-
 ## Estructura
 
 ```text
@@ -147,7 +122,6 @@ core/                base compartida: scene, model, theme, icons, liquid
 components/<nombre>/ un crate por componente, con su Cargo.toml
 dokka-ui/            la entrada única para usarla como dependencia
 render/              pintores de referencia (web sobre canvas, Windows nativo)
-cli/                 comando `dokka` (init, add, list)
 ```
 
 ## Licencia

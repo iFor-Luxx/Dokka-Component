@@ -24,7 +24,7 @@ const archivos = Object.entries(fuentes)
 <section id="codigo" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Código</h2>
   <p class="max-w-[470px] text-muted-foreground">
-    Este es el código del componente. Cópialo y úsalo en tu proyecto.
+    Este es el código del componente, el mismo que compila tu app.
   </p>
   {archivos.length > 0 && <InstallCommand client:load comandos={archivos} language="rust" />}
 </section>
