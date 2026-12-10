@@ -158,6 +158,20 @@ export const usoCorrecto = [
   },
 ]
 
+// Cómo pinta la web lo que la librería aún no entrega: para repetirlo en una app.
+usoCorrecto.push({
+  titulo: "6. Lo que solo está en las demos web",
+  texto: "Estos efectos, movimientos e iconos no llegan a tu app al usar el componente. Cada página dice cuáles le tocan y en qué archivo del repositorio están. Las recetas que se repiten:",
+  puntos: [
+    "Gota de cristal (paint_drop): desenfoque 7 de lo de detrás, tinte, brillo alto y filo.",
+    "Cristal de panel (paint_glass): desenfoque 24 y tinte.",
+    "Brillo alto: de arriba abajo, el color del borde con un cuarto de su alfa que llega a 0 al 45 %.",
+    "Filo: en diagonal, el color del borde con su alfa entera en 0, un octavo entre 38 % y 62 % y la mitad al final.",
+    "Lente levantada (paint_lifted): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5; borde oscuro de 1,5 con un quinto del alfa; brillo y filo.",
+    "El código de estas funciones está en render/dokka-web-canvas/src.",
+  ],
+})
+
 export const comprobacion = [
   "Se ve igual que en su página.",
   "Al pulsarlo cambia tu dato, y al cambiar tu dato cambia el dibujo.",

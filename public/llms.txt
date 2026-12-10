@@ -326,6 +326,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - Un texto queda tapado: el pintor dibuja los iconos encima.
 - Se espera un tipo y llega otro igual: la app tiene copias propias de la base.
 
+**6. Lo que solo está en las demos web**. Estos efectos, movimientos e iconos no llegan a tu app al usar el componente. Cada página dice cuáles le tocan y en qué archivo del repositorio están. Las recetas que se repiten:
+
+- Gota de cristal (paint_drop): desenfoque 7 de lo de detrás, tinte, brillo alto y filo.
+- Cristal de panel (paint_glass): desenfoque 24 y tinte.
+- Brillo alto: de arriba abajo, el color del borde con un cuarto de su alfa que llega a 0 al 45 %.
+- Filo: en diagonal, el color del borde con su alfa entera en 0, un octavo entre 38 % y 62 % y la mitad al final.
+- Lente levantada (paint_lifted): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5; borde oscuro de 1,5 con un quinto del alfa; brillo y filo.
+- El código de estas funciones está en render/dokka-web-canvas/src.
+
 **Comprueba que quedó bien**
 
 - Se ve igual que en su página.
@@ -1132,6 +1141,10 @@ El pintor necesita:
 - La escena no tiene recorte: pasa solo las filas que caben a la vista.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
+Solo está en su demo web (demos/settings_window/src):
+
+- La sombra y el cristal de la lente levantada (`paint_lifted`).
+
 Ejemplo, para `src/settings_window.rs`:
 
 ```rust
@@ -1375,6 +1388,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El fondo es transparente: pon detrás tu imagen o color.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/setup_wizard/src):
+
+- La sombra y el cristal de la lente levantada (`paint_lifted`).
 
 Ejemplo, para `src/setup_wizard.rs`:
 
@@ -1737,6 +1754,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El fondo difuminado y el cristal del panel son de la demo web.
 
+Solo está en su demo web (demos/menubar/src):
+
+- El fondo difuminado o en bloque, la sombra y el cristal de los paneles que se transforman (`stage.rs`, `app_menu.rs`).
+
 Ejemplo, para `src/menubar.rs`:
 
 ```rust
@@ -1958,6 +1979,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Con `Liquid`, el plano cambia de tamaño y color en cada fotograma.
 
+Solo está en su demo web (demos/button/src):
+
+- El cristal y la sombra del botón redondo (`lib.rs`).
+
 Ejemplo, para `src/button.rs`:
 
 ```rust
@@ -2116,6 +2141,10 @@ El pintor necesita:
 - Dos planos seguidos, pista y tirador, que cambian de color, sitio y tamaño en cada fotograma.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
+Solo está en su demo web (demos/switch/src):
+
+- La lente: desenfoque 7 de lo de detrás, con brillo y filo (`paint_drop`), y sombra negra con alfa 60 según lo levantada, desenfoque 10 y caída 4 (`lib.rs`).
+
 Ejemplo, para `src/switch.rs`:
 
 ```rust
@@ -2180,6 +2209,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El tirador cambia de sitio, tamaño y color en cada fotograma.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/slider/src):
+
+- La lente: sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5; borde oscuro de 1,5 y el brillo y filo del cristal (`paint_lifted`).
 
 Ejemplo, para `src/slider.rs`:
 
@@ -2282,6 +2315,11 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La pastilla cambia de tamaño y color en cada fotograma.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/segmented_control/src):
+
+- El cristal y la sombra de la pastilla (`lib.rs`).
+- El texto partido por el borde de la lente, ampliado por dentro (`labels.rs`).
 
 Ejemplo, para `src/segmented_control.rs`:
 
@@ -2395,6 +2433,10 @@ El pintor necesita:
 - Puntos (`scene.dots`) y su cápsula.
 - La gota con cuello (`drop_outlines`) es un contorno propio: El pintor de Windows aún no dibuja este contorno propio.
 
+Solo está en su demo web (demos/page_dots/src):
+
+- El cristal por capas de la cápsula (`glass.rs`) y la gota líquida (`lib.rs`).
+
 Ejemplo, para `src/page_dots.rs`:
 
 ```rust
@@ -2475,6 +2517,10 @@ Tu app conecta:
 El pintor necesita:
 
 - Devuelve piezas sueltas: panel, resaltado, divisor e iconos. Añádelas todas.
+
+Solo está en su demo web (demos/nav_pill/src):
+
+- El cristal y la sombra de la cápsula (`lib.rs`).
 
 Ejemplo, para `src/nav_pill.rs`:
 
@@ -2629,6 +2675,10 @@ El pintor necesita:
 - El cursor del texto va en `scene.cursors`.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
+Solo está en su demo web (demos/search_field/src):
+
+- El cristal de la casilla y de las sugerencias (`sidebar.rs`, `toolbar.rs`).
+
 Ejemplo, para `src/search_field.rs`:
 
 ```rust
@@ -2742,6 +2792,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Trae `clip` y `selection`: la escena no recorta, así que acorta tú el texto que no quepa.
 
+Solo está en su demo web (demos/text_field/src):
+
+- El cristal del campo y su sombra (`paint.rs`).
+
 Ejemplo, para `src/text_field.rs`:
 
 ```rust
@@ -2846,6 +2900,11 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El contenido que pasa por debajo del cristal es de la demo web.
+
+Solo está en su demo web (demos/toolbar/src):
+
+- El cristal de los grupos y del menú, la sombra y el difuminado de la barra (`paint.rs`, `menu.rs`).
+- Los iconos de los botones de muestra (`groups.rs`).
 
 Ejemplo, para `src/toolbar.rs`:
 
@@ -3194,6 +3253,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 
+Solo está en su demo web (demos/tag/src):
+
+- El cristal y el salto del contador (`counter.rs`, `notices.rs`).
+
 Ejemplo, para `src/tag.rs`:
 
 ```rust
@@ -3508,6 +3571,12 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Va sobre el escritorio: no le pongas un fondo propio.
 
+Solo está en su demo web (demos/dock/src):
+
+- El muelle de la ampliación: sin rebote, rigidez 28 (`spring.rs`).
+- El salto del icono al pulsarlo: 600 ms y 26 de alto, en media onda (`lib.rs`).
+- El cristal y la sombra de la barra (`lib.rs`).
+
 Ejemplo, para `src/dock.rs`:
 
 ```rust
@@ -3607,6 +3676,10 @@ El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - Los textos van encima de los iconos: si no, el número queda tapado por la pila.
+
+Solo está en su demo web (demos/battery_panel/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
 
 Ejemplo, para `src/battery_panel.rs`:
 
@@ -3723,6 +3796,11 @@ El pintor necesita:
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - El interruptor cambia color y posición en cada fotograma.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/network_panel/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- La sombra y el cristal de la lente levantada (`paint_lifted`).
 
 Ejemplo, para `src/network_panel.rs`:
 
@@ -3862,6 +3940,10 @@ El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 
+Solo está en su demo web (demos/language_panel/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+
 Ejemplo, para `src/language_panel.rs`:
 
 ```rust
@@ -3945,6 +4027,11 @@ El pintor necesita:
 
 - La tarjeta, la carátula y su `Overlay` de controles, en ese orden.
 - En carátula grande, prepara la imagen con `music_panel_cover`.
+
+Solo está en su demo web (demos/music_panel/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Las carátulas de muestra, dibujadas por código (`art.rs`).
 
 Ejemplo, para `src/music_panel.rs`:
 
@@ -4076,6 +4163,13 @@ El pintor necesita:
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - El mezclador (`volume_mixer`) va recortado a su `area`: la escena no recorta.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/volume_panel/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- La sombra y el cristal de la lente levantada (`paint_lifted`).
+- Abrir «Opciones avanzadas»: la demo usa el `Glide` de la librería, de 0 a 100, y pasa `value() / 100.0` como `open` del mezclador (`mixing.rs`).
+- Los iconos de las salidas: Headphones, Monitor y Speaker de Lucide (`menu.rs`), y los logos de las apps de muestra (`public/demos/iconos`).
 
 Ejemplo, para `src/volume_panel.rs`:
 
@@ -4214,6 +4308,11 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El marco que se abomba (`volume_hud_edge`) es un contorno propio: El pintor de Windows aún no dibuja este contorno propio.
 
+Solo está en su demo web (demos/volume_hud/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- El marco que se abomba por el borde (`edge_paint.rs`).
+
 Ejemplo, para `src/volume_hud.rs`:
 
 ```rust
@@ -4307,6 +4406,10 @@ El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 
+Solo está en su demo web (demos/update_card/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+
 Ejemplo, para `src/update_card.rs`:
 
 ```rust
@@ -4393,6 +4496,10 @@ El pintor necesita:
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
+Solo está en su demo web (demos/background_panel/src):
+
+- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+
 Ejemplo, para `src/background_panel.rs`:
 
 ```rust
@@ -4467,6 +4574,11 @@ El pintor necesita:
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - Las piezas que se funden (`Overlay::liquid` y `fused`) ya las dibuja el pintor de Windows.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/control_center_panel/src):
+
+- El material de cristal de las piezas sueltas y fundidas, en claro y oscuro (`glass.rs`).
+- La sombra y el cristal de la lente levantada (`paint_lifted`).
 
 Ejemplo, para `src/control_center_panel.rs`:
 
@@ -4696,6 +4808,10 @@ El pintor necesita:
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - Los cuellos que unen las gotas (`spotlight_necks`) aún no los dibuja el pintor de Windows.
 
+Solo está en su demo web (demos/spotlight/src):
+
+- La fusión de las gotas con sus cuellos y su cristal (`style.rs`).
+
 Ejemplo, para `src/spotlight.rs`:
 
 ```rust
@@ -4826,6 +4942,11 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Dibuja las piezas de `AlertParts` en orden: el velo, el cristal y encima iconos, textos y botones.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+
+Solo está en su demo web (demos/alert/src):
+
+- El cristal por capas: desenfoque, color avivado, borde que curva la luz, tinte, filos y sombra (`glass.rs`).
+- Los iconos de las alertas de muestra: FileText, Folder y Lock de Lucide (`cases.rs`).
 
 Ejemplo, para `src/alert.rs`:
 
@@ -4980,6 +5101,12 @@ El pintor necesita:
 - Dibuja las piezas de `SheetParts` en orden: velo, cristal y contenido.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/sheet/src):
+
+- El cristal claro por capas (`glass.rs`).
+- La sombra y el cristal de la lente levantada (`paint_lifted`).
+- Los iconos de muestra: AudioLines, Share y Watch de Lucide (`cases.rs`).
 
 Ejemplo, para `src/sheet.rs`:
 
@@ -5199,6 +5326,12 @@ El pintor necesita:
 - Un texto no tiene opacidad propia: aplica `row_opacity` a su color.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
+Solo está en su demo web (demos/notification/src):
+
+- El cristal y la sombra de cada aviso (`paint.rs`).
+- El fondo que se recoge y la onda al brotar (`gather.rs`).
+- Los iconos de muestra: Calendar, Mail y MessageCircle de Lucide (`messages.rs`).
+
 Ejemplo, para `src/notification.rs`:
 
 ```rust
@@ -5384,6 +5517,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Las puntas salen de `tip_outline`: El pintor de Windows aún no dibuja este contorno propio.
 
+Solo está en su demo web (demos/tooltip/src):
+
+- El cristal de la ayuda, el consejo y la etiqueta del Dock (`help.rs`, `tip.rs`, `dock.rs`).
+
 Ejemplo, para `src/tooltip.rs`:
 
 ```rust
@@ -5470,6 +5607,10 @@ El pintor necesita:
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - El submenú va en `scene.submenu`.
 - El pintor de Windows dibuja la punta como un triángulo.
+
+Solo está en su demo web (demos/menu_panel/src):
+
+- El cristal claro u oscuro y el contorno con punta (`style.rs`).
 
 Ejemplo, para `src/menu_panel.rs`:
 
@@ -5578,6 +5719,15 @@ El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 - El pintor de Windows aún no dibuja este contorno propio. En Windows el menú se ve rectangular redondeado, sin la gota.
+
+Solo está en su demo web (demos/dropdown_menu/src):
+
+- El pintado de la gota: recorte con su contorno, inclinación, escala, opacidad y desenfoque del contenido y del botón (`compact.rs`). El cálculo (`DropdownDrop`) sí está en la librería.
+- La flexión al pulsar: crece a 1.025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12 (`compact.rs`).
+- El resaltado que se desliza hasta la fila: suavizado de 0,025 s (`compact.rs`).
+- El botón, lo que lleva y los colores en claro y oscuro; la sombra es negra con alfa 70, desenfoque 30 y caída 12 (`paint.rs`).
+- El estilo ancho al convertirse en menú (`morph.rs`).
+- Los iconos: Pencil, Copy, Share2, Trash2, Ellipsis y ChevronDown de Lucide (`rows.rs`, `paint.rs`).
 
 Ejemplo, para `src/dropdown_menu.rs`:
 
@@ -5696,6 +5846,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El pintor de Windows no dibuja el difuminado de abajo (`stack_blur`).
+
+Solo está en su demo web (demos/preview_card/src):
+
+- El difuminado de las ventanas, el cristal, la sombra y los botones (`card.rs`, `lib.rs`).
 
 Ejemplo, para `src/preview_card.rs`:
 
@@ -5840,6 +5994,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La punta sale de `popover_outline`: El pintor de Windows aún no dibuja este contorno propio.
 
+Solo está en su demo web (demos/popover/src):
+
+- El cristal con la forma de la punta y su sombra (`lib.rs`).
+
 Ejemplo, para `src/popover.rs`:
 
 ```rust
@@ -5921,6 +6079,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 
+Solo está en su demo web (demos/page_header/src):
+
+- El cristal y la sombra de la X (`lib.rs`).
+
 Ejemplo, para `src/page_header.rs`:
 
 ```rust
@@ -5993,6 +6155,10 @@ El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
 
+Solo está en su demo web (demos/dropdown_list/src):
+
+- El cristal de la casilla y del menú, en claro y oscuro (`paint.rs`).
+
 Ejemplo, para `src/dropdown_list.rs`:
 
 ```rust
@@ -6059,6 +6225,11 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La escena no tiene recorte: pasa solo las filas que caben a la vista.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
+Solo está en su demo web (demos/date_picker/src):
+
+- El cristal, la sombra y el recorte del calendario desplegado y de las flechas (`draw.rs`, `field.rs`).
+- Las filas aplastadas de las ruedas (`paint_text_squashed`).
 
 Ejemplo, para `src/date_picker.rs`:
 
@@ -6127,6 +6298,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El aplastado de las filas de arriba y abajo (`squash`) no está en la escena: el pintor lo dibuja sin él.
+
+Solo está en su demo web (demos/wheel_picker/src):
+
+- Las filas aplastadas arriba y abajo (`paint_text_squashed`).
 
 Ejemplo, para `src/wheel_picker.rs`:
 
@@ -6319,6 +6494,11 @@ El pintor necesita:
 - Trae `clip`: la escena no recorta, así que no dibujes lo que quede fuera.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
+Solo está en su demo web (demos/sidebar/src):
+
+- El cristal por capas (`glass.rs`).
+- Los iconos de las barras de muestra, de Lucide (`data.rs`).
+
 Ejemplo, para `src/sidebar.rs`:
 
 ```rust
@@ -6460,6 +6640,11 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Trae `clip`: la escena no recorta, así que pasa solo las filas visibles.
+
+Solo está en su demo web (demos/table/src):
+
+- El consejo de cristal y su sombra (`tip.rs`).
+- Los iconos de las filas de muestra, de Lucide (`data.rs`).
 
 Ejemplo, para `src/table.rs`:
 
@@ -6615,6 +6800,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Con `Liquid`, la cápsula cambia de tamaño y color en cada fotograma.
 
+Solo está en su demo web (demos/stepper/src):
+
+- El cristal y la sombra de la cápsula (`paint.rs`).
+
 Ejemplo, para `src/stepper.rs`:
 
 ```rust
@@ -6720,6 +6909,10 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La escena no tiene recorte: oculta lo que aún no ha salido.
 
+Solo está en su demo web (demos/disclosure/src):
+
+- El cristal y la sombra del botón y de la ventana (`draw.rs`, `save.rs`).
+
 Ejemplo, para `src/disclosure.rs`:
 
 ```rust
@@ -6781,6 +6974,10 @@ El pintor necesita:
 - Pinta en orden las capas que devuelve.
 - La rueda es una imagen calculada: píntala como un icono.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+
+Solo está en su demo web (demos/color_well/src):
+
+- El globo y la ventana de cristal con su contorno y su sombra (`paint.rs`).
 
 Ejemplo, para `src/color_well.rs`:
 
@@ -6951,6 +7148,10 @@ El pintor necesita:
 - La escena no tiene recorte: pasa solo las filas que caben a la vista.
 - En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
+Solo está en su demo web (demos/combo_box/src):
+
+- El cristal esmerilado de la lista y su sombra (`paint.rs`).
+
 Ejemplo, para `src/combo_box.rs`:
 
 ```rust
@@ -7049,6 +7250,10 @@ El pintor necesita:
 
 - El pintor de Windows aún no desenfoca dentro de una ventana: se ve como un panel liso.
 - Píntalo después del contenido y antes de los controles.
+
+Solo está en su demo web (demos/gradual_blur/src):
+
+- El desenfoque en sí (`paint_gradual_blur`).
 
 Ejemplo, para `src/gradual_blur.rs`:
 

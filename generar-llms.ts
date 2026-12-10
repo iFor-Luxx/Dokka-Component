@@ -10,7 +10,7 @@ const { componentes } = await import(`${root}/src/data/componentes.ts`)
 const d = await import(`${root}/src/data/sitio.ts`)
 const { uso } = await import(`${root}/src/data/uso.ts`)
 const i = await import(`${root}/src/data/instalacion.ts`)
-const { conexion, dependeDe } = await import(`${root}/src/data/conexion.ts`)
+const { conexion, dependeDe, soloDemo } = await import(`${root}/src/data/conexion.ts`)
 const repo = "https://github.com/iFor-Luxx/Dokka-Component"
 const read = (f: string) => readFileSync(join(root, f), "utf8").replace(/\r/g, "")
 
@@ -203,7 +203,7 @@ function funciona(slug: string) {
   if (!datos) throw new Error(`Falta la conexión de ${slug} en src/data/conexion.ts`)
   const depende = dependeDe(read(`components/${slug}/Cargo.toml`).replace(/\r/g, ""))
   const lista = (puntos: string[]) => puntos.map((x) => `- ${x}`).join("\n")
-  return `Para dejarlo funcionando. Depende de: ${depende.join(", ")} (todo llega con dokka-ui).\n\nTu app conecta:\n\n${lista(datos.conecta)}\n\nEl pintor necesita:\n\n${lista(datos.pintor)}`
+  return `Para dejarlo funcionando. Depende de: ${depende.join(", ")} (todo llega con dokka-ui).\n\nTu app conecta:\n\n${lista(datos.conecta)}\n\nEl pintor necesita:\n\n${lista(datos.pintor)}${soloDemo[slug] ? `\n\nSolo está en su demo web (demos/${slug}/src):\n\n${lista(soloDemo[slug])}` : ""}`
 }
 
 const instalacion = `## Instalación

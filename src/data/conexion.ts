@@ -237,6 +237,165 @@ export const conexion: Record<string, Conexion> = {
   },
 }
 
+/** Lo que solo existe en la demo web de cada componente: la app no lo recibe.
+ * Los archivos son de `demos/<componente>/src` y las funciones `paint_*`, de
+ * `render/dokka-web-canvas`. */
+export const soloDemo: Record<string, string[]> = {
+  "alert": [
+    "El cristal por capas: desenfoque, color avivado, borde que curva la luz, tinte, filos y sombra (`glass.rs`).",
+    "Los iconos de las alertas de muestra: FileText, Folder y Lock de Lucide (`cases.rs`)."
+  ],
+  "background_panel": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+  ],
+  "battery_panel": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+  ],
+  "button": [
+    "El cristal y la sombra del botón redondo (`lib.rs`)."
+  ],
+  "color_well": [
+    "El globo y la ventana de cristal con su contorno y su sombra (`paint.rs`)."
+  ],
+  "combo_box": [
+    "El cristal esmerilado de la lista y su sombra (`paint.rs`)."
+  ],
+  "control_center_panel": [
+    "El material de cristal de las piezas sueltas y fundidas, en claro y oscuro (`glass.rs`).",
+    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+  ],
+  "date_picker": [
+    "El cristal, la sombra y el recorte del calendario desplegado y de las flechas (`draw.rs`, `field.rs`).",
+    "Las filas aplastadas de las ruedas (`paint_text_squashed`)."
+  ],
+  "disclosure": [
+    "El cristal y la sombra del botón y de la ventana (`draw.rs`, `save.rs`)."
+  ],
+  "dock": [
+    "El muelle de la ampliación: sin rebote, rigidez 28 (`spring.rs`).",
+    "El salto del icono al pulsarlo: 600 ms y 26 de alto, en media onda (`lib.rs`).",
+    "El cristal y la sombra de la barra (`lib.rs`)."
+  ],
+  "dropdown_list": [
+    "El cristal de la casilla y del menú, en claro y oscuro (`paint.rs`)."
+  ],
+  "dropdown_menu": [
+    "El pintado de la gota: recorte con su contorno, inclinación, escala, opacidad y desenfoque del contenido y del botón (`compact.rs`). El cálculo (`DropdownDrop`) sí está en la librería.",
+    "La flexión al pulsar: crece a 1.025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12 (`compact.rs`).",
+    "El resaltado que se desliza hasta la fila: suavizado de 0,025 s (`compact.rs`).",
+    "El botón, lo que lleva y los colores en claro y oscuro; la sombra es negra con alfa 70, desenfoque 30 y caída 12 (`paint.rs`).",
+    "El estilo ancho al convertirse en menú (`morph.rs`).",
+    "Los iconos: Pencil, Copy, Share2, Trash2, Ellipsis y ChevronDown de Lucide (`rows.rs`, `paint.rs`)."
+  ],
+  "gradual_blur": [
+    "El desenfoque en sí (`paint_gradual_blur`)."
+  ],
+  "language_panel": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+  ],
+  "menu_panel": [
+    "El cristal claro u oscuro y el contorno con punta (`style.rs`)."
+  ],
+  "menubar": [
+    "El fondo difuminado o en bloque, la sombra y el cristal de los paneles que se transforman (`stage.rs`, `app_menu.rs`)."
+  ],
+  "music_panel": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
+    "Las carátulas de muestra, dibujadas por código (`art.rs`)."
+  ],
+  "nav_pill": [
+    "El cristal y la sombra de la cápsula (`lib.rs`)."
+  ],
+  "network_panel": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
+    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+  ],
+  "notification": [
+    "El cristal y la sombra de cada aviso (`paint.rs`).",
+    "El fondo que se recoge y la onda al brotar (`gather.rs`).",
+    "Los iconos de muestra: Calendar, Mail y MessageCircle de Lucide (`messages.rs`)."
+  ],
+  "page_dots": [
+    "El cristal por capas de la cápsula (`glass.rs`) y la gota líquida (`lib.rs`)."
+  ],
+  "page_header": [
+    "El cristal y la sombra de la X (`lib.rs`)."
+  ],
+  "popover": [
+    "El cristal con la forma de la punta y su sombra (`lib.rs`)."
+  ],
+  "preview_card": [
+    "El difuminado de las ventanas, el cristal, la sombra y los botones (`card.rs`, `lib.rs`)."
+  ],
+  "search_field": [
+    "El cristal de la casilla y de las sugerencias (`sidebar.rs`, `toolbar.rs`)."
+  ],
+  "segmented_control": [
+    "El cristal y la sombra de la pastilla (`lib.rs`).",
+    "El texto partido por el borde de la lente, ampliado por dentro (`labels.rs`)."
+  ],
+  "settings_window": [
+    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+  ],
+  "setup_wizard": [
+    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+  ],
+  "sheet": [
+    "El cristal claro por capas (`glass.rs`).",
+    "La sombra y el cristal de la lente levantada (`paint_lifted`).",
+    "Los iconos de muestra: AudioLines, Share y Watch de Lucide (`cases.rs`)."
+  ],
+  "sidebar": [
+    "El cristal por capas (`glass.rs`).",
+    "Los iconos de las barras de muestra, de Lucide (`data.rs`)."
+  ],
+  "slider": [
+    "La lente: sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5; borde oscuro de 1,5 y el brillo y filo del cristal (`paint_lifted`)."
+  ],
+  "spotlight": [
+    "La fusión de las gotas con sus cuellos y su cristal (`style.rs`)."
+  ],
+  "stepper": [
+    "El cristal y la sombra de la cápsula (`paint.rs`)."
+  ],
+  "switch": [
+    "La lente: desenfoque 7 de lo de detrás, con brillo y filo (`paint_drop`), y sombra negra con alfa 60 según lo levantada, desenfoque 10 y caída 4 (`lib.rs`)."
+  ],
+  "table": [
+    "El consejo de cristal y su sombra (`tip.rs`).",
+    "Los iconos de las filas de muestra, de Lucide (`data.rs`)."
+  ],
+  "tag": [
+    "El cristal y el salto del contador (`counter.rs`, `notices.rs`)."
+  ],
+  "text_field": [
+    "El cristal del campo y su sombra (`paint.rs`)."
+  ],
+  "toolbar": [
+    "El cristal de los grupos y del menú, la sombra y el difuminado de la barra (`paint.rs`, `menu.rs`).",
+    "Los iconos de los botones de muestra (`groups.rs`)."
+  ],
+  "tooltip": [
+    "El cristal de la ayuda, el consejo y la etiqueta del Dock (`help.rs`, `tip.rs`, `dock.rs`)."
+  ],
+  "update_card": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+  ],
+  "volume_hud": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
+    "El marco que se abomba por el borde (`edge_paint.rs`)."
+  ],
+  "volume_panel": [
+    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
+    "La sombra y el cristal de la lente levantada (`paint_lifted`).",
+    "Abrir «Opciones avanzadas»: la demo usa el `Glide` de la librería, de 0 a 100, y pasa `value() / 100.0` como `open` del mezclador (`mixing.rs`).",
+    "Los iconos de las salidas: Headphones, Monitor y Speaker de Lucide (`menu.rs`), y los logos de las apps de muestra (`public/demos/iconos`)."
+  ],
+  "wheel_picker": [
+    "Las filas aplastadas arriba y abajo (`paint_text_squashed`)."
+  ]
+}
+
 /** De qué depende un componente, leído de su `Cargo.toml`. */
 export const dependeDe = (cargo: string) => {
   const bloque = cargo.split("[dependencies]")[1]?.split("\n[")[0] ?? ""

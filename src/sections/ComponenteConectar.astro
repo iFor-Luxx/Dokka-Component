@@ -1,5 +1,5 @@
 ---
-import { conexion, dependeDe } from "@/data/conexion"
+import { conexion, dependeDe, soloDemo } from "@/data/conexion"
 
 const { slug } = Astro.props
 const cargos = import.meta.glob("/components/*/Cargo.toml", { query: "?raw", import: "default", eager: true })
@@ -11,6 +11,7 @@ const bloques = datos
   ? [
       { titulo: "Qué conecta tu app", puntos: datos.conecta },
       { titulo: "Qué necesita del pintor", puntos: datos.pintor },
+      ...(soloDemo[slug] ? [{ titulo: "Solo está en su demo web", puntos: soloDemo[slug] }] : []),
     ]
   : []
 ---
