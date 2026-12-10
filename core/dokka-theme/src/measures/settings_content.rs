@@ -206,3 +206,12 @@ pub const UPDATE_CHECK_LABEL: &str = "Buscar ahora";
 pub const UPDATE_FOOTNOTE: &str = "Para buscar, Dokka consulta las publicaciones en GitHub.";
 /// Alto de la nota bajo la tarjeta de búsqueda.
 pub const UPDATE_FOOTNOTE_HEIGHT: f32 = ABOUT_SECTION_TITLE_HEIGHT;
+
+/// Ancho de cada campo del editor de fecha (Día, Mes, Año, Hora, Minuto).
+pub const DATETIME_STEP_SLOT: f32 = 64.0;
+/// Lado de cada flecha de menos y más del editor de fecha.
+pub const DATETIME_STEP_SIDE: f32 = 22.0;
+/// Aire entre cada flecha y el centro de su fila.
+pub const DATETIME_STEP_GAP: f32 = 2.0;
+/// Distancia del valor al centro de su campo en el editor de fecha.
+pub const DATETIME_FIELD_OFFSET: f32 = 14.0;

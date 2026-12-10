@@ -76,6 +76,8 @@ pub fn volume_panel(
         opacity: 1.0,
         scale: 1.0,
         origin: (0.0, 0.0),
+        liquid: Vec::new(),
+        fused: Vec::new(),
     };
     if let Some(mixer) = mixer {
         let (title, _) = mixer_texts(theme, bounds, mixer, outputs);

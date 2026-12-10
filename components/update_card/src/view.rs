@@ -67,6 +67,8 @@ pub fn update_card_panel(
         opacity: 1.0,
         scale: 1.0,
         origin: (0.0, 0.0),
+        liquid: Vec::new(),
+        fused: Vec::new(),
     }
 }
 

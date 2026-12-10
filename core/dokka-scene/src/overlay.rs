@@ -1,6 +1,6 @@
 use crate::{
-    Divider, Dot, Icon, LiftShadow, Panel, PieceOwners, Pointer, Shadow, Text, TextCursor,
-    Thumbnail,
+    Divider, Dot, FusedGlass, Icon, LiftShadow, LiquidPiece, Panel, PieceOwners, Pointer, Shadow,
+    Text, TextCursor, Thumbnail,
 };
 
 /// Botones que deben verse por encima de una miniatura.
@@ -20,6 +20,12 @@ pub struct Overlay {
     pub panel_shadow: Option<Shadow>,
     /// Piezas de cristal separadas (cápsulas y círculos) sobre el panel.
     pub tiles: Vec<Panel>,
+    /// Piezas marcadas como gotas "Liquid Glass": índice en `tiles` y de
+    /// dónde toman su fondo. Vacío sin gotas.
+    pub liquid: Vec<LiquidPiece>,
+    /// Grupos de piezas que se pintan como un solo cristal fundido, con sus
+    /// contornos ya calculados. Vacío sin fusión.
+    pub fused: Vec<FusedGlass>,
     /// Sombra suave bajo cada pieza (`tiles`), con su forma redondeada.
     /// La piden el buscador y el Centro de control; el resto vale `None`.
     pub tile_shadow: Option<Shadow>,

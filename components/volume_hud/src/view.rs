@@ -99,6 +99,8 @@ pub fn volume_hud(theme: &Theme, bounds: Rect, props: &VolumeHudProps) -> Overla
         opacity: 1.0,
         scale: 1.0,
         origin: (0.0, 0.0),
+        liquid: Vec::new(),
+        fused: Vec::new(),
     }
 }
 

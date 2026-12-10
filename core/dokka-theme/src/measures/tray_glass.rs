@@ -33,3 +33,6 @@ pub const CIRCLE_ICON: f32 = 16.0;
 /// Tamaño de título y de subtítulo.
 pub const TITLE_SIZE: f32 = 13.0;
 pub const SUBTITLE_SIZE: f32 = 12.0;
+
+/// Grosor del borde de la gota "Liquid Glass".
+pub const LIQUID_BORDER_WIDTH: f32 = 1.0;

@@ -241,3 +241,8 @@ pub(crate) const UPDATE_APP: Color = Color::rgba(42, 123, 223, 255);
 pub(crate) const UPDATE_TEST_BG: Color = Color::rgba(255, 231, 204, 255);
 /// Texto de la etiqueta "Versión de prueba".
 pub(crate) const UPDATE_TEST_FG: Color = Color::rgba(122, 61, 0, 255);
+
+/// Tinte de gota "Liquid Glass" en reposo: blanco casi invisible.
+pub(crate) const LIQUID_TINT_REST: Color = white(40);
+/// Borde luminoso de la gota.
+pub(crate) const LIQUID_BORDER: Color = white(220);

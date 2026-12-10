@@ -121,6 +121,8 @@ pub fn language_panel(
         opacity: 1.0,
         scale: 1.0,
         origin: (0.0, 0.0),
+        liquid: Vec::new(),
+        fused: Vec::new(),
     }
 }
 
