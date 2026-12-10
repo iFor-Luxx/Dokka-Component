@@ -1528,6 +1528,80 @@ la escena y dice qué control hay en cada punto.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_window/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/settings_window/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::settings_window::{
+    SettingsPage, SettingsValues, SettingsWindowProps, settings_window,
+};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let values = SettingsValues {
+        dock: Default::default(),
+        menubar: vec![("Batería".to_owned(), true)],
+        drag: None,
+        battery_style: 0,
+        auto_time: true,
+        hour_24: false,
+        auto_zone: true,
+        server: "time.windows.com".to_owned(),
+        server_draft: None,
+        now: "10 dic 2026, 9:41".to_owned(),
+        manual: None,
+        date_editor: Default::default(),
+        zones: vec!["Madrid".to_owned()],
+        zone: 0,
+        zone_open: false,
+        zone_first: 0,
+        languages: vec!["Español".to_owned()],
+        language_example: "jueves, 10 de diciembre".to_owned(),
+        formats: Vec::new(),
+        monday: true,
+        needs_admin: false,
+        drive: "C:".to_owned(),
+        drive_total: "512 GB".to_owned(),
+        storage_summary: "200 GB libres".to_owned(),
+        storage: Vec::new(),
+        other_disks: Vec::new(),
+        device: "Equipo".to_owned(),
+        portable: true,
+        specs: Vec::new(),
+        os_name: "Windows".to_owned(),
+        os_version: "11".to_owned(),
+        display_name: "Pantalla".to_owned(),
+        resolution: "1920 × 1080".to_owned(),
+        disk_free: "200 GB".to_owned(),
+        version: "1.0.0".to_owned(),
+        update_status: "Al día".to_owned(),
+        new_version: false,
+        auto_update: true,
+        test_versions: false,
+        can_uninstall: false,
+    };
+    let props = SettingsWindowProps {
+        app_name: "Mi app",
+        page: SettingsPage::General,
+        header: true,
+        values: &values,
+        query: "",
+        search_focused: false,
+        scroll: 0.0,
+        hovered: None,
+        can_back: false,
+        can_forward: false,
+        swells: Default::default(),
+        nav: Default::default(),
+        date_press: Default::default(),
+    };
+    // La ventana devuelve la escena entera.
+    *scene = settings_window(theme, 0.0, 0.0, &props).scene;
+}
+```
+
+#### Firmas
+
 ```rust
 /// Página que se muestra.
 pub enum SettingsPage {
@@ -1833,6 +1907,27 @@ de la ventana es transparente: pon detrás tu imagen o tu color.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setup_wizard/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/setup_wizard/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::setup_wizard::{SetupScreen, SetupWizardProps, setup_wizard};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SetupWizardProps {
+        app_name: "Mi app",
+        tagline: "Lista en un momento",
+        screen: SetupScreen::Welcome,
+        hovered: None,
+        pressed: None,
+    };
+    *scene = setup_wizard(theme, 0.0, 0.0, &props);
+}
+```
+
+#### Firmas
+
 ```rust
 /// Una fila de la tarjeta.
 pub struct OptionRow<'a> {
@@ -1948,6 +2043,29 @@ Recibe el estado y el nombre de tu aplicación; no busca ni descarga nada.
 - Página con demo: /catalogo/update_window
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_window/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/update_window/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::update_window::{UpdateState, UpdateWindowProps, update_window};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = UpdateWindowProps {
+        app_name: "Mi app",
+        current: "1.0.0",
+        state: UpdateState::UpToDate,
+        scroll: 0.0,
+        close_hovered: false,
+        hovered: None,
+        pressed: None,
+    };
+    *scene = update_window(theme, 0.0, 0.0, &props);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Botón del pie.
@@ -2084,6 +2202,72 @@ qué dibujar y dice qué zona se pulsa.
 - Página con demo: /catalogo/control_gallery
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/control_gallery/src
+
+#### Ejemplo que compila
+
+```rust
+use std::sync::Arc;
+
+use dokka_ui::control_center_panel::{ControlCenterIcons, ControlCenterProps, ControlMotionRects};
+use dokka_ui::control_gallery::{CATEGORY_COUNT, ControlGalleryProps, gallery_panel};
+use dokka_ui::model::{
+    ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
+};
+use dokka_ui::scene::{Drawing, Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let center = ControlCenterProps {
+        network: NetworkState {
+            kind: NetworkKind::Wifi,
+            name: "Casa".to_owned(),
+            has_internet: true,
+            vpn: None,
+        },
+        volume: VolumeState {
+            level: 0.5,
+            is_muted: false,
+        },
+        now_playing: NowPlayingInfo {
+            title: String::new(),
+            artist: String::new(),
+            is_playing: false,
+        },
+        artwork: None,
+        brightness: Some(0.8),
+        hidden: HiddenControls::empty(),
+        cells: ControlCells::default(),
+        motion: ControlMotionRects::new([None; 13]),
+        lifted: None,
+        ghost: None,
+        volume_swell: Default::default(),
+        brightness_swell: Default::default(),
+    };
+    let props = ControlGalleryProps {
+        center,
+        selected: 0,
+        query: String::new(),
+        list_scroll: 0.0,
+        grid_scroll: 0.0,
+        cursor_visible: false,
+    };
+    // La lupa y las insignias de categoría son dibujos de la app.
+    let magnifier = Arc::new(Drawing { shapes: Vec::new() });
+    let badges = vec![magnifier.clone(); CATEGORY_COUNT];
+    let bounds = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 640.0,
+        height: 460.0,
+    };
+    let icons = ControlCenterIcons::new(theme);
+    scene.overlay = Some(gallery_panel(
+        theme, &icons, &magnifier, &badges, bounds, &props,
+    ));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Control colocado con su etiqueta debajo.
@@ -2231,6 +2415,33 @@ decide qué panel corresponde a cada icono y lo coloca con `menubar_anchor`.
 - Página con demo: /catalogo/menubar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/menubar/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::menubar::{MenubarEntry, MenubarProps, menubar};
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let entries = [
+        MenubarEntry::Language("ES".to_owned()),
+        MenubarEntry::Icon(None),
+    ];
+    let props = MenubarProps {
+        mark: None,
+        app_name: "Mi app",
+        entries: &entries,
+        update: None,
+        clock: "jue 10 dic  9:41",
+        active: None,
+    };
+    // La barra devuelve la escena entera, del ancho que se le pida.
+    *scene = menubar(theme, 800.0, &props);
+}
+```
+
+#### Firmas
 
 ```rust
 /// El movimiento del panel abierto.
@@ -2411,6 +2622,35 @@ Cuadrícula de apps sin saber qué es el Launchpad.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/app_grid/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::app_grid::{AppGridItem, AppGridProps, app_highlight, app_icons, app_texts};
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = AppGridProps {
+        apps: ["Correo", "Notas", "Fotos"]
+            .map(|name| AppGridItem {
+                name: name.to_owned(),
+                image: None,
+            })
+            .to_vec(),
+        highlighted: Some(0),
+        screen: Size {
+            width: 800.0,
+            height: 600.0,
+        },
+    };
+    scene.flat_panels.push(app_highlight(theme, &props));
+    scene.icons.extend(app_icons(theme, &props));
+    scene.texts.extend(app_texts(theme, &props));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Una app para dibujar: nombre e imagen ya resuelta.
 pub struct AppGridItem {
@@ -2495,6 +2735,35 @@ guarda la app (viene de `dokka-liquid`).
 - Página con demo: /catalogo/button
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/button/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/button/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::button::{ButtonProps, ButtonSize, ButtonStyle, button, button_height};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = ButtonProps {
+        label: "Guardar",
+        style: ButtonStyle::Accent,
+        size: ButtonSize::Large,
+        hovered: false,
+        pressed: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 120.0,
+        height: button_height(props.size),
+    };
+    let (panel, text) = button(theme, bounds, &props);
+    scene.flat_panels.push(panel);
+    scene.texts.push(text);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Tono del botón.
@@ -2606,6 +2875,27 @@ llevan y la app les pide cada fotograma.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/progress_bar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/progress_bar/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::progress_bar::{progress_bar, progress_bar_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let size = progress_bar_size();
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.flat_panels.extend(progress_bar(theme, bounds, 0.6));
+}
+```
+
+#### Firmas
+
 ```rust
 /// El aro dentro de `bounds` (se usa su lado menor). `fraction` va de 0 a 1.
 pub fn progress_circle(theme: &Theme, bounds: Rect, fraction: f32) -> Icon
@@ -2667,6 +2957,29 @@ transparente y cruza así mientras la pista cambia de color.
 - Página con demo: /catalogo/switch
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/switch/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // El interruptor se pega a la derecha de la fila que se le da.
+    let touch = switch_touch(Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 280.0,
+        height: 44.0,
+    });
+    scene
+        .flat_panels
+        .extend(switch_panels(theme, touch, &SwitchProps { on: true }));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Lo que necesita el interruptor, sin saber qué ajusta.
@@ -2732,6 +3045,33 @@ se mantiene, el tirador se abre en una lente transparente (`slider_liquid`).
 - Página con demo: /catalogo/slider
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/slider/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::slider::{SliderColors, SliderProps, slider_panels, slider_track_bounds};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let track = slider_track_bounds(Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 280.0,
+        height: 32.0,
+    });
+    let props = SliderProps {
+        value: 0.4,
+        neutral: None,
+        active: true,
+    };
+    scene
+        .flat_panels
+        .extend(slider_panels(track, &props, &SliderColors::card(theme)));
+}
+```
+
+#### Firmas
 
 ```rust
 /// El deslizador no necesita dibujos propios: barra, relleno y tirador en
@@ -2869,6 +3209,36 @@ otro tipo, lo traduce.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/segmented_control/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::segmented_control::{
+    SegmentedProps, SegmentedStyle, segmented_panels, segmented_texts, segmented_touch,
+};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SegmentedProps {
+        options: vec!["Día".to_owned(), "Semana".to_owned(), "Mes".to_owned()],
+        selected: 1,
+        style: SegmentedStyle::Gray,
+    };
+    let touch = segmented_touch(Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 280.0,
+        height: 44.0,
+    });
+    scene
+        .flat_panels
+        .extend(segmented_panels(theme, touch, &props));
+    scene.texts.extend(segmented_texts(theme, touch, &props));
+}
+```
+
+#### Firmas
+
 ```rust
 pub struct SegmentedGlide {
     // …campos privados
@@ -2997,6 +3367,29 @@ una cápsula como el control de páginas de Apple (`control_dots`,
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/page_dots/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::page_dots::{PageDotsProps, page_dots};
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = PageDotsProps {
+        // Las medidas salen del tamaño de la pantalla (o ventana) donde van.
+        screen: Size {
+            width: 960.0,
+            height: 680.0,
+        },
+        total: 5,
+        current: 1,
+    };
+    scene.dots.extend(page_dots(theme, &props));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Estado de la gota. Se mide en páginas: 1.5 es a medio camino entre la
 /// segunda y la tercera.
@@ -3091,6 +3484,38 @@ pulsar, se enciende, se deja arrastrar como goma y vuelve.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/nav_pill/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::nav_pill::{
+    NavPillIcons, NavPillProps, nav_pill_divider, nav_pill_icons, nav_pill_panel,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = NavPillProps {
+        bounds: Rect {
+            x: 20.0,
+            y: 20.0,
+            width: 72.0,
+            height: 32.0,
+        },
+        can_previous: true,
+        can_next: false,
+        hovered: None,
+        liquid: Default::default(),
+    };
+    scene.flat_panels.push(nav_pill_panel(theme, &props));
+    scene.dividers.push(nav_pill_divider(theme, &props));
+    scene
+        .icons
+        .extend(nav_pill_icons(theme, &NavPillIcons::new(theme), &props));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Chevrones de la píldora ya construidos con los colores del tema.
 /// Se reutilizan entre fotogramas: la plataforma solo repinta
@@ -3178,6 +3603,26 @@ Window Controls son los tres botones redondos de la esquina de una ventana: cerr
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/window_controls/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::window_controls::{TrafficButtons, traffic_icons};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // Con foco y sin el cursor encima.
+    scene.icons.extend(traffic_icons(
+        theme,
+        &TrafficButtons::new(theme),
+        true,
+        false,
+    ));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Botón pulsado de la esquina superior izquierda.
 pub enum TrafficButton {
@@ -3242,6 +3687,32 @@ Casilla de búsqueda sin saber qué es el Launchpad.
 - Página con demo: /catalogo/search_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/search_field/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::search_field::{SearchFieldProps, search_cursor, search_label, search_panel};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SearchFieldProps {
+        // Las medidas salen del tamaño de la pantalla (o ventana) donde van.
+        screen: Size {
+            width: 960.0,
+            height: 680.0,
+        },
+        query: "notas".to_owned(),
+        focused: true,
+        cursor_visible: true,
+    };
+    scene.flat_panels.push(search_panel(theme, &props));
+    scene.texts.push(search_label(theme, &props));
+    scene.cursors.push(search_cursor(theme, &props));
+}
+```
+
+#### Firmas
 
 ```rust
 /// El círculo y su aspa.
@@ -3373,6 +3844,36 @@ dibuja. Tu aplicación decide quién tiene el foco y le pasa las teclas.
 - Página con demo: /catalogo/text_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/text_field/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/text_field/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::text_field::{TextEdit, TextFieldProps, text_field};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // La app guarda el `TextEdit` y le pasa las teclas.
+    let edit = TextEdit::new("Hola");
+    let props = TextFieldProps {
+        placeholder: "Nombre",
+        focused: false,
+        caret_visible: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 240.0,
+        height: 28.0,
+    };
+    let measure = |text: &str| text.chars().count() as f32 * 7.0;
+    let parts = text_field(theme, bounds, &edit, &props, &measure);
+    scene.flat_panels.push(parts.panel);
+    scene.texts.push(parts.text);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Lo escrito, dónde está el cursor y qué está seleccionado. Las posiciones
@@ -3506,6 +4007,50 @@ Para que al pulsar un botón se alce una lente que se desliza a sus vecinos
 - Página con demo: /catalogo/toolbar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/toolbar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/toolbar/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::toolbar::{
+    TOOLBAR_HEIGHT, ToolbarButton, ToolbarGroup, ToolbarProps, ToolbarSide, toolbar,
+};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let groups = [ToolbarGroup {
+        side: ToolbarSide::Trailing,
+        buttons: vec![ToolbarButton::new(
+            "Compartir",
+            dokka_ui::icons::battery_mouse_icon,
+        )],
+    }];
+    let props = ToolbarProps {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 560.0,
+            height: TOOLBAR_HEIGHT,
+        },
+        title: "Documentos",
+        subtitle: "12 elementos",
+        groups: &groups,
+        search: None,
+        hovered: None,
+        opened: None,
+    };
+    let parts = toolbar(theme, &props);
+    scene.texts.extend(parts.title);
+    for piece in parts.pieces {
+        scene.flat_panels.push(piece.glass);
+        scene.flat_panels.extend(piece.plates);
+        scene.icons.extend(piece.icons);
+        scene.texts.extend(piece.texts);
+    }
+}
+```
+
+#### Firmas
 
 ```rust
 /// Cómo se separa la barra del contenido.
@@ -3757,6 +4302,38 @@ el espacio usado y la leyenda.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/storage_bar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/storage_bar/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::storage_bar::{StorageSegment, storage_bar, storage_bar_height, storage_color};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let segments = [
+        StorageSegment {
+            fraction: 0.4,
+            color: storage_color(theme, 0),
+        },
+        StorageSegment {
+            fraction: 0.2,
+            color: storage_color(theme, 1),
+        },
+    ];
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 320.0,
+        height: storage_bar_height(),
+    };
+    scene
+        .flat_panels
+        .extend(storage_bar(theme, bounds, &segments));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Una categoría de la tarjeta.
 pub struct StorageCategory<'a> {
@@ -3858,6 +4435,23 @@ opción es redondo y de un grupo solo se elige uno.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/checkbox/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/checkbox/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::checkbox::{CheckState, checkbox};
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let (panel, mark, text) = checkbox(theme, 20.0, 30.0, "Abrir al iniciar", CheckState::On);
+    scene.flat_panels.push(panel);
+    scene.icons.extend(mark);
+    scene.texts.push(text);
+}
+```
+
+#### Firmas
+
 ```rust
 /// Cómo está una casilla.
 pub enum CheckState {
@@ -3916,6 +4510,31 @@ contador rojo sobre un icono (`badge`).
 - Página con demo: /catalogo/tag
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tag/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/tag/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::tag::{NOTICE_HEIGHT, NoticeKind, notice, notice_width};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
+    // Se le pasa el ancho del texto, medido por la app.
+    let width = notice_width(48.0);
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width,
+        height: NOTICE_HEIGHT,
+    };
+    let tag = notice(bounds, "Nuevo", NoticeKind::New, false);
+    scene.flat_panels.push(tag.panel);
+    scene.flat_panels.push(tag.dot);
+    scene.texts.push(tag.text);
+}
+```
+
+#### Firmas
 
 ```rust
 /// El óvalo y su número.
@@ -4030,6 +4649,49 @@ Todos se dibujan sobre la misma tarjeta: [`widget_card`] da el fondo y
 - Página con demo: /catalogo/widgets
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/widgets/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/widgets/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Color, Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::widgets::{
+    ClockCity, ClockTime, WidgetLook, WidgetSize, WidgetStyle, clock_widget, widget_card,
+    widget_size,
+};
+
+pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
+    let look = WidgetLook {
+        style: WidgetStyle::FullColor,
+        dark: false,
+        tint: Color::rgba(0, 122, 255, 255),
+        glass: 0.5,
+    };
+    let size = widget_size(WidgetSize::Small);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let cities = [ClockCity {
+        name: "Madrid",
+        offset: "Hoy",
+        time: ClockTime {
+            hour: 9,
+            minute: 41,
+            second: 0.0,
+        },
+    }];
+    scene.flat_panels.push(widget_card(&look, bounds));
+    let parts = clock_widget(&look, bounds, WidgetSize::Small, &cities);
+    scene.flat_panels.extend(parts.panels);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Un evento del calendario.
@@ -4319,6 +4981,43 @@ cursor y, si quiere el salto al abrir, cuánto sube cada uno.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dock/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dock/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::dock::{DockItem, DockProps, dock, dock_layout};
+use dokka_ui::model::DockPosition;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let items = ["Correo", "Notas", "Fotos"].map(|label| DockItem {
+        image: None,
+        label: label.to_owned(),
+        running: label == "Correo",
+        minimized: None,
+        lift: 0.0,
+    });
+    let props = DockProps {
+        items: &items,
+        separator_after: None,
+        position: DockPosition::Bottom,
+        scale: 1.0,
+        magnification: 0.5,
+        cursor: None,
+    };
+    let screen = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+    };
+    // El dock devuelve la escena entera.
+    *scene = dock(theme, &props, &dock_layout(screen, &props));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Una cosa que ocupa un lugar en el dock.
 pub struct DockItem {
@@ -4420,6 +5119,48 @@ anillos, una rejilla con un anillo por aparato.
 - Página con demo: /catalogo/battery_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/battery_panel/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::battery_panel::{
+    BatteryPanelIcons, BatteryPanelProps, EnergyMode, battery_panel, battery_panel_size,
+};
+use dokka_ui::model::{BatteryKind, BatteryPanelStyle, DeviceBattery};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let devices = [DeviceBattery {
+        id: "equipo".to_owned(),
+        name: "Equipo".to_owned(),
+        kind: BatteryKind::Computer,
+        percent: 72,
+        charging: false,
+        stale_minutes: None,
+    }];
+    let props = BatteryPanelProps {
+        devices: &devices,
+        style: BatteryPanelStyle::List,
+        plugged: false,
+        minutes_to_full: None,
+        mode: EnergyMode::Automatic,
+        apps: &[],
+        highlighted: None,
+    };
+    let size = battery_panel_size(&props);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = BatteryPanelIcons::new(theme);
+    scene.overlay = Some(battery_panel(theme, &icons, bounds, &props));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Aparatos y colores de batería con el tema aplicado.
@@ -4532,6 +5273,50 @@ No guarda estado ni conecta nada: recibe las redes y devuelve qué se pulsó.
 - Página con demo: /catalogo/network_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/network_panel/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::network_panel::{
+    Network, NetworkIcons, NetworkPanelData, NetworkType, network_panel, network_size,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let known = [Network {
+        name: "Casa",
+        secure: true,
+    }];
+    let data = NetworkPanelData {
+        kind: NetworkType::Wifi,
+        name: "Casa",
+        has_internet: true,
+        wifi_on: true,
+        hotspot: None,
+        known: &known,
+        others: &[],
+        expanded: false,
+        vpn: None,
+        highlighted: None,
+    };
+    let size = network_size(&data);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(network_panel(
+        theme,
+        &NetworkIcons::new(theme),
+        bounds,
+        &data,
+    ));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Dibujos del menú ya construidos con los colores de un tema.
@@ -4684,6 +5469,40 @@ En la barra el idioma es su código en texto.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/language_panel/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::language_panel::{LanguageEntry, LanguageIcons, language_panel, language_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let languages = [
+        LanguageEntry {
+            id: 1,
+            name: "Español".to_owned(),
+            is_active: true,
+        },
+        LanguageEntry {
+            id: 2,
+            name: "English".to_owned(),
+            is_active: false,
+        },
+    ];
+    let size = language_size(&languages);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = LanguageIcons::new(theme);
+    scene.overlay = Some(language_panel(theme, &icons, bounds, &languages, None));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Marca de cada fila e icono de ajustes, ya construidos con el tema.
 /// La marca de verificación indica el idioma en uso. Se reutiliza entre
@@ -4764,6 +5583,53 @@ Al estilo grande pásale la carátula preparada con [`music_panel_cover`].
 - Página con demo: /catalogo/music_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/music_panel/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::music_panel::{
+    MusicPanelIcons, MusicPanelState, MusicStyle, MusicTrack, music_panel, music_panel_size,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let track = MusicTrack {
+        title: "Amanecer".to_owned(),
+        artist: "Los Faroles".to_owned(),
+        album: "Primera luz".to_owned(),
+        is_playing: true,
+        position: 42.0,
+        duration: 180.0,
+        shuffle: false,
+        repeat: false,
+    };
+    let size = music_panel_size(MusicStyle::MiniPlayer);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let parts = music_panel(
+        theme,
+        &MusicPanelIcons::new(theme),
+        MusicStyle::MiniPlayer,
+        bounds,
+        Some(&track),
+        None,
+        MusicPanelState {
+            hovered: None,
+            pressed: None,
+        },
+    );
+    scene.panels.push(parts.card);
+    scene.icons.push(parts.artwork);
+    scene.overlay = Some(parts.content);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Botones ya construidos con los colores del tema. Se reutilizan entre
@@ -4909,6 +5775,42 @@ el golpe y el arrastre salen de él.
 - Página con demo: /catalogo/volume_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/volume_panel/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::model::AudioOutput;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::volume_panel::{VolumePanelIcons, VolumePanelProps, volume_panel, volume_panel_size};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let outputs = [AudioOutput {
+        id: "altavoces".to_owned(),
+        name: "Altavoces".to_owned(),
+        is_default: true,
+    }];
+    let props = VolumePanelProps {
+        level: 0.55,
+        is_muted: false,
+        hovered: None,
+        swell: Default::default(),
+        mute_switch: Default::default(),
+        mixer: None,
+    };
+    let size = volume_panel_size(&outputs, None);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = VolumePanelIcons::new(theme);
+    scene.overlay = Some(volume_panel(theme, &icons, bounds, &props, &outputs));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Altavoz del panel y de la barra ya construidos con los colores del tema,
@@ -5090,6 +5992,33 @@ el nivel, decide cuándo mostrarlo y lo coloca con `volume_hud_bounds`.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_hud/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/volume_hud/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::volume_hud::{HudStyle, VolumeHudProps, volume_hud, volume_hud_bounds};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let screen = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+    };
+    let props = VolumeHudProps {
+        style: HudStyle::GoldenGate,
+        level: 0.5,
+        muted: false,
+        device: "Altavoces",
+    };
+    let bounds = volume_hud_bounds(props.style, screen, None);
+    scene.overlay = Some(volume_hud(theme, bounds, &props));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Datos del volumen en el borde.
 pub struct EdgeHudProps {
@@ -5199,6 +6128,40 @@ prueba).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/update_card/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::model::Version;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::update_card::{
+    UpdateCardIcons, UpdateCardProps, update_card_panel, update_card_size,
+};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = UpdateCardProps {
+        app_name: "Mi app",
+        version: Version {
+            major: 1,
+            minor: 2,
+            patch: 0,
+        },
+        is_test: false,
+    };
+    let size = update_card_size();
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = UpdateCardIcons::new(theme);
+    scene.overlay = Some(update_card_panel(theme, &icons, bounds, &props, None));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Lo tocado de la tarjeta.
 pub enum UpdateCardHit {
@@ -5277,6 +6240,29 @@ No abre ni cierra nada: devuelve qué se pulsó.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/background_panel/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::background_panel::{BackgroundApp, background_panel, background_size};
+use dokka_ui::model::TrayItemId;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let apps = [BackgroundApp::new(TrayItemId(1), "Sincronizador", None)];
+    let size = background_size(apps.len());
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(background_panel(theme, bounds, &apps, None));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Una fila del panel: nombre para mostrar e icono real de la bandeja.
 pub struct BackgroundApp {
@@ -5351,6 +6337,60 @@ pulsa.
 - Página con demo: /catalogo/control_center_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/control_center_panel/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::control_center_panel::{
+    ControlCenterIcons, ControlCenterProps, ControlMotionRects, control_center_panel,
+    control_center_size,
+};
+use dokka_ui::model::{
+    ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = ControlCenterProps {
+        network: NetworkState {
+            kind: NetworkKind::Wifi,
+            name: "Casa".to_owned(),
+            has_internet: true,
+            vpn: None,
+        },
+        volume: VolumeState {
+            level: 0.5,
+            is_muted: false,
+        },
+        now_playing: NowPlayingInfo {
+            title: "Amanecer".to_owned(),
+            artist: "Los Faroles".to_owned(),
+            is_playing: true,
+        },
+        artwork: None,
+        brightness: Some(0.8),
+        hidden: HiddenControls::empty(),
+        cells: ControlCells::default(),
+        motion: ControlMotionRects::new([None; 13]),
+        lifted: None,
+        ghost: None,
+        volume_swell: Default::default(),
+        brightness_swell: Default::default(),
+    };
+    let size = control_center_size(props.cells, props.hidden, props.brightness, false);
+    let bounds = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = ControlCenterIcons::new(theme);
+    scene.overlay = Some(control_center_panel(theme, &icons, bounds, &props, false));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Iconos ya construidos con los colores de un tema. Se reutilizan entre
@@ -5560,6 +6600,38 @@ sus propios colores. Así todas las apps se ven del mismo tamaño y forma.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/app_tile/src
 
+#### Ejemplo que compila
+
+```rust
+use std::sync::Arc;
+
+use dokka_ui::app_tile::app_tile;
+use dokka_ui::scene::{Bitmap, Color, Icon, IconImage, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // El icono de partida: un cuadro naranja, en BGRA premultiplicado.
+    let source = Bitmap {
+        width: 32,
+        height: 32,
+        pixels: [30, 120, 240, 255].repeat(32 * 32),
+    };
+    let Some(tile) = app_tile(&source, theme) else {
+        return;
+    };
+    scene.icons.push(Icon {
+        x: 20.0,
+        y: 20.0,
+        side: 64.0,
+        image: Some(IconImage::Pixels(Arc::new(tile))),
+        placeholder: Color::rgba(0, 0, 0, 0),
+        placeholder_radius: 14.0,
+    });
+}
+```
+
+#### Firmas
+
 ```rust
 /// Pasa un icono de app a la baldosa uniforme. `None` si no se puede leer.
 pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
@@ -5602,6 +6674,44 @@ resultados, cuánto se han abierto los accesos y el ancho de lo escrito.
 - Página con demo: /catalogo/spotlight
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/spotlight/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/spotlight/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::spotlight::{SpotlightIcons, SpotlightProps, spotlight_panel, spotlight_size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SpotlightProps {
+        query: String::new(),
+        results: Vec::new(),
+        highlighted: None,
+        category: None,
+        hovered: None,
+        buttons: Default::default(),
+        height: 0.0,
+        cursor_visible: true,
+        query_width: 0.0,
+        completion_width: 0.0,
+    };
+    let size = spotlight_size(&props);
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(spotlight_panel(
+        theme,
+        &SpotlightIcons::new(theme),
+        bounds,
+        &props,
+    ));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Dibujos del buscador ya construidos con los colores del tema.
@@ -5747,6 +6857,55 @@ pulsa una tecla y [`AlertMotion`] la hace aparecer, irse y sacudirse.
 - Página con demo: /catalogo/alert
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/alert/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/alert/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::alert::{AlertButton, AlertProps, AlertRole, alert};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let buttons = [
+        AlertButton::new("Cancelar", AlertRole::Cancel),
+        AlertButton::new("Eliminar", AlertRole::Destructive),
+    ];
+    let props = AlertProps {
+        title: "Eliminar la nota",
+        body: "No se puede deshacer.",
+        icon: None,
+        caution: true,
+        buttons: &buttons,
+        check: "",
+        checked: false,
+        field: None,
+        secure: false,
+        placeholder: "",
+        caret_visible: false,
+        hovered: None,
+        pressed: None,
+    };
+    let window = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 520.0,
+        height: 380.0,
+    };
+    // El ancho de cada texto lo sabe quien pinta; aquí va una estimación.
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = alert(theme, &props, window, 0.0, &measure);
+    scene.flat_panels.push(parts.dim);
+    scene.flat_panels.push(parts.glass);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+    for (panel, text) in parts.buttons {
+        scene.flat_panels.push(panel);
+        scene.texts.push(text);
+    }
+}
+```
+
+#### Firmas
 
 ```rust
 /// El movimiento de una alerta.
@@ -5897,6 +7056,60 @@ Con [`SheetPlace::Bottom`] sube desde abajo como en iPhone y iPad, y
 - Página con demo: /catalogo/sheet
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sheet/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/sheet/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::sheet::{SheetButton, SheetItem, SheetPlace, SheetProps, SheetRole, sheet};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let items = [SheetItem::Check {
+        label: "Incluir las imágenes",
+        checked: true,
+    }];
+    let buttons = [
+        SheetButton::new("Cancelar", SheetRole::Cancel),
+        SheetButton::new("Exportar", SheetRole::Default),
+    ];
+    let props = SheetProps {
+        place: SheetPlace::Hanging,
+        fold: None,
+        title: "Exportar",
+        body: "Elige qué se incluye.",
+        items: &items,
+        buttons: &buttons,
+        focused: None,
+        caret_visible: false,
+        hovered: None,
+        pressed: None,
+    };
+    let window = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 620.0,
+        height: 460.0,
+    };
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = sheet(theme, &props, window, &measure);
+    scene.flat_panels.push(parts.dim);
+    scene.flat_panels.push(parts.glass);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+    for (panel, mark, text) in parts.marks {
+        scene.flat_panels.push(panel);
+        scene.icons.extend(mark);
+        scene.texts.push(text);
+    }
+    for (panel, text) in parts.buttons {
+        scene.flat_panels.push(panel);
+        scene.texts.push(text);
+    }
+}
+```
+
+#### Firmas
 
 ```rust
 /// Cuánto asoma la hoja y entre qué alturas descansa.
@@ -6126,6 +7339,36 @@ se descarta jalándola hacia la derecha y las de una app se apilan.
 - Página con demo: /catalogo/notification
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/notification/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/notification/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::notification::{NotificationProps, notification};
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = NotificationProps {
+        title: "Copia terminada",
+        subtitle: "",
+        body: "Se copiaron 24 archivos.",
+        icon: None,
+        actions: &[],
+        reply: None,
+        caret_visible: false,
+        reveal: 0.0,
+        clear_all: 0.0,
+        hovered_action: None,
+    };
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = notification(theme, &props, 10.0, 10.0, &measure);
+    scene.flat_panels.push(parts.glass);
+    scene.icons.push(parts.icon);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
 
 ```rust
 /// El tamaño, la opacidad y el desenfoque de una notificación que brota.
@@ -6358,6 +7601,23 @@ título, texto y ✕ que señala una función (`tip_above`, `tip_below`).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/tooltip/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::tooltip::help_tag;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // Texto, ancho del texto, cursor, borde inferior del control y ancho de pantalla.
+    let tag = help_tag(theme, "Guardar los cambios", 130.0, 120.0, 40.0, 800.0);
+    scene.flat_panels.push(tag.panel);
+    scene.texts.push(tag.text);
+}
+```
+
+#### Firmas
+
 ```rust
 /// La cajita y su texto.
 pub struct HelpTag {
@@ -6459,6 +7719,40 @@ e iconos de marca elegida y chevrón.
 - Página con demo: /catalogo/menu_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/menu_panel/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::menu_panel::{MenuChecks, MenuChevrons, MenuRow, menu_overlay, menu_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let rows = [
+        MenuRow::checked("Ocultar automáticamente", true),
+        MenuRow::Separator,
+        MenuRow::item("Ajustes"),
+    ];
+    let size = menu_size(&rows);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(menu_overlay(
+        theme,
+        &MenuChevrons::new(theme),
+        &MenuChecks::new(theme),
+        bounds,
+        bounds.x + bounds.width / 2.0,
+        &rows,
+        None,
+    ));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Marcas de opción elegida ya construidas con los colores de un tema.
@@ -6567,6 +7861,38 @@ decide cuándo abrirlo y qué hace cada una.
 - Página con demo: /catalogo/dropdown_menu
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_menu/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dropdown_menu/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::dropdown_menu::{DropdownRow, DropdownStyle, dropdown_menu, dropdown_menu_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let rows = [
+        DropdownRow::item("Duplicar"),
+        DropdownRow::Separator,
+        DropdownRow::item("Eliminar").destructive(),
+    ];
+    let size = dropdown_menu_size(DropdownStyle::Actions, &rows);
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(dropdown_menu(
+        theme,
+        DropdownStyle::Actions,
+        bounds,
+        &rows,
+        None,
+    ));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Cómo se ve el menú compacto en un momento de la apertura o del cierre.
@@ -6708,6 +8034,33 @@ y `StackMotion` para abrirla desde su icono. `preview_card` las pone en fila.
 - Página con demo: /catalogo/preview_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/preview_card/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::preview_card::{PreviewWindow, WindowButtonIcons, preview_card, preview_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // `window` es el identificador de la ventana de la que se muestra la miniatura.
+    let windows = [PreviewWindow {
+        window: 1,
+        title: "Documento".to_owned(),
+    }];
+    let size = preview_size(windows.len(), false);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = WindowButtonIcons::new(theme);
+    scene.overlay = Some(preview_card(theme, &icons, bounds, &windows, None, None));
+}
+```
+
+#### Firmas
 
 ```rust
 /// Iconos ya construidos con los colores de un tema. Se reutilizan entre fotogramas:
@@ -6878,6 +8231,25 @@ El contenido lo pone quien lo usa, en tarjetas (`popover_card`).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popover/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/popover/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::popover::{POPOVER_WIDTH, popover_detached, popover_panel};
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let size = Size {
+        width: POPOVER_WIDTH,
+        height: 160.0,
+    };
+    let popover = popover_detached(size, 20.0, 20.0);
+    scene.panels.push(popover_panel(theme, popover.bounds));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Un popover colocado.
 pub struct Popover {
@@ -6970,6 +8342,32 @@ ayuda, y una X opcional en la esquina para quien no quiera verla.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_header/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/page_header/src
 
+#### Ejemplo que compila
+
+```rust
+use std::sync::Arc;
+
+use dokka_ui::page_header::{PageHeader, page_header};
+use dokka_ui::scene::{Color, Drawing, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let header = PageHeader {
+        color: Color::rgba(0, 122, 255, 255),
+        glyph: Arc::new(Drawing { shapes: Vec::new() }),
+        title: "General",
+        help: ["Los ajustes básicos de la app.", ""],
+        close: None,
+    };
+    let parts = page_header(theme, 20.0, 20.0, 440.0, &header);
+    scene.flat_panels.extend(parts.panels);
+    scene.icons.push(parts.icon);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
+
 ```rust
 /// Lo que cuenta la cabecera.
 pub struct PageHeader<'a> {
@@ -7047,6 +8445,26 @@ resaltada, y decide cuándo abrirlo.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_list/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dropdown_list/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::dropdown_list::{DROPDOWN_LIST_HEIGHT, dropdown_list_button};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 200.0,
+        height: DROPDOWN_LIST_HEIGHT,
+    };
+    scene.overlay = Some(dropdown_list_button(theme, bounds, "Automático", false));
+}
+```
+
+#### Firmas
+
 ```rust
 /// Lo que muestra el menú abierto.
 pub struct DropdownListProps<'a> {
@@ -7122,6 +8540,31 @@ Tocar el título del calendario cambia los días por ruedas de mes y año.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/date_picker/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/date_picker/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::date_picker::{ROW_HEIGHT, date_label, date_picker_card, date_picker_row};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let row = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 340.0,
+        height: ROW_HEIGHT,
+    };
+    scene.flat_panels.push(date_picker_card(theme, row));
+    let value = date_label((2026, 12, 10));
+    let parts = date_picker_row(theme, row, "Fecha", Some(&value), false);
+    scene.flat_panels.extend(parts.panels);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
+
 ```rust
 /// Año y mes que quedan `by` meses más allá.
 pub fn month_shift((year, month): (u16, u16), by: i32) -> (u16, u16)
@@ -7185,6 +8628,30 @@ columna, que la aplicación guarda y hace avanzar.
 - Página con demo: /catalogo/wheel_picker
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/wheel_picker/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/wheel_picker/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::wheel_picker::{Wheel, WheelColumn, wheel_columns};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let hours: Vec<String> = (0..24).map(|hour| format!("{hour:02}")).collect();
+    // La app guarda la rueda; `true` la hace dar la vuelta.
+    let wheel = Wheel::new(hours.len(), true, 9);
+    let columns = [WheelColumn {
+        items: &hours,
+        wheel: &wheel,
+        width: 80.0,
+    }];
+    let parts = wheel_columns(theme, 160.0, 100.0, &columns);
+    scene.flat_panels.push(parts.band);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Una columna: sus textos, su estado y su ancho.
@@ -7292,6 +8759,37 @@ radio de `WindowParts::frame`.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/window/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::window::{WindowCorner, WindowProps, WindowStyle, window};
+use dokka_ui::window_controls::TrafficButtons;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = WindowProps {
+        title: "Documento",
+        style: WindowStyle::Toolbar,
+        corner: WindowCorner::Tahoe,
+        active: true,
+        over_controls: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 480.0,
+        height: 320.0,
+    };
+    let parts = window(theme, &TrafficButtons::new(theme), bounds, &props);
+    scene.panels.push(parts.frame);
+    scene.icons.extend(parts.controls);
+    scene.texts.push(parts.title);
+}
+```
+
+#### Firmas
+
 ```rust
 /// Clase de ventana.
 pub enum WindowStyle {
@@ -7397,6 +8895,57 @@ aplicación le dice qué está abierto, elegido y desplazado.
 - Página con demo: /catalogo/sidebar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sidebar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/sidebar/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::sidebar::{
+    SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize, sidebar,
+};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let items = vec![SidebarItem {
+        id: 1,
+        label: "Documentos".to_owned(),
+        icon: None,
+        selected_icon: None,
+        badge: None,
+        count: "12".to_owned(),
+        children: Vec::new(),
+        open: false,
+    }];
+    let sections = [SidebarSection {
+        title: "Favoritos".to_owned(),
+        closed: false,
+        items,
+    }];
+    let props = SidebarProps {
+        sections: &sections,
+        selected: Some(1),
+        hovered: None,
+        size: SidebarSize::Compact,
+        place: SidebarPlace::Edge,
+        top: 16.0,
+        scroll: 0.0,
+        empty: "Sin resultados",
+    };
+    let window = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 600.0,
+        height: 400.0,
+    };
+    let parts = sidebar(theme, window, 220.0, &props);
+    scene.flat_panels.push(parts.panel);
+    scene.flat_panels.extend(parts.highlights);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Una fila.
@@ -7543,6 +9092,41 @@ abierto y desplazado. [`table_select`], [`table_step`], [`table_sort`] y
 - Página con demo: /catalogo/table
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/table/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/table/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::table::{Accessory, ListRow, ListSection, grouped_list};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let sections = [ListSection {
+        header: "Red".to_owned(),
+        footer: String::new(),
+        rows: vec![ListRow {
+            id: 1,
+            label: "Wi-Fi".to_owned(),
+            icon: None,
+            accessory: Accessory::Value("Casa".to_owned()),
+        }],
+    }];
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 360.0,
+        height: 240.0,
+    };
+    let parts = grouped_list(theme, bounds, &sections, None, 0.0);
+    scene.flat_panels.extend(parts.cards);
+    scene.flat_panels.extend(parts.highlights);
+    scene.flat_panels.extend(parts.lines);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+#### Firmas
 
 ```rust
 /// Lo que hay que pintar. De `backs` a `texts` va recortado a `clip`.
@@ -7721,6 +9305,41 @@ pulsarlo se hincha, se enciende y se deja jalar (`Liquid`).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/stepper/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/stepper/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::stepper::{StepperProps, StepperStyle, stepper, stepper_size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let (width, height) = stepper_size(StepperStyle::Horizontal);
+    let props = StepperProps {
+        style: StepperStyle::Horizontal,
+        at_max: false,
+        at_min: false,
+        focused: false,
+        liquid: Default::default(),
+    };
+    let parts = stepper(
+        theme,
+        Rect {
+            x: 20.0,
+            y: 20.0,
+            width,
+            height,
+        },
+        &props,
+    );
+    scene.flat_panels.extend(parts.ring);
+    scene.flat_panels.push(parts.capsule);
+    scene.flat_panels.push(parts.divider);
+    scene.icons.extend(parts.icons);
+}
+```
+
+#### Firmas
+
 ```rust
 pub struct StepperHold {
     // …campos privados
@@ -7829,6 +9448,23 @@ Todas reciben `open`, de 0 (cerrado) a 1 (abierto): tu aplicación lo anima
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/disclosure/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/disclosure/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::disclosure::disclosure_triangle;
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // `open` va de 0 (cerrado) a 1 (abierto).
+    let (arrow, text) = disclosure_triangle(theme, 20.0, 30.0, "Opciones avanzadas", 0.0);
+    scene.icons.push(arrow);
+    scene.texts.push(text);
+}
+```
+
+#### Firmas
+
 ```rust
 /// Un grupo colocado.
 pub struct GroupParts {
@@ -7902,6 +9538,39 @@ Todo se devuelve como una lista de [`Layer`] que se pinta en orden.
 - Página con demo: /catalogo/color_well
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/color_well/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/color_well/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::color_well::{Layer, WELL_HEIGHT, WELL_WIDTH, WellState, color_well};
+use dokka_ui::scene::{Color, Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let state = WellState {
+        active: false,
+        hovered: false,
+        target: false,
+        chevron: true,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: WELL_WIDTH,
+        height: WELL_HEIGHT,
+    };
+    for layer in color_well(theme, bounds, Color::rgba(0, 122, 255, 255), state) {
+        match layer {
+            Layer::Panel(panel) => scene.flat_panels.push(panel),
+            Layer::Icon(icon) => scene.icons.push(icon),
+            Layer::Text(text) => scene.texts.push(text),
+            Layer::Clip { panels, .. } => scene.flat_panels.extend(panels),
+        }
+    }
+}
+```
+
+#### Firmas
 
 ```rust
 /// Todos de 0 a 1.
@@ -8084,6 +9753,39 @@ escrito se guarda en un [`TextEdit`].
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/combo_box/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/combo_box/src
 
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::combo_box::{COMBO_HEIGHT, ComboProps, combo_box};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::text_field::TextEdit;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let edit = TextEdit::new("Madrid");
+    let props = ComboProps {
+        placeholder: "Ciudad",
+        focused: false,
+        caret_visible: false,
+        open: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 220.0,
+        height: COMBO_HEIGHT,
+    };
+    let measure = |text: &str| text.chars().count() as f32 * 7.0;
+    let parts = combo_box(theme, bounds, &edit, &props, &measure);
+    scene.flat_panels.push(parts.field.panel);
+    scene.flat_panels.push(parts.button);
+    scene.texts.push(parts.field.text);
+    scene.icons.push(parts.chevron);
+}
+```
+
+#### Firmas
+
 ```rust
 pub struct ComboProps<'a> {
     /// Texto de ayuda cuando está vacía.
@@ -8182,6 +9884,40 @@ que pasa por debajo (cabeceras, pies, listas).
 - Página con demo: /catalogo/gradual_blur
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/gradual_blur/src
+
+#### Ejemplo que compila
+
+```rust
+use dokka_ui::gradual_blur::{GradualBlurProps, gradual_blur};
+use dokka_ui::scene::{BlurEdge, Color, Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
+    let veil = gradual_blur(GradualBlurProps {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 320.0,
+            height: 80.0,
+        },
+        edge: BlurEdge::Top,
+        tint: Color::rgba(245, 245, 247, 255),
+        strength: 2.0,
+        radius: None,
+    });
+    // El resultado describe el desenfoque; lo aplica el pintor que sepa hacerlo
+    // (el de Windows de la librería no desenfoca dentro de una ventana).
+    scene.flat_panels.push(dokka_ui::scene::Panel {
+        bounds: veil.bounds,
+        corner_radius: 0.0,
+        border_width: 0.0,
+        tint: veil.tint,
+        border: veil.tint,
+    });
+}
+```
+
+#### Firmas
 
 ```rust
 /// Lo que cambia de un uso a otro; el aspecto lo pone el tema.

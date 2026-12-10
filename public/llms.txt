@@ -122,6 +122,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+## Cómo usar los ejemplos
+
+Cada componente trae abajo un ejemplo que compila, con una función `ejemplo(theme, scene)` que añade el componente a la escena. Para verlo: guárdalo como `src/<componente>.rs` junto al programa completo, declara `mod <componente>;` en `main.rs` y, antes de dibujar, llama a `<componente>::ejemplo(&theme, &mut scene)`. Agranda `WIDTH` y `HEIGHT` para que quepa. `app_grid`, `dock`, `menubar`, `page_dots` y `search_field` son blancos porque van sobre el escritorio: necesitan un fondo oscuro.
+
 ## La ventana y el pintor
 
 ```rust
@@ -899,6 +903,80 @@ Ventana de ajustes completa: lista lateral, buscador y ocho páginas.
 
 `use dokka_ui::settings_window;`
 
+Ejemplo, para `src/settings_window.rs`:
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::settings_window::{
+    SettingsPage, SettingsValues, SettingsWindowProps, settings_window,
+};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let values = SettingsValues {
+        dock: Default::default(),
+        menubar: vec![("Batería".to_owned(), true)],
+        drag: None,
+        battery_style: 0,
+        auto_time: true,
+        hour_24: false,
+        auto_zone: true,
+        server: "time.windows.com".to_owned(),
+        server_draft: None,
+        now: "10 dic 2026, 9:41".to_owned(),
+        manual: None,
+        date_editor: Default::default(),
+        zones: vec!["Madrid".to_owned()],
+        zone: 0,
+        zone_open: false,
+        zone_first: 0,
+        languages: vec!["Español".to_owned()],
+        language_example: "jueves, 10 de diciembre".to_owned(),
+        formats: Vec::new(),
+        monday: true,
+        needs_admin: false,
+        drive: "C:".to_owned(),
+        drive_total: "512 GB".to_owned(),
+        storage_summary: "200 GB libres".to_owned(),
+        storage: Vec::new(),
+        other_disks: Vec::new(),
+        device: "Equipo".to_owned(),
+        portable: true,
+        specs: Vec::new(),
+        os_name: "Windows".to_owned(),
+        os_version: "11".to_owned(),
+        display_name: "Pantalla".to_owned(),
+        resolution: "1920 × 1080".to_owned(),
+        disk_free: "200 GB".to_owned(),
+        version: "1.0.0".to_owned(),
+        update_status: "Al día".to_owned(),
+        new_version: false,
+        auto_update: true,
+        test_versions: false,
+        can_uninstall: false,
+    };
+    let props = SettingsWindowProps {
+        app_name: "Mi app",
+        page: SettingsPage::General,
+        header: true,
+        values: &values,
+        query: "",
+        search_focused: false,
+        scroll: 0.0,
+        hovered: None,
+        can_back: false,
+        can_forward: false,
+        swells: Default::default(),
+        nav: Default::default(),
+        date_press: Default::default(),
+    };
+    // La ventana devuelve la escena entera.
+    *scene = settings_window(theme, 0.0, 0.0, &props).scene;
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `settings_window`, que devuelve un `SettingsWindow`; `hit` dice qué control hay en cada punto.
 - Guarda tú los valores y vuelve a dibujar al cambiarlos.
 - Al copiarla al proyecto puedes quitar o cambiar páginas.
@@ -1054,6 +1132,27 @@ Asistente de instalación: bienvenida, opciones, progreso y final. Estilos: Bien
 
 `use dokka_ui::setup_wizard;`
 
+Ejemplo, para `src/setup_wizard.rs`:
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::setup_wizard::{SetupScreen, SetupWizardProps, setup_wizard};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SetupWizardProps {
+        app_name: "Mi app",
+        tagline: "Lista en un momento",
+        screen: SetupScreen::Welcome,
+        hovered: None,
+        pressed: None,
+    };
+    *scene = setup_wizard(theme, 0.0, 0.0, &props);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `setup_wizard` indicando la pantalla (`SetupScreen`) y el nombre de la app.
 - `setup_wizard_hit` devuelve el control pulsado; tu código decide el siguiente paso e instala.
 - El fondo es transparente: pon detrás tu imagen o color.
@@ -1112,6 +1211,29 @@ pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>)
 Ventana de actualización: novedades, descarga, al día y error. Estilos: Novedades, Buscando, Descarga, Instalando, Al día, Error.
 
 `use dokka_ui::update_window;`
+
+Ejemplo, para `src/update_window.rs`:
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::update_window::{UpdateState, UpdateWindowProps, update_window};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = UpdateWindowProps {
+        app_name: "Mi app",
+        current: "1.0.0",
+        state: UpdateState::UpToDate,
+        scroll: 0.0,
+        close_hovered: false,
+        hovered: None,
+        pressed: None,
+    };
+    *scene = update_window(theme, 0.0, 0.0, &props);
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `update_window` pasando el `UpdateState` y el nombre de la app.
 - `window_footer_hit` dice qué botón se pulsó; las notas se desplazan con `release_notes_scroll_step`.
@@ -1180,6 +1302,72 @@ pub fn update_window(theme: &Theme, x: f32, y: f32, props: &UpdateWindowProps<'_
 Ventana para elegir los controles del centro de control.
 
 `use dokka_ui::control_gallery;`
+
+Ejemplo, para `src/control_gallery.rs`:
+
+```rust
+use std::sync::Arc;
+
+use dokka_ui::control_center_panel::{ControlCenterIcons, ControlCenterProps, ControlMotionRects};
+use dokka_ui::control_gallery::{CATEGORY_COUNT, ControlGalleryProps, gallery_panel};
+use dokka_ui::model::{
+    ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
+};
+use dokka_ui::scene::{Drawing, Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let center = ControlCenterProps {
+        network: NetworkState {
+            kind: NetworkKind::Wifi,
+            name: "Casa".to_owned(),
+            has_internet: true,
+            vpn: None,
+        },
+        volume: VolumeState {
+            level: 0.5,
+            is_muted: false,
+        },
+        now_playing: NowPlayingInfo {
+            title: String::new(),
+            artist: String::new(),
+            is_playing: false,
+        },
+        artwork: None,
+        brightness: Some(0.8),
+        hidden: HiddenControls::empty(),
+        cells: ControlCells::default(),
+        motion: ControlMotionRects::new([None; 13]),
+        lifted: None,
+        ghost: None,
+        volume_swell: Default::default(),
+        brightness_swell: Default::default(),
+    };
+    let props = ControlGalleryProps {
+        center,
+        selected: 0,
+        query: String::new(),
+        list_scroll: 0.0,
+        grid_scroll: 0.0,
+        cursor_visible: false,
+    };
+    // La lupa y las insignias de categoría son dibujos de la app.
+    let magnifier = Arc::new(Drawing { shapes: Vec::new() });
+    let badges = vec![magnifier.clone(); CATEGORY_COUNT];
+    let bounds = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 640.0,
+        height: 460.0,
+    };
+    let icons = ControlCenterIcons::new(theme);
+    scene.overlay = Some(gallery_panel(
+        theme, &icons, &magnifier, &badges, bounds, &props,
+    ));
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `gallery_panel` y resuelve el ratón con `gallery_hit`: categoría, control, búsqueda o Aceptar.
 - `visible_items` filtra según la categoría elegida y lo escrito.
@@ -1261,6 +1449,33 @@ pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<
 Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. Estilos: Difuminado, Bloque.
 
 `use dokka_ui::menubar;`
+
+Ejemplo, para `src/menubar.rs`:
+
+```rust
+use dokka_ui::menubar::{MenubarEntry, MenubarProps, menubar};
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let entries = [
+        MenubarEntry::Language("ES".to_owned()),
+        MenubarEntry::Icon(None),
+    ];
+    let props = MenubarProps {
+        mark: None,
+        app_name: "Mi app",
+        entries: &entries,
+        update: None,
+        clock: "jue 10 dic  9:41",
+        active: None,
+    };
+    // La barra devuelve la escena entera, del ancho que se le pida.
+    *scene = menubar(theme, 800.0, &props);
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `menubar` y resuelve con `menubar_hit`.
 - Guarda un `MenubarOpen` (`press`, `hover`, `away`, `tick`) para saber qué panel está abierto, y colócalo con `menubar_anchor`.
@@ -1359,6 +1574,35 @@ Cuadrícula de apps a pantalla completa.
 
 `use dokka_ui::app_grid;`
 
+Ejemplo, para `src/app_grid.rs`:
+
+```rust
+use dokka_ui::app_grid::{AppGridItem, AppGridProps, app_highlight, app_icons, app_texts};
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = AppGridProps {
+        apps: ["Correo", "Notas", "Fotos"]
+            .map(|name| AppGridItem {
+                name: name.to_owned(),
+                image: None,
+            })
+            .to_vec(),
+        highlighted: Some(0),
+        screen: Size {
+            width: 800.0,
+            height: 600.0,
+        },
+    };
+    scene.flat_panels.push(app_highlight(theme, &props));
+    scene.icons.extend(app_icons(theme, &props));
+    scene.texts.extend(app_texts(theme, &props));
+}
+```
+
+Tipos y firmas:
+
 - Calcula con `page_capacity` cuántas apps caben en la pantalla y pasa solo las de la página actual.
 - Dibuja con `app_highlight`, `app_icons` y `app_texts`; `app_at` dice qué app hay bajo el cursor.
 - Combínalo con Page Dots para las páginas y con Search Field para filtrar; si el filtro no encuentra nada, muestra `empty_label`.
@@ -1397,6 +1641,35 @@ pub fn empty_label(theme: &Theme, screen: Size) -> Text
 Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. Estilos: Button, Round Button, Alert Button.
 
 `use dokka_ui::button;`
+
+Ejemplo, para `src/button.rs`:
+
+```rust
+use dokka_ui::button::{ButtonProps, ButtonSize, ButtonStyle, button, button_height};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = ButtonProps {
+        label: "Guardar",
+        style: ButtonStyle::Accent,
+        size: ButtonSize::Large,
+        hovered: false,
+        pressed: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 120.0,
+        height: button_height(props.size),
+    };
+    let (panel, text) = button(theme, bounds, &props);
+    scene.flat_panels.push(panel);
+    scene.texts.push(text);
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `button` y comprueba el clic con `button_hit`; tu aplicación le dice si el cursor está encima o pulsando.
 - Usa `Accent` solo en la acción más probable (una por vista), `Muted` en las demás y `Danger` en las destructivas.
@@ -1454,6 +1727,27 @@ Progreso en barra, en aro y el indicador giratorio de macOS. Estilos: Progress B
 
 `use dokka_ui::progress_bar;`
 
+Ejemplo, para `src/progress_bar.rs`:
+
+```rust
+use dokka_ui::progress_bar::{progress_bar, progress_bar_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let size = progress_bar_size();
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.flat_panels.extend(progress_bar(theme, bounds, 0.6));
+}
+```
+
+Tipos y firmas:
+
 - Si sabes cuánto va, usa `progress_bar` o `progress_circle` con un valor de 0 a 1.
 - Si no, usa `progress_bar_busy`, `progress_circle_busy` o `progress_spinner` pasando los segundos y repintando cada fotograma.
 - Cambia a la versión medida en cuanto sepas el total y no alternes entre barra y aro.
@@ -1477,6 +1771,29 @@ pub fn progress_bar_busy(theme: &Theme, bounds: Rect, seconds: f32) -> [Panel; 2
 Interruptor que enciende o apaga una opción al momento.
 
 `use dokka_ui::switch;`
+
+Ejemplo, para `src/switch.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // El interruptor se pega a la derecha de la fila que se le da.
+    let touch = switch_touch(Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 280.0,
+        height: 44.0,
+    });
+    scene
+        .flat_panels
+        .extend(switch_panels(theme, touch, &SwitchProps { on: true }));
+}
+```
+
+Tipos y firmas:
 
 - Calcula la zona con `switch_touch`, dibuja con `switch_panels` pasando `on` y cambia el dato al pulsar.
 - Para la lente guarda un `Lens` y usa `switch_liquid`, repintando mientras `tick` devuelva `true`.
@@ -1503,6 +1820,33 @@ pub fn switch_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, lens: &L
 Deslizador con marca opcional del valor de fábrica.
 
 `use dokka_ui::slider;`
+
+Ejemplo, para `src/slider.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::slider::{SliderColors, SliderProps, slider_panels, slider_track_bounds};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let track = slider_track_bounds(Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 280.0,
+        height: 32.0,
+    });
+    let props = SliderProps {
+        value: 0.4,
+        neutral: None,
+        active: true,
+    };
+    scene
+        .flat_panels
+        .extend(slider_panels(track, &props, &SliderColors::card(theme)));
+}
+```
+
+Tipos y firmas:
 
 - Obtén el riel con `slider_track_bounds`, dibuja con `slider_panels` y convierte el cursor en valor (0 a 1) con `slider_hit` y `slider_value_at`.
 - Para la lente guarda un `Swell` y usa `slider_liquid`.
@@ -1563,6 +1907,36 @@ pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
 Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. Estilos: Pestañas, Relleno, Varias.
 
 `use dokka_ui::segmented_control;`
+
+Ejemplo, para `src/segmented_control.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::segmented_control::{
+    SegmentedProps, SegmentedStyle, segmented_panels, segmented_texts, segmented_touch,
+};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SegmentedProps {
+        options: vec!["Día".to_owned(), "Semana".to_owned(), "Mes".to_owned()],
+        selected: 1,
+        style: SegmentedStyle::Gray,
+    };
+    let touch = segmented_touch(Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 280.0,
+        height: 44.0,
+    });
+    scene
+        .flat_panels
+        .extend(segmented_panels(theme, touch, &props));
+    scene.texts.extend(segmented_texts(theme, touch, &props));
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `segmented_panels` y `segmented_texts`; `segmented_at` dice la opción pulsada.
 - Para la lente que se arrastra guarda un `SegmentedGlide` (`press`, `drag`, `release`, `tick`) y usa `segmented_liquid`.
@@ -1632,6 +2006,29 @@ Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquid
 
 `use dokka_ui::page_dots;`
 
+Ejemplo, para `src/page_dots.rs`:
+
+```rust
+use dokka_ui::page_dots::{PageDotsProps, page_dots};
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = PageDotsProps {
+        // Las medidas salen del tamaño de la pantalla (o ventana) donde van.
+        screen: Size {
+            width: 960.0,
+            height: 680.0,
+        },
+        total: 5,
+        current: 1,
+    };
+    scene.dots.extend(page_dots(theme, &props));
+}
+```
+
+Tipos y firmas:
+
 - Los puntos sueltos son `page_dots` y `dot_at`; la cápsula de Apple es `control_capsule`, `control_dots` y `control_page`.
 - Para la gota líquida guarda un `DotFlow`, llama a `go` al cambiar de página y a `tick` cada fotograma.
 - Céntralos abajo del contenido y úsalos solo en páginas con orden.
@@ -1676,6 +2073,38 @@ pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
 Botones de anterior y siguiente en una cápsula.
 
 `use dokka_ui::nav_pill;`
+
+Ejemplo, para `src/nav_pill.rs`:
+
+```rust
+use dokka_ui::nav_pill::{
+    NavPillIcons, NavPillProps, nav_pill_divider, nav_pill_icons, nav_pill_panel,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = NavPillProps {
+        bounds: Rect {
+            x: 20.0,
+            y: 20.0,
+            width: 72.0,
+            height: 32.0,
+        },
+        can_previous: true,
+        can_next: false,
+        hovered: None,
+        liquid: Default::default(),
+    };
+    scene.flat_panels.push(nav_pill_panel(theme, &props));
+    scene.dividers.push(nav_pill_divider(theme, &props));
+    scene
+        .icons
+        .extend(nav_pill_icons(theme, &NavPillIcons::new(theme), &props));
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `nav_pill_panel`, `nav_pill_highlight`, `nav_pill_divider` y `nav_pill_icons`; `nav_pill_at` dice qué mitad se pulsó.
 - Indica qué lados están disponibles para que el otro se vea apagado.
@@ -1722,6 +2151,26 @@ Botones de cerrar, minimizar y ampliar la ventana.
 
 `use dokka_ui::window_controls;`
 
+Ejemplo, para `src/window_controls.rs`:
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::window_controls::{TrafficButtons, traffic_icons};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // Con foco y sin el cursor encima.
+    scene.icons.extend(traffic_icons(
+        theme,
+        &TrafficButtons::new(theme),
+        true,
+        false,
+    ));
+}
+```
+
+Tipos y firmas:
+
 - Crea `TrafficButtons::new` una vez y dibuja con `traffic_icons` indicando foco y cursor.
 - `traffic_at` devuelve cerrar, minimizar o ampliar; la acción es tuya.
 - Déjalos arriba a la izquierda, alineados con el título.
@@ -1751,6 +2200,32 @@ pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
 Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. Estilos: Ajustes, Barra, Launchpad.
 
 `use dokka_ui::search_field;`
+
+Ejemplo, para `src/search_field.rs`:
+
+```rust
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::search_field::{SearchFieldProps, search_cursor, search_label, search_panel};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SearchFieldProps {
+        // Las medidas salen del tamaño de la pantalla (o ventana) donde van.
+        screen: Size {
+            width: 960.0,
+            height: 680.0,
+        },
+        query: "notas".to_owned(),
+        focused: true,
+        cursor_visible: true,
+    };
+    scene.flat_panels.push(search_panel(theme, &props));
+    scene.texts.push(search_label(theme, &props));
+    scene.cursors.push(search_cursor(theme, &props));
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `search_panel`, `search_magnifier`, `search_label` y `search_cursor`.
 - Filtra mientras se escribe con `search_matches` y borra con `search_clear` y Escape.
@@ -1825,6 +2300,36 @@ Campo de texto con ayuda, foco, selección y botón para borrar.
 
 `use dokka_ui::text_field;`
 
+Ejemplo, para `src/text_field.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::text_field::{TextEdit, TextFieldProps, text_field};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // La app guarda el `TextEdit` y le pasa las teclas.
+    let edit = TextEdit::new("Hola");
+    let props = TextFieldProps {
+        placeholder: "Nombre",
+        focused: false,
+        caret_visible: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 240.0,
+        height: 28.0,
+    };
+    let measure = |text: &str| text.chars().count() as f32 * 7.0;
+    let parts = text_field(theme, bounds, &edit, &props, &measure);
+    scene.flat_panels.push(parts.panel);
+    scene.texts.push(parts.text);
+}
+```
+
+Tipos y firmas:
+
 - Guarda un `TextEdit` y pásale las teclas con `insert`, `backspace`, `left` o `select_all`.
 - Dibuja con `text_field`; `text_field_hit` distingue el texto de la X y `text_field_index` coloca el cursor.
 - Pon texto de ayuda, un ancho acorde a lo esperado y valida cuando tenga sentido.
@@ -1884,6 +2389,50 @@ pub fn text_field_index(bounds: Rect, edit: &TextEdit, x: f32, measure: &dyn Fn(
 Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. Estilos: Archivos, Notas. Fondo: Flotante, Con fondo.
 
 `use dokka_ui::toolbar;`
+
+Ejemplo, para `src/toolbar.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::toolbar::{
+    TOOLBAR_HEIGHT, ToolbarButton, ToolbarGroup, ToolbarProps, ToolbarSide, toolbar,
+};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let groups = [ToolbarGroup {
+        side: ToolbarSide::Trailing,
+        buttons: vec![ToolbarButton::new(
+            "Compartir",
+            dokka_ui::icons::battery_mouse_icon,
+        )],
+    }];
+    let props = ToolbarProps {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 560.0,
+            height: TOOLBAR_HEIGHT,
+        },
+        title: "Documentos",
+        subtitle: "12 elementos",
+        groups: &groups,
+        search: None,
+        hovered: None,
+        opened: None,
+    };
+    let parts = toolbar(theme, &props);
+    scene.texts.extend(parts.title);
+    for piece in parts.pieces {
+        scene.flat_panels.push(piece.glass);
+        scene.flat_panels.extend(piece.plates);
+        scene.icons.extend(piece.icons);
+        scene.texts.extend(piece.texts);
+    }
+}
+```
+
+Tipos y firmas:
 
 - Crea los botones con `ToolbarButton::new`, agrúpalos por afinidad y dibuja con `toolbar`.
 - `toolbar_hit` resuelve el ratón; lo que no cabe sale con `toolbar_overflow_rows` en un Dropdown Menu.
@@ -2025,6 +2574,38 @@ Almacenamiento de un disco: espacio usado, barra por categorías y leyenda.
 
 `use dokka_ui::storage_bar;`
 
+Ejemplo, para `src/storage_bar.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::storage_bar::{StorageSegment, storage_bar, storage_bar_height, storage_color};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let segments = [
+        StorageSegment {
+            fraction: 0.4,
+            color: storage_color(theme, 0),
+        },
+        StorageSegment {
+            fraction: 0.2,
+            color: storage_color(theme, 1),
+        },
+    ];
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 320.0,
+        height: storage_bar_height(),
+    };
+    scene
+        .flat_panels
+        .extend(storage_bar(theme, bounds, &segments));
+}
+```
+
+Tipos y firmas:
+
 - La tarjeta completa es `storage_card`; su `hit` dice qué categoría está señalada. Solo la barra: `storage_bar`.
 - Pasa los tamaños ya formateados y la parte de cada categoría de 0 a 1.
 - Colores con `storage_color` y pocas categorías: agrupa el resto en «Otros».
@@ -2077,6 +2658,23 @@ Casillas cuadradas y botones de opción circulares, como los de macOS. Estilos: 
 
 `use dokka_ui::checkbox;`
 
+Ejemplo, para `src/checkbox.rs`:
+
+```rust
+use dokka_ui::checkbox::{CheckState, checkbox};
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let (panel, mark, text) = checkbox(theme, 20.0, 30.0, "Abrir al iniciar", CheckState::On);
+    scene.flat_panels.push(panel);
+    scene.icons.extend(mark);
+    scene.texts.push(text);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `checkbox` o `radio_button` y detecta el clic con `checkbox_hit`, que incluye el texto.
 - Para una casilla que gobierna a otras, calcula su estado con `check_group_state`: queda en `Mixed` si no coinciden.
 - En un grupo de botones de opción, tu aplicación deja marcado solo uno.
@@ -2102,6 +2700,31 @@ pub fn checkbox_hit(x: f32, center_y: f32, text_width: f32, px: f32, py: f32) ->
 Aviso con punto de color, fichas de destinatarios y contador de avisos. Estilos: Aviso, Ficha, Contador.
 
 `use dokka_ui::tag;`
+
+Ejemplo, para `src/tag.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::tag::{NOTICE_HEIGHT, NoticeKind, notice, notice_width};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
+    // Se le pasa el ancho del texto, medido por la app.
+    let width = notice_width(48.0);
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width,
+        height: NOTICE_HEIGHT,
+    };
+    let tag = notice(bounds, "Nuevo", NoticeKind::New, false);
+    scene.flat_panels.push(tag.panel);
+    scene.flat_panels.push(tag.dot);
+    scene.texts.push(tag.text);
+}
+```
+
+Tipos y firmas:
 
 - Usa `notice` con su `NoticeKind`, `token` junto a un `TokenList` que atiende las teclas y `badge` para el contador.
 - Mide el ancho con `notice_width` o `token_width`.
@@ -2165,6 +2788,49 @@ pub const TOKEN_GAP: f32;
 Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos. Estilos: Todos, Calendario, Reloj, Batería, Tiempo, Música, Recordatorios. Tamaño: Pequeño, Mediano, Grande. Estilo: Color, Transparente, Tintado. Tinte: Morado, Azul, Verde, Naranja.
 
 `use dokka_ui::widgets;`
+
+Ejemplo, para `src/widgets.rs`:
+
+```rust
+use dokka_ui::scene::{Color, Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::widgets::{
+    ClockCity, ClockTime, WidgetLook, WidgetSize, WidgetStyle, clock_widget, widget_card,
+    widget_size,
+};
+
+pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
+    let look = WidgetLook {
+        style: WidgetStyle::FullColor,
+        dark: false,
+        tint: Color::rgba(0, 122, 255, 255),
+        glass: 0.5,
+    };
+    let size = widget_size(WidgetSize::Small);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let cities = [ClockCity {
+        name: "Madrid",
+        offset: "Hoy",
+        time: ClockTime {
+            hour: 9,
+            minute: 41,
+            second: 0.0,
+        },
+    }];
+    scene.flat_panels.push(widget_card(&look, bounds));
+    let parts = clock_widget(&look, bounds, WidgetSize::Small, &cities);
+    scene.flat_panels.extend(parts.panels);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
 
 - Pide el tamaño con `widget_size` y dibuja con el de cada tipo, como `clock_widget` o `weather_widget`.
 - Para uno propio usa `widget_card` y los colores de `widget_palette`.
@@ -2322,6 +2988,43 @@ Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al 
 
 `use dokka_ui::dock;`
 
+Ejemplo, para `src/dock.rs`:
+
+```rust
+use dokka_ui::dock::{DockItem, DockProps, dock, dock_layout};
+use dokka_ui::model::DockPosition;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let items = ["Correo", "Notas", "Fotos"].map(|label| DockItem {
+        image: None,
+        label: label.to_owned(),
+        running: label == "Correo",
+        minimized: None,
+        lift: 0.0,
+    });
+    let props = DockProps {
+        items: &items,
+        separator_after: None,
+        position: DockPosition::Bottom,
+        scale: 1.0,
+        magnification: 0.5,
+        cursor: None,
+    };
+    let screen = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+    };
+    // El dock devuelve la escena entera.
+    *scene = dock(theme, &props, &dock_layout(screen, &props));
+}
+```
+
+Tipos y firmas:
+
 - Calcula la geometría con `dock_layout` y dibuja con `dock`; `dock_hit` devuelve el índice del icono bajo el cursor.
 - Pasa en las props la posición del cursor para la ampliación, y repinta cuando se mueva.
 - Al ocultarlo, dibuja `home_line` y usa `home_line_touch` para volver a mostrarlo.
@@ -2371,6 +3074,48 @@ pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
 Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. Estilos: Lista, Anillos.
 
 `use dokka_ui::battery_panel;`
+
+Ejemplo, para `src/battery_panel.rs`:
+
+```rust
+use dokka_ui::battery_panel::{
+    BatteryPanelIcons, BatteryPanelProps, EnergyMode, battery_panel, battery_panel_size,
+};
+use dokka_ui::model::{BatteryKind, BatteryPanelStyle, DeviceBattery};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let devices = [DeviceBattery {
+        id: "equipo".to_owned(),
+        name: "Equipo".to_owned(),
+        kind: BatteryKind::Computer,
+        percent: 72,
+        charging: false,
+        stale_minutes: None,
+    }];
+    let props = BatteryPanelProps {
+        devices: &devices,
+        style: BatteryPanelStyle::List,
+        plugged: false,
+        minutes_to_full: None,
+        mode: EnergyMode::Automatic,
+        apps: &[],
+        highlighted: None,
+    };
+    let size = battery_panel_size(&props);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = BatteryPanelIcons::new(theme);
+    scene.overlay = Some(battery_panel(theme, &icons, bounds, &props));
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `battery_panel` tras medirlo con `battery_panel_size`; la lista sirve para actuar y los anillos para consultar.
 - `battery_hit` devuelve el modo, la app o los ajustes pulsados: el cambio lo aplica tu aplicación.
@@ -2429,6 +3174,50 @@ pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, pro
 Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. Estilos: Wi-Fi, Ethernet, Sin internet.
 
 `use dokka_ui::network_panel;`
+
+Ejemplo, para `src/network_panel.rs`:
+
+```rust
+use dokka_ui::network_panel::{
+    Network, NetworkIcons, NetworkPanelData, NetworkType, network_panel, network_size,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let known = [Network {
+        name: "Casa",
+        secure: true,
+    }];
+    let data = NetworkPanelData {
+        kind: NetworkType::Wifi,
+        name: "Casa",
+        has_internet: true,
+        wifi_on: true,
+        hotspot: None,
+        known: &known,
+        others: &[],
+        expanded: false,
+        vpn: None,
+        highlighted: None,
+    };
+    let size = network_size(&data);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(network_panel(
+        theme,
+        &NetworkIcons::new(theme),
+        bounds,
+        &data,
+    ));
+}
+```
+
+Tipos y firmas:
 
 - Mide con `network_size`, dibuja con `network_panel` y resuelve con `network_hit`; con teclado, `network_next`.
 - Anima el interruptor de Wi-Fi con `network_animate_switch`.
@@ -2512,6 +3301,40 @@ Lista para cambiar de idioma.
 
 `use dokka_ui::language_panel;`
 
+Ejemplo, para `src/language_panel.rs`:
+
+```rust
+use dokka_ui::language_panel::{LanguageEntry, LanguageIcons, language_panel, language_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let languages = [
+        LanguageEntry {
+            id: 1,
+            name: "Español".to_owned(),
+            is_active: true,
+        },
+        LanguageEntry {
+            id: 2,
+            name: "English".to_owned(),
+            is_active: false,
+        },
+    ];
+    let size = language_size(&languages);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = LanguageIcons::new(theme);
+    scene.overlay = Some(language_panel(theme, &icons, bounds, &languages, None));
+}
+```
+
+Tipos y firmas:
+
 - Mide con `language_size`, dibuja con `language_panel` y resuelve con `language_hit`.
 - Pasa los idiomas instalados con su nombre completo; el que está en uso lleva la marca.
 - El componente no cambia el idioma: lo hace tu aplicación.
@@ -2548,6 +3371,53 @@ pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, langua
 Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. Estilos: MiniPlayer, Carátula grande, Centro de control.
 
 `use dokka_ui::music_panel;`
+
+Ejemplo, para `src/music_panel.rs`:
+
+```rust
+use dokka_ui::music_panel::{
+    MusicPanelIcons, MusicPanelState, MusicStyle, MusicTrack, music_panel, music_panel_size,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let track = MusicTrack {
+        title: "Amanecer".to_owned(),
+        artist: "Los Faroles".to_owned(),
+        album: "Primera luz".to_owned(),
+        is_playing: true,
+        position: 42.0,
+        duration: 180.0,
+        shuffle: false,
+        repeat: false,
+    };
+    let size = music_panel_size(MusicStyle::MiniPlayer);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let parts = music_panel(
+        theme,
+        &MusicPanelIcons::new(theme),
+        MusicStyle::MiniPlayer,
+        bounds,
+        Some(&track),
+        None,
+        MusicPanelState {
+            hovered: None,
+            pressed: None,
+        },
+    );
+    scene.panels.push(parts.card);
+    scene.icons.push(parts.artwork);
+    scene.overlay = Some(parts.content);
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `music_panel` según el estilo y resuelve con `music_panel_hit`; `music_panel_progress` convierte un clic en posición de la canción.
 - En el estilo de carátula grande, prepara antes la imagen con `music_panel_cover`.
@@ -2616,6 +3486,42 @@ pub fn music_panel(theme: &Theme, icons: &MusicPanelIcons, style: MusicStyle, bo
 Volumen, silencio y salida de audio, con volumen y salida propios para cada app. Estilos: Con mezclador, Sencillo.
 
 `use dokka_ui::volume_panel;`
+
+Ejemplo, para `src/volume_panel.rs`:
+
+```rust
+use dokka_ui::model::AudioOutput;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::volume_panel::{VolumePanelIcons, VolumePanelProps, volume_panel, volume_panel_size};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let outputs = [AudioOutput {
+        id: "altavoces".to_owned(),
+        name: "Altavoces".to_owned(),
+        is_default: true,
+    }];
+    let props = VolumePanelProps {
+        level: 0.55,
+        is_muted: false,
+        hovered: None,
+        swell: Default::default(),
+        mute_switch: Default::default(),
+        mixer: None,
+    };
+    let size = volume_panel_size(&outputs, None);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = VolumePanelIcons::new(theme);
+    scene.overlay = Some(volume_panel(theme, &icons, bounds, &props, &outputs));
+}
+```
+
+Tipos y firmas:
 
 - Mide con `volume_panel_size`, dibuja con `volume_panel` y resuelve con `volume_panel_hit`.
 - Al arrastrar, convierte la posición con `volume_slider_value`, o con `volume_app_value` si es la barra de una app.
@@ -2705,6 +3611,33 @@ Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota 
 
 `use dokka_ui::volume_hud;`
 
+Ejemplo, para `src/volume_hud.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::volume_hud::{HudStyle, VolumeHudProps, volume_hud, volume_hud_bounds};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let screen = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 600.0,
+    };
+    let props = VolumeHudProps {
+        style: HudStyle::GoldenGate,
+        level: 0.5,
+        muted: false,
+        device: "Altavoces",
+    };
+    let bounds = volume_hud_bounds(props.style, screen, None);
+    scene.overlay = Some(volume_hud(theme, bounds, &props));
+}
+```
+
+Tipos y firmas:
+
 - Sube y baja el nivel con `volume_hud_step`, colócalo con `volume_hud_bounds` y dibuja con `volume_hud`; el de borde es `volume_hud_edge`.
 - Muéstralo al cambiar el volumen y escóndelo tú tras un momento.
 - No lee el teclado ni cambia el audio.
@@ -2760,6 +3693,40 @@ Aviso de una nueva versión, para instalar o dejar para luego. Estilos: Estable,
 
 `use dokka_ui::update_card;`
 
+Ejemplo, para `src/update_card.rs`:
+
+```rust
+use dokka_ui::model::Version;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::update_card::{
+    UpdateCardIcons, UpdateCardProps, update_card_panel, update_card_size,
+};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = UpdateCardProps {
+        app_name: "Mi app",
+        version: Version {
+            major: 1,
+            minor: 2,
+            patch: 0,
+        },
+        is_test: false,
+    };
+    let size = update_card_size();
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = UpdateCardIcons::new(theme);
+    scene.overlay = Some(update_card_panel(theme, &icons, bounds, &props, None));
+}
+```
+
+Tipos y firmas:
+
 - Mide con `update_card_size`, dibuja con `update_card_panel` y resuelve con `update_card_hit`.
 - Pasa el nombre de tu app y la versión; la descarga la hace tu código.
 
@@ -2798,6 +3765,29 @@ Apps abiertas en segundo plano, para abrirlas o salir de ellas.
 
 `use dokka_ui::background_panel;`
 
+Ejemplo, para `src/background_panel.rs`:
+
+```rust
+use dokka_ui::background_panel::{BackgroundApp, background_panel, background_size};
+use dokka_ui::model::TrayItemId;
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let apps = [BackgroundApp::new(TrayItemId(1), "Sincronizador", None)];
+    let size = background_size(apps.len());
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(background_panel(theme, bounds, &apps, None));
+}
+```
+
+Tipos y firmas:
+
 - Crea cada entrada con `BackgroundApp::new` y mide el panel con `background_size`.
 - Dibuja con `background_panel` y resuelve con `background_hit`: la fila abre la app y la X sale de ella; tu aplicación hace el trabajo.
 - Con las flechas del teclado, avanza con `background_next`.
@@ -2834,6 +3824,60 @@ pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], hig
 Centro de control con red, música, brillo y sonido.
 
 `use dokka_ui::control_center_panel;`
+
+Ejemplo, para `src/control_center_panel.rs`:
+
+```rust
+use dokka_ui::control_center_panel::{
+    ControlCenterIcons, ControlCenterProps, ControlMotionRects, control_center_panel,
+    control_center_size,
+};
+use dokka_ui::model::{
+    ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
+};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = ControlCenterProps {
+        network: NetworkState {
+            kind: NetworkKind::Wifi,
+            name: "Casa".to_owned(),
+            has_internet: true,
+            vpn: None,
+        },
+        volume: VolumeState {
+            level: 0.5,
+            is_muted: false,
+        },
+        now_playing: NowPlayingInfo {
+            title: "Amanecer".to_owned(),
+            artist: "Los Faroles".to_owned(),
+            is_playing: true,
+        },
+        artwork: None,
+        brightness: Some(0.8),
+        hidden: HiddenControls::empty(),
+        cells: ControlCells::default(),
+        motion: ControlMotionRects::new([None; 13]),
+        lifted: None,
+        ghost: None,
+        volume_swell: Default::default(),
+        brightness_swell: Default::default(),
+    };
+    let size = control_center_size(props.cells, props.hidden, props.brightness, false);
+    let bounds = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = ControlCenterIcons::new(theme);
+    scene.overlay = Some(control_center_panel(theme, &icons, bounds, &props, false));
+}
+```
+
+Tipos y firmas:
 
 - Mide con `control_center_size` y dibuja con `control_center_panel`, o con `control_center_liquid` para las piezas elásticas.
 - `control_center_hit` dice qué control se pulsó; `control_center_slider_value` convierte el arrastre en volumen.
@@ -2939,6 +3983,38 @@ Convierte cualquier icono en una baldosa cuadrada. Estilos: Silueta, Cuadrado.
 
 `use dokka_ui::app_tile;`
 
+Ejemplo, para `src/app_tile.rs`:
+
+```rust
+use std::sync::Arc;
+
+use dokka_ui::app_tile::app_tile;
+use dokka_ui::scene::{Bitmap, Color, Icon, IconImage, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // El icono de partida: un cuadro naranja, en BGRA premultiplicado.
+    let source = Bitmap {
+        width: 32,
+        height: 32,
+        pixels: [30, 120, 240, 255].repeat(32 * 32),
+    };
+    let Some(tile) = app_tile(&source, theme) else {
+        return;
+    };
+    scene.icons.push(Icon {
+        x: 20.0,
+        y: 20.0,
+        side: 64.0,
+        image: Some(IconImage::Pixels(Arc::new(tile))),
+        placeholder: Color::rgba(0, 0, 0, 0),
+        placeholder_radius: 14.0,
+    });
+}
+```
+
+Tipos y firmas:
+
 - Llama a `app_tile` con el icono original y el tema; devuelve la imagen ya compuesta o nada si no puede.
 - Hazlo una vez por icono y guarda el resultado: no lo repitas en cada fotograma.
 
@@ -2951,6 +4027,44 @@ pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
 Buscador del sistema: barra, accesos rápidos y resultados con filtros.
 
 `use dokka_ui::spotlight;`
+
+Ejemplo, para `src/spotlight.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::spotlight::{SpotlightIcons, SpotlightProps, spotlight_panel, spotlight_size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = SpotlightProps {
+        query: String::new(),
+        results: Vec::new(),
+        highlighted: None,
+        category: None,
+        hovered: None,
+        buttons: Default::default(),
+        height: 0.0,
+        cursor_visible: true,
+        query_width: 0.0,
+        completion_width: 0.0,
+    };
+    let size = spotlight_size(&props);
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(spotlight_panel(
+        theme,
+        &SpotlightIcons::new(theme),
+        bounds,
+        &props,
+    ));
+}
+```
+
+Tipos y firmas:
 
 - Filtra con `filter_spotlight_items`, mide con `spotlight_size` y dibuja con `spotlight_panel`.
 - `spotlight_hit` resuelve el ratón y `spotlight_completion` da el texto sugerido.
@@ -3027,6 +4141,55 @@ pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Op
 Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. Estilos: Confirmar, Destructiva, Contraseña.
 
 `use dokka_ui::alert;`
+
+Ejemplo, para `src/alert.rs`:
+
+```rust
+use dokka_ui::alert::{AlertButton, AlertProps, AlertRole, alert};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let buttons = [
+        AlertButton::new("Cancelar", AlertRole::Cancel),
+        AlertButton::new("Eliminar", AlertRole::Destructive),
+    ];
+    let props = AlertProps {
+        title: "Eliminar la nota",
+        body: "No se puede deshacer.",
+        icon: None,
+        caution: true,
+        buttons: &buttons,
+        check: "",
+        checked: false,
+        field: None,
+        secure: false,
+        placeholder: "",
+        caret_visible: false,
+        hovered: None,
+        pressed: None,
+    };
+    let window = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 520.0,
+        height: 380.0,
+    };
+    // El ancho de cada texto lo sabe quien pinta; aquí va una estimación.
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = alert(theme, &props, window, 0.0, &measure);
+    scene.flat_panels.push(parts.dim);
+    scene.flat_panels.push(parts.glass);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+    for (panel, text) in parts.buttons {
+        scene.flat_panels.push(panel);
+        scene.texts.push(text);
+    }
+}
+```
+
+Tipos y firmas:
 
 - Crea los botones con `AlertButton::new` y su `AlertRole`; en una acción destructiva usa `Destructive` y no marques ningún principal.
 - Dibuja con `alert`, resuelve el ratón con `alert_hit` y pasa las teclas a `alert_key` para Intro y Escape.
@@ -3116,6 +4279,60 @@ pub const ALERT_RADIUS: f32;
 Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo. Estilos: Guardar, Novedades, Pasos, Inferior.
 
 `use dokka_ui::sheet;`
+
+Ejemplo, para `src/sheet.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::sheet::{SheetButton, SheetItem, SheetPlace, SheetProps, SheetRole, sheet};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let items = [SheetItem::Check {
+        label: "Incluir las imágenes",
+        checked: true,
+    }];
+    let buttons = [
+        SheetButton::new("Cancelar", SheetRole::Cancel),
+        SheetButton::new("Exportar", SheetRole::Default),
+    ];
+    let props = SheetProps {
+        place: SheetPlace::Hanging,
+        fold: None,
+        title: "Exportar",
+        body: "Elige qué se incluye.",
+        items: &items,
+        buttons: &buttons,
+        focused: None,
+        caret_visible: false,
+        hovered: None,
+        pressed: None,
+    };
+    let window = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 620.0,
+        height: 460.0,
+    };
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = sheet(theme, &props, window, &measure);
+    scene.flat_panels.push(parts.dim);
+    scene.flat_panels.push(parts.glass);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+    for (panel, mark, text) in parts.marks {
+        scene.flat_panels.push(panel);
+        scene.icons.extend(mark);
+        scene.texts.push(text);
+    }
+    for (panel, text) in parts.buttons {
+        scene.flat_panels.push(panel);
+        scene.texts.push(text);
+    }
+}
+```
+
+Tipos y firmas:
 
 - Define las filas con `SheetItem` y los botones con `SheetButton::new`, el principal el último.
 - Dibuja con `sheet`, resuelve con `sheet_hit` y pasa Intro y Escape a `sheet_key`.
@@ -3265,6 +4482,36 @@ Notificación de cristal que llega por la derecha, con acciones, respuesta y gru
 
 `use dokka_ui::notification;`
 
+Ejemplo, para `src/notification.rs`:
+
+```rust
+use dokka_ui::notification::{NotificationProps, notification};
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = NotificationProps {
+        title: "Copia terminada",
+        subtitle: "",
+        body: "Se copiaron 24 archivos.",
+        icon: None,
+        actions: &[],
+        reply: None,
+        caret_visible: false,
+        reveal: 0.0,
+        clear_all: 0.0,
+        hovered_action: None,
+    };
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = notification(theme, &props, 10.0, 10.0, &measure);
+    scene.flat_panels.push(parts.glass);
+    scene.icons.push(parts.icon);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `notification` y resuelve con `notification_hit`; para agrupar las de una app usa `notification_stack`.
 - Guarda un `NotificationMotion::arrive` con su duración, avísale con `hover`, `press`, `drag` y `release`, y quítala cuando `is_gone`.
 - Texto breve (título y hasta tres líneas) y no repitas el mismo aviso.
@@ -3408,6 +4655,23 @@ Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del
 
 `use dokka_ui::tooltip;`
 
+Ejemplo, para `src/tooltip.rs`:
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::tooltip::help_tag;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // Texto, ancho del texto, cursor, borde inferior del control y ancho de pantalla.
+    let tag = help_tag(theme, "Guardar los cambios", 130.0, 120.0, 40.0, 800.0);
+    scene.flat_panels.push(tag.panel);
+    scene.texts.push(tag.text);
+}
+```
+
+Tipos y firmas:
+
 - Para la ayuda guarda un `HelpDelay` y dibuja `help_tag`; para el consejo usa `tip_above` o `tip_below` con `tip_close`; la etiqueta es `tooltip`.
 - Texto corto que diga qué se puede hacer.
 - No repitas lo que ya dice el control.
@@ -3462,6 +4726,40 @@ pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, 
 Menú contextual con punta y submenús, como el de la línea del Dock.
 
 `use dokka_ui::menu_panel;`
+
+Ejemplo, para `src/menu_panel.rs`:
+
+```rust
+use dokka_ui::menu_panel::{MenuChecks, MenuChevrons, MenuRow, menu_overlay, menu_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let rows = [
+        MenuRow::checked("Ocultar automáticamente", true),
+        MenuRow::Separator,
+        MenuRow::item("Ajustes"),
+    ];
+    let size = menu_size(&rows);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(menu_overlay(
+        theme,
+        &MenuChevrons::new(theme),
+        &MenuChecks::new(theme),
+        bounds,
+        bounds.x + bounds.width / 2.0,
+        &rows,
+        None,
+    ));
+}
+```
+
+Tipos y firmas:
 
 - Crea las filas con `MenuRow::item`, `MenuRow::checked` y `MenuRow::submenu`.
 - Mide con `menu_size`, dibuja con `menu_overlay` y resuelve con `menu_row_at`; los submenús usan `submenu_overlay`.
@@ -3521,6 +4819,38 @@ pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
 Un botón que se convierte en una lista corta de acciones. Estilos: Con iconos, Compacto.
 
 `use dokka_ui::dropdown_menu;`
+
+Ejemplo, para `src/dropdown_menu.rs`:
+
+```rust
+use dokka_ui::dropdown_menu::{DropdownRow, DropdownStyle, dropdown_menu, dropdown_menu_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let rows = [
+        DropdownRow::item("Duplicar"),
+        DropdownRow::Separator,
+        DropdownRow::item("Eliminar").destructive(),
+    ];
+    let size = dropdown_menu_size(DropdownStyle::Actions, &rows);
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: size.width,
+        height: size.height,
+    };
+    scene.overlay = Some(dropdown_menu(
+        theme,
+        DropdownStyle::Actions,
+        bounds,
+        &rows,
+        None,
+    ));
+}
+```
+
+Tipos y firmas:
 
 - Crea las filas con `DropdownRow::item` y márcalas con `icon` o `destructive`; añade `Separator` entre grupos.
 - Coloca con `dropdown_menu_bounds`, dibuja con `dropdown_menu` y resuelve con `dropdown_menu_hit`; `dropdown_menu_next` sirve para las flechas.
@@ -3593,6 +4923,33 @@ pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[
 Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música.
 
 `use dokka_ui::preview_card;`
+
+Ejemplo, para `src/preview_card.rs`:
+
+```rust
+use dokka_ui::preview_card::{PreviewWindow, WindowButtonIcons, preview_card, preview_size};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // `window` es el identificador de la ventana de la que se muestra la miniatura.
+    let windows = [PreviewWindow {
+        window: 1,
+        title: "Documento".to_owned(),
+    }];
+    let size = preview_size(windows.len(), false);
+    let bounds = Rect {
+        x: 10.0,
+        y: 10.0,
+        width: size.width,
+        height: size.height,
+    };
+    let icons = WindowButtonIcons::new(theme);
+    scene.overlay = Some(preview_card(theme, &icons, bounds, &windows, None, None));
+}
+```
+
+Tipos y firmas:
 
 - Guarda un `StackMotion`: `open` desde el centro del icono, `close` al salir y `tick` cada fotograma.
 - Coloca con `stack_bounds` y dibuja `stack_thumbnails`, `stack_blur`, `stack_title` y `stack_dots`.
@@ -3696,6 +5053,25 @@ Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar 
 
 `use dokka_ui::popover;`
 
+Ejemplo, para `src/popover.rs`:
+
+```rust
+use dokka_ui::popover::{POPOVER_WIDTH, popover_detached, popover_panel};
+use dokka_ui::scene::{Scene, Size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let size = Size {
+        width: POPOVER_WIDTH,
+        height: 160.0,
+    };
+    let popover = popover_detached(size, 20.0, 20.0);
+    scene.panels.push(popover_panel(theme, popover.bounds));
+}
+```
+
+Tipos y firmas:
+
 - Colócalo con `popover_beside`, que evita tapar lo que lo abrió; dibuja `popover_panel` con el contorno de `popover_outline` y agrupa con `popover_card`.
 - Ciérralo al pulsar fuera; si se arrastra, cambia a `popover_detached` y atiende `popover_close`.
 - Muestra uno cada vez y guarda lo editado al cerrarlo.
@@ -3745,6 +5121,32 @@ Cabecera de página con icono, título y ayuda, que se puede cerrar.
 
 `use dokka_ui::page_header;`
 
+Ejemplo, para `src/page_header.rs`:
+
+```rust
+use std::sync::Arc;
+
+use dokka_ui::page_header::{PageHeader, page_header};
+use dokka_ui::scene::{Color, Drawing, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let header = PageHeader {
+        color: Color::rgba(0, 122, 255, 255),
+        glyph: Arc::new(Drawing { shapes: Vec::new() }),
+        title: "General",
+        help: ["Los ajustes básicos de la app.", ""],
+        close: None,
+    };
+    let parts = page_header(theme, 20.0, 20.0, 440.0, &header);
+    scene.flat_panels.extend(parts.panels);
+    scene.icons.push(parts.icon);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `page_header` y reserva `page_header_height`.
 - Si se puede cerrar, comprueba la X con `page_header_close_bounds` y guarda que no vuelva a salir.
 
@@ -3777,6 +5179,26 @@ Casilla con la opción elegida; el menú para cambiarla se abre encima.
 
 `use dokka_ui::dropdown_list;`
 
+Ejemplo, para `src/dropdown_list.rs`:
+
+```rust
+use dokka_ui::dropdown_list::{DROPDOWN_LIST_HEIGHT, dropdown_list_button};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 200.0,
+        height: DROPDOWN_LIST_HEIGHT,
+    };
+    scene.overlay = Some(dropdown_list_button(theme, bounds, "Automático", false));
+}
+```
+
+Tipos y firmas:
+
 - Dibuja la casilla con `dropdown_list_button`; al pulsarla coloca el menú con `dropdown_list_menu_bounds` y dibuja `dropdown_list_menu`.
 - `dropdown_list_hit` devuelve la opción bajo el cursor; guarda tú cuál está elegida.
 - Pon siempre una opción elegida de partida.
@@ -3807,6 +5229,31 @@ Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y
 
 `use dokka_ui::date_picker;`
 
+Ejemplo, para `src/date_picker.rs`:
+
+```rust
+use dokka_ui::date_picker::{ROW_HEIGHT, date_label, date_picker_card, date_picker_row};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let row = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 340.0,
+        height: ROW_HEIGHT,
+    };
+    scene.flat_panels.push(date_picker_card(theme, row));
+    let value = date_label((2026, 12, 10));
+    let parts = date_picker_row(theme, row, "Fecha", Some(&value), false);
+    scene.flat_panels.extend(parts.panels);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja la fila con `date_picker_row` y la cápsula con `date_picker_pill`; el calendario es el de `calendar_panel` y las horas usan `Wheel`.
 - Calcula con `date_add` y `month_shift` en lugar de sumar días a mano.
 - Elige el estilo según el sitio: compacto en formularios, calendario cuando importa el día de la semana, campo para ajustes pequeños.
@@ -3834,6 +5281,30 @@ pub const ROW_HEIGHT: f32;
 Ruedas que se arrastran, se lanzan y caen en una opción. Estilos: Hora, Fecha y hora.
 
 `use dokka_ui::wheel_picker;`
+
+Ejemplo, para `src/wheel_picker.rs`:
+
+```rust
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+use dokka_ui::wheel_picker::{Wheel, WheelColumn, wheel_columns};
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let hours: Vec<String> = (0..24).map(|hour| format!("{hour:02}")).collect();
+    // La app guarda la rueda; `true` la hace dar la vuelta.
+    let wheel = Wheel::new(hours.len(), true, 9);
+    let columns = [WheelColumn {
+        items: &hours,
+        wheel: &wheel,
+        width: 80.0,
+    }];
+    let parts = wheel_columns(theme, 160.0, 100.0, &columns);
+    scene.flat_panels.push(parts.band);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
 
 - Guarda un `Wheel` por columna con `Wheel::new` y llama a `press`, `drag`, `release` y `tick`.
 - Dibuja con `wheel_columns`; `wheel_column_at` dice qué columna se toca.
@@ -3890,6 +5361,37 @@ La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título,
 
 `use dokka_ui::window;`
 
+Ejemplo, para `src/window.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::theme::Theme;
+use dokka_ui::window::{WindowCorner, WindowProps, WindowStyle, window};
+use dokka_ui::window_controls::TrafficButtons;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let props = WindowProps {
+        title: "Documento",
+        style: WindowStyle::Toolbar,
+        corner: WindowCorner::Tahoe,
+        active: true,
+        over_controls: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 480.0,
+        height: 320.0,
+    };
+    let parts = window(theme, &TrafficButtons::new(theme), bounds, &props);
+    scene.panels.push(parts.frame);
+    scene.icons.extend(parts.controls);
+    scene.texts.push(parts.title);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `window` y resuelve con `window_hit`: botones, arrastre o cambio de tamaño.
 - Tu aplicación mueve, agranda e indica si está activa; el contenido va recortado al radio de la ventana.
 - Usa `window_radius` para que lo de dentro tenga esquinas acordes.
@@ -3941,6 +5443,57 @@ pub fn window_hit(bounds: Rect, style: WindowStyle, x: f32, y: f32) -> Option<Wi
 Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. Estilos: Flotante, Al borde, Fijo. Contenido: Archivos, Notas, Ajustes.
 
 `use dokka_ui::sidebar;`
+
+Ejemplo, para `src/sidebar.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::sidebar::{
+    SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize, sidebar,
+};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let items = vec![SidebarItem {
+        id: 1,
+        label: "Documentos".to_owned(),
+        icon: None,
+        selected_icon: None,
+        badge: None,
+        count: "12".to_owned(),
+        children: Vec::new(),
+        open: false,
+    }];
+    let sections = [SidebarSection {
+        title: "Favoritos".to_owned(),
+        closed: false,
+        items,
+    }];
+    let props = SidebarProps {
+        sections: &sections,
+        selected: Some(1),
+        hovered: None,
+        size: SidebarSize::Compact,
+        place: SidebarPlace::Edge,
+        top: 16.0,
+        scroll: 0.0,
+        empty: "Sin resultados",
+    };
+    let window = Rect {
+        x: 0.0,
+        y: 0.0,
+        width: 600.0,
+        height: 400.0,
+    };
+    let parts = sidebar(theme, window, 220.0, &props);
+    scene.flat_panels.push(parts.panel);
+    scene.flat_panels.extend(parts.highlights);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `sidebar` y resuelve con `sidebar_hit`; `sidebar_step` mueve la selección con las flechas.
 - Guarda tú qué sección está abierta, qué fila elegida y el desplazamiento.
@@ -4017,6 +5570,41 @@ pub fn sidebar_hit(parts: &SidebarParts, x: f32, y: f32) -> Option<SidebarHit>
 Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. Estilos: Agrupada, Columnas, Árbol.
 
 `use dokka_ui::table;`
+
+Ejemplo, para `src/table.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::table::{Accessory, ListRow, ListSection, grouped_list};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let sections = [ListSection {
+        header: "Red".to_owned(),
+        footer: String::new(),
+        rows: vec![ListRow {
+            id: 1,
+            label: "Wi-Fi".to_owned(),
+            icon: None,
+            accessory: Accessory::Value("Casa".to_owned()),
+        }],
+    }];
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 360.0,
+        height: 240.0,
+    };
+    let parts = grouped_list(theme, bounds, &sections, None, 0.0);
+    scene.flat_panels.extend(parts.cards);
+    scene.flat_panels.extend(parts.highlights);
+    scene.flat_panels.extend(parts.lines);
+    scene.icons.extend(parts.icons);
+    scene.texts.extend(parts.texts);
+}
+```
+
+Tipos y firmas:
 
 - Dibuja con `table` o `grouped_list` y resuelve con `table_hit`: fila, triángulo, encabezado o línea de columna.
 - Usa `table_sort`, `table_resize`, `table_select` y `table_step` para ordenar, ensanchar, seleccionar y moverte con flechas.
@@ -4122,6 +5710,41 @@ Sube y baja un valor de paso en paso. De cristal, se deja jalar y repite al mant
 
 `use dokka_ui::stepper;`
 
+Ejemplo, para `src/stepper.rs`:
+
+```rust
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::stepper::{StepperProps, StepperStyle, stepper, stepper_size};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let (width, height) = stepper_size(StepperStyle::Horizontal);
+    let props = StepperProps {
+        style: StepperStyle::Horizontal,
+        at_max: false,
+        at_min: false,
+        focused: false,
+        liquid: Default::default(),
+    };
+    let parts = stepper(
+        theme,
+        Rect {
+            x: 20.0,
+            y: 20.0,
+            width,
+            height,
+        },
+        &props,
+    );
+    scene.flat_panels.extend(parts.ring);
+    scene.flat_panels.push(parts.capsule);
+    scene.flat_panels.push(parts.divider);
+    scene.icons.extend(parts.icons);
+}
+```
+
+Tipos y firmas:
+
 - Dibuja con `stepper` y muestra el valor tú: él no lo enseña.
 - Con `stepper_hit` sabes el lado y con `stepper_step` calculas el nuevo valor dentro del rango.
 - Guarda un `StepperHold` para repetir al mantenerlo y activa `at_min` y `at_max` en los límites.
@@ -4178,6 +5801,23 @@ Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía 
 
 `use dokka_ui::disclosure;`
 
+Ejemplo, para `src/disclosure.rs`:
+
+```rust
+use dokka_ui::disclosure::disclosure_triangle;
+use dokka_ui::scene::Scene;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    // `open` va de 0 (cerrado) a 1 (abierto).
+    let (arrow, text) = disclosure_triangle(theme, 20.0, 30.0, "Opciones avanzadas", 0.0);
+    scene.icons.push(arrow);
+    scene.texts.push(text);
+}
+```
+
+Tipos y firmas:
+
 - Elige `disclosure_triangle` para una zona de opciones, `disclosure_button` junto al control que amplía y `disclosure_group` para tarjetas.
 - Pasa `open` entre 0 y 1, anímalo con `Glide` y recorta el contenido a lo que haya salido.
 - Pon un texto que diga qué se va a mostrar y no más de un botón de este tipo por vista.
@@ -4208,6 +5848,39 @@ pub const GROUP_HEADER: f32;
 Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. Estilos: Muestras, Selector.
 
 `use dokka_ui::color_well;`
+
+Ejemplo, para `src/color_well.rs`:
+
+```rust
+use dokka_ui::color_well::{Layer, WELL_HEIGHT, WELL_WIDTH, WellState, color_well};
+use dokka_ui::scene::{Color, Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let state = WellState {
+        active: false,
+        hovered: false,
+        target: false,
+        chevron: true,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: WELL_WIDTH,
+        height: WELL_HEIGHT,
+    };
+    for layer in color_well(theme, bounds, Color::rgba(0, 122, 255, 255), state) {
+        match layer {
+            Layer::Panel(panel) => scene.flat_panels.push(panel),
+            Layer::Icon(icon) => scene.icons.push(icon),
+            Layer::Text(text) => scene.texts.push(text),
+            Layer::Clip { panels, .. } => scene.flat_panels.extend(panels),
+        }
+    }
+}
+```
+
+Tipos y firmas:
 
 - Dibuja la casilla con `color_well` y pinta en orden las `Layer` que devuelve.
 - Al pulsarla, abre `swatch_popover` para los colores rápidos o `color_picker` dentro de una Window para el control total.
@@ -4330,6 +6003,39 @@ Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompl
 
 `use dokka_ui::combo_box;`
 
+Ejemplo, para `src/combo_box.rs`:
+
+```rust
+use dokka_ui::combo_box::{COMBO_HEIGHT, ComboProps, combo_box};
+use dokka_ui::scene::{Rect, Scene};
+use dokka_ui::text_field::TextEdit;
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
+    let edit = TextEdit::new("Madrid");
+    let props = ComboProps {
+        placeholder: "Ciudad",
+        focused: false,
+        caret_visible: false,
+        open: false,
+    };
+    let bounds = Rect {
+        x: 20.0,
+        y: 20.0,
+        width: 220.0,
+        height: COMBO_HEIGHT,
+    };
+    let measure = |text: &str| text.chars().count() as f32 * 7.0;
+    let parts = combo_box(theme, bounds, &edit, &props, &measure);
+    scene.flat_panels.push(parts.field.panel);
+    scene.flat_panels.push(parts.button);
+    scene.texts.push(parts.field.text);
+    scene.icons.push(parts.chevron);
+}
+```
+
+Tipos y firmas:
+
 - Guarda lo escrito en un `TextEdit`; dibuja la casilla con `combo_box` y la lista con `combo_list`.
 - Filtra con `combo_matches` y, si quieres autocompletado, aplica `combo_complete` tras cada letra.
 - Pon un valor inicial de la propia lista y una etiqueta delante que diga qué se espera.
@@ -4384,6 +6090,40 @@ pub const COMBO_ROWS: usize;
 Desenfoque progresivo en el borde de una lista o cabecera.
 
 `use dokka_ui::gradual_blur;`
+
+Ejemplo, para `src/gradual_blur.rs`:
+
+```rust
+use dokka_ui::gradual_blur::{GradualBlurProps, gradual_blur};
+use dokka_ui::scene::{BlurEdge, Color, Rect, Scene};
+use dokka_ui::theme::Theme;
+
+pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
+    let veil = gradual_blur(GradualBlurProps {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 320.0,
+            height: 80.0,
+        },
+        edge: BlurEdge::Top,
+        tint: Color::rgba(245, 245, 247, 255),
+        strength: 2.0,
+        radius: None,
+    });
+    // El resultado describe el desenfoque; lo aplica el pintor que sepa hacerlo
+    // (el de Windows de la librería no desenfoca dentro de una ventana).
+    scene.flat_panels.push(dokka_ui::scene::Panel {
+        bounds: veil.bounds,
+        corner_radius: 0.0,
+        border_width: 0.0,
+        tint: veil.tint,
+        border: veil.tint,
+    });
+}
+```
+
+Tipos y firmas:
 
 - Describe el efecto con `gradual_blur`, indicando el borde donde es más fuerte, el color de fondo y su intensidad.
 - Pinta primero el contenido, luego el desenfoque y encima los controles.

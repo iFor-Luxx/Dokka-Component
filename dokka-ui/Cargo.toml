@@ -80,3 +80,8 @@ dokka-win-text.workspace = true
 
 [lints]
 workspace = true
+
+[[example]]
+name = "componentes"
+path = "examples/componentes/main.rs"
+required-features = ["screens"]

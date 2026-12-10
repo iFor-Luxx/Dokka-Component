@@ -231,6 +231,9 @@ const guia = (slug: string) => {
   return `${u.texto}\n\n${puntos("Dónde usarlo", u.donde)}${puntos("Dónde evitarlo", u.evita)}${puntos("Cómo usarlo", u.como)}#### Referencia\n\n`
 }
 
+// Ejemplo de cada componente, el mismo archivo que se compila y se prueba.
+const ejemploDe = (slug: string) => read(`dokka-ui/examples/componentes/${slug}.rs`).replace("pub(crate) fn", "pub fn").trim()
+
 const referencia = (slug: string) => {
   const c = porSlug(slug)
   const demo = existsSync(join(root, `demos/${slug}/src/lib.rs`))
@@ -243,6 +246,12 @@ ${guia(slug)}${moduloDe(slug)}
 ${variantes(c).map((v) => `- ${v}\n`).join("")}- Módulo: \`dokka_ui::${slug}\`
 - Página con demo: /catalogo/${slug}
 - Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/tree/main/demos/${slug}/src` : ""}
+
+#### Ejemplo que compila
+
+${bloque("rust", ejemploDe(slug))}
+
+#### Firmas
 
 ${bloque("rust", apis.get(slug)!)}
 `
@@ -328,6 +337,12 @@ ${c.descripcion}${variantes(c).map((v) => ` ${v}.`).join("")}
 
 \`use dokka_ui::${slug};\`
 
+Ejemplo, para \`src/${slug}.rs\`:
+
+${bloque("rust", ejemploDe(slug))}
+
+Tipos y firmas:
+
 ${uso[slug].como.map((x: string) => `- ${x}`).join("\n")}
 
 ${bloque("rust", sinDoc(apis.get(slug)!))}
@@ -341,6 +356,10 @@ writeFileSync(
 ${reglas}
 
 ${instalacion}
+
+## Cómo usar los ejemplos
+
+Cada componente trae abajo un ejemplo que compila, con una función \`ejemplo(theme, scene)\` que añade el componente a la escena. Para verlo: guárdalo como \`src/<componente>.rs\` junto al programa completo, declara \`mod <componente>;\` en \`main.rs\` y, antes de dibujar, llama a \`<componente>::ejemplo(&theme, &mut scene)\`. Agranda \`WIDTH\` y \`HEIGHT\` para que quepa. \`app_grid\`, \`dock\`, \`menubar\`, \`page_dots\` y \`search_field\` son blancos porque van sobre el escritorio: necesitan un fondo oscuro.
 
 ## La ventana y el pintor
 
