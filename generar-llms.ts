@@ -10,6 +10,7 @@ const { componentes } = await import(`${root}/src/data/componentes.ts`)
 const d = await import(`${root}/src/data/sitio.ts`)
 const { uso } = await import(`${root}/src/data/uso.ts`)
 const i = await import(`${root}/src/data/instalacion.ts`)
+const { conexion, dependeDe } = await import(`${root}/src/data/conexion.ts`)
 const repo = "https://github.com/iFor-Luxx/Dokka-Component"
 const read = (f: string) => readFileSync(join(root, f), "utf8").replace(/\r/g, "")
 
@@ -188,6 +189,23 @@ Estructura recomendada: la lógica en \`app_core.rs\`, sin nada de \`dokka_ui\`;
 
 ${["app_core", "ui", "main"].map((n) => `\`src/${n}.rs\`:\n\n${bloque("rust", read(`dokka-ui/examples/separado/${n}.rs`).trim())}`).join("\n\n")}`
 
+const usoGeneral = `## Cómo usar un componente correctamente
+
+${d.usoCorrecto.map((p: any) => `**${p.titulo}**. ${p.texto}\n\n${p.puntos.map((x: string) => `- ${x}`).join("\n")}`).join("\n\n")}
+
+**Comprueba que quedó bien**
+
+${d.comprobacion.map((x: string) => `- ${x}`).join("\n")}`
+
+// Lo propio de cada componente; sin él no está terminado.
+function funciona(slug: string) {
+  const datos = conexion[slug]
+  if (!datos) throw new Error(`Falta la conexión de ${slug} en src/data/conexion.ts`)
+  const depende = dependeDe(read(`components/${slug}/Cargo.toml`).replace(/\r/g, ""))
+  const lista = (puntos: string[]) => puntos.map((x) => `- ${x}`).join("\n")
+  return `Para dejarlo funcionando. Depende de: ${depende.join(", ")} (todo llega con dokka-ui).\n\nTu app conecta:\n\n${lista(datos.conecta)}\n\nEl pintor necesita:\n\n${lista(datos.pintor)}`
+}
+
 const instalacion = `## Instalación
 
 ${i.dependencia.linea}
@@ -261,6 +279,10 @@ ${variantes(c).map((v) => `- ${v}\n`).join("")}- Módulo: \`dokka_ui::${slug}\`
 - Página con demo: /catalogo/${slug}
 - Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/tree/main/demos/${slug}/src` : ""}
 
+#### Para dejarlo funcionando
+
+${funciona(slug)}
+
 #### Ejemplo que compila
 
 ${bloque("rust", ejemploDe(slug))}
@@ -286,6 +308,8 @@ ${reglas}
 ${instalacion}
 
 ${comoSeUsa}
+
+${usoGeneral}
 
 ## Cómo funcionan
 
@@ -343,7 +367,7 @@ ${c.descripcion}${variantes(c).map((v) => ` ${v}.`).join("")}
 
 \`use dokka_ui::${slug};\`
 
-Ejemplo, para \`src/${slug}.rs\`:
+${funciona(slug)}\n\nEjemplo, para \`src/${slug}.rs\`:
 
 ${bloque("rust", ejemploDe(slug))}
 
@@ -364,6 +388,8 @@ ${comoSeUsa}
 ${reglas}
 
 ${instalacion}
+
+${usoGeneral}
 
 ## Cómo usar los ejemplos
 

@@ -297,6 +297,57 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+## Cómo usar un componente correctamente
+
+**1. Instalar e importar**. Una línea en Cargo.toml y un use. Con eso llega todo lo que el componente necesita.
+
+- No añadas aparte dokka-liquid, dokka-theme ni dokka-scene: vienen dentro de dokka-ui.
+- dock y menubar necesitan features = ["screens"].
+- Los colores y medidas salen del tema de la librería, dokka_ui::theme::light().
+- Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería para la interfaz. Dos tipos con el mismo nombre no son el mismo.
+
+**2. Quién hace qué**. El componente calcula qué se ve. Que funcione lo conecta tu app.
+
+- Datos: tu app los guarda y los pasa en las props; el componente no recuerda nada.
+- Clics: el componente da su zona o dice qué hay bajo el cursor; tu app decide qué pasa.
+- Teclado y rueda: los lee tu app. La ventana de la librería avisa de mover, pulsar, soltar y salir, no de teclas, rueda ni botón derecho.
+- Tiempo: el componente no tiene reloj; tu app avanza el movimiento en cada fotograma.
+- Pintado: tu app mete las piezas en la escena y llama a draw.
+
+**3. Conectar un componente animado**. Un componente que solo se dibuja sale quieto. Los nombres cambian de uno a otro; los pasos, no.
+
+- Paso 1. Guarda su movimiento junto a tu dato, uno por pieza (por ejemplo un Lens por interruptor).
+- Paso 2. Al pulsar dentro de su zona, avisa al movimiento y devuelve true para empezar a recibir fotogramas.
+- Paso 3. Al mover con el botón pulsado, avisa del arrastre.
+- Paso 4. Al soltar, que llega como Clicked, mira primero si ese componente estaba pulsado; solo entonces suéltalo y cambia tu dato.
+- Paso 5. En cada Frame, llama a tick con los segundos y devuelve su resultado: pides fotogramas solo mientras se mueve.
+- Paso 6. Al dibujar, haz primero el dibujo normal y aplica después el movimiento sobre esos mismos planos (switch_animate, segmented_animate).
+
+**4. Qué debe saber hacer el pintor**. El de la librería ya lo hace, salvo lo indicado. Si tu app usa uno propio, necesita todo lo primero.
+
+- Actualizar sitio, tamaño, color, borde y radio de cada plano en cada fotograma, sin quedarse con los del primero.
+- Respetar el orden: fondo, paneles, planos, resaltado, líneas, cursores, iconos, puntos, textos, capa, submenú y etiquetas. Los textos van encima de los iconos.
+- El orden va por tipo, no por cuándo se añade: un panel nunca tapa un texto de la escena. Lo que flota encima va en scene.overlay.
+- La escena no recorta: lo que quede fuera de una lista se filtra antes de dibujar.
+- El de Windows no dibuja contornos propios (puntas, gotas con cuello), ni la sombra y el cristal de la lente levantada, ni desenfoca dentro de la ventana: eso lo pintan las demos web.
+
+**5. Errores típicos**. Lo que suele fallar y por qué.
+
+- Sale quieto: solo se dibuja en reposo. Faltan los pasos del movimiento.
+- Se traga un clic: al soltar se da por bueno un movimiento que aún corre. Mira si estaba pulsado.
+- No termina de moverse o gasta sin parar: los fotogramas no siguen lo que devuelve tick.
+- Un texto queda tapado: el pintor dibuja los iconos encima.
+- Se espera un tipo y llega otro igual: la app tiene copias propias de la base.
+
+**Comprueba que quedó bien**
+
+- Se ve igual que en su página.
+- Al pulsarlo cambia tu dato, y al cambiar tu dato cambia el dibujo.
+- Si tiene movimiento, se mueve al pulsar y arrastrar, y se queda quieto al terminar.
+- Pulsar fuera no hace nada y el siguiente clic funciona.
+- No hay texto tapado ni nada fuera de su sitio.
+- No copiaste, redibujaste ni cambiaste el componente.
+
 ## Cómo funcionan
 
 Tu lógica → Datos → Componente → Pantalla → Clic → Tu lógica
@@ -1645,6 +1696,24 @@ la escena y dice qué control hay en cada punto.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/settings_window/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/settings_window/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-page-header, dokka-date-stepper, dokka-button, dokka-storage-bar, dokka-settings-group, dokka-sidebar, dokka-search-field, dokka-window-controls, dokka-nav-pill, dokka-gradual-blur, dokka-switch, dokka-slider, dokka-segmented-control (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda todos los valores y la página abierta.
+- Al soltar (`Clicked`), comprueba con su `hit` qué control hay en ese punto.
+- Cada interruptor, deslizador y selector se anima como en su página (`Lens`, `Swell`, `SegmentedGlide`, `Liquid`).
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La escena no tiene recorte: pasa solo las filas que caben a la vista.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -2024,6 +2093,23 @@ de la ventana es transparente: pon detrás tu imagen o tu color.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/setup_wizard/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/setup_wizard/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-checkbox, dokka-switch, dokka-button, dokka-progress-bar (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda la pantalla actual y lo marcado.
+- Al soltar (`Clicked`), comprueba con `setup_wizard_hit`; instalar es de tu app.
+- Sus interruptores usan `Lens`, con la zona que da `setup_wizard_switch`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El fondo es transparente: pon detrás tu imagen o color.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -2160,6 +2246,22 @@ Recibe el estado y el nombre de tu aplicación; no busca ni descarga nada.
 - Página con demo: /catalogo/update_window
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_window/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/update_window/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-button, dokka-progress-bar, dokka-tag (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Cambia el `UpdateState` según tu proceso.
+- Al soltar (`Clicked`), comprueba con `window_footer_hit`.
+- Las notas se desplazan con `release_notes_scroll_step`.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La escena no tiene recorte: pasa solo las filas que caben a la vista.
 
 #### Ejemplo que compila
 
@@ -2319,6 +2421,22 @@ qué dibujar y dice qué zona se pulsa.
 - Página con demo: /catalogo/control_gallery
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_gallery/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/control_gallery/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme, dokka-control-center-panel, dokka-search-field (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `gallery_hit`: categoría, control, búsqueda o Aceptar.
+- Guarda la categoría, lo escrito y el desplazamiento.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La escena no tiene recorte: pasa solo las filas que caben a la vista.
 
 #### Ejemplo que compila
 
@@ -2533,6 +2651,23 @@ decide qué panel corresponde a cada icono y lo coloca con `menubar_anchor`.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menubar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/menubar/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-battery-panel, dokka-calendar-panel, dokka-control-center-panel, dokka-gradual-blur, dokka-language-panel, dokka-menu-panel, dokka-music-panel, dokka-network-panel, dokka-spotlight, dokka-update-card, dokka-volume-panel (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `MenubarOpen`: `press` al soltar, `hover` al mover, `away` al salir y `tick` en cada fotograma.
+- `menubar_hit` dice el icono y `menubar_anchor` dónde cuelga su panel.
+- Para la animación, un `MenubarMotion` con `follow` y `tick`.
+- Cada panel que abre se conecta como en su página.
+- Necesita `features = ["screens"]`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El fondo difuminado y el cristal del panel son de la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -2739,6 +2874,23 @@ Cuadrícula de apps sin saber qué es el Launchpad.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/app_grid/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Pasa solo las apps de la página actual (`page_capacity`).
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- Al soltar (`Clicked`), comprueba con `app_at` qué app se pulsó y ábrela tú.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Los nombres son blancos: necesita un fondo oscuro o de escritorio.
+
 #### Ejemplo que compila
 
 ```rust
@@ -2852,6 +3004,22 @@ guarda la app (viene de `dokka-liquid`).
 - Página con demo: /catalogo/button
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/button/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/button/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Pasa en las props si el cursor está encima o pulsando.
+- Al soltar (`Clicked`), comprueba con `button_hit` y haz tu acción.
+- Para el cristal elástico guarda un `Liquid`: `hover`, `press`, `drag`, `release` (dice si cuenta como clic) y `apply` sobre el panel.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Con `Liquid`, el plano cambia de tamaño y color en cada fotograma.
 
 #### Ejemplo que compila
 
@@ -2992,6 +3160,19 @@ llevan y la app les pide cada fotograma.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/progress_bar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/progress_bar/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Pasa el avance de 0 a 1 cada vez que cambie.
+- En las versiones sin total (`progress_bar_busy`, `progress_spinner`), suma los segundos de cada `Frame` y pide fotogramas mientras se vea.
+
+El pintor necesita:
+
+- Devuelve iconos calculados: píntalos como iconos.
+
 #### Ejemplo que compila
 
 ```rust
@@ -3074,6 +3255,25 @@ transparente y cruza así mientras la pista cambia de color.
 - Página con demo: /catalogo/switch
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/switch/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/switch/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `Lens::at(valor)` por interruptor.
+- Al pulsar dentro de `switch_touch`, `press()`.
+- Al arrastrar, `drag(posición)` de 0 a 1.
+- Al soltar, mira `is_pressed()` antes de `release()`, que devuelve cómo quedó.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Dibuja con `switch_panels` y después aplica `switch_animate` sobre esos mismos planos.
+- Si el dato cambia desde tu app, `set(valor)`.
+
+El pintor necesita:
+
+- Dos planos seguidos, pista y tirador, que cambian de color, sitio y tamaño en cada fotograma.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 #### Ejemplo que compila
 
@@ -3162,6 +3362,24 @@ se mantiene, el tirador se abre en una lente transparente (`slider_liquid`).
 - Página con demo: /catalogo/slider
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/slider/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/slider/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al pulsar, comprueba `slider_hit`.
+- Mientras sigue pulsado, convierte el cursor con `slider_value_at` (0 a 1) y vuelve a dibujar.
+- Al soltar, deja de seguirlo y guarda el valor.
+- Para la lente guarda un `Swell`: `press`, `release` y `slider_liquid`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El tirador cambia de sitio, tamaño y color en cada fotograma.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 #### Ejemplo que compila
 
@@ -3326,6 +3544,23 @@ otro tipo, lo traduce.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/segmented_control/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/segmented_control/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `SegmentedGlide`: `press` al pulsar, `drag` al arrastrar y `release` al soltar.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Dibuja el control y aplica `segmented_animate` sobre los planos ya dibujados, o usa `segmented_liquid`.
+- `set` lo mueve desde tu app.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La pastilla cambia de tamaño y color en cada fotograma.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -3484,6 +3719,22 @@ una cápsula como el control de páginas de Apple (`control_dots`,
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_dots/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/page_dots/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `dot_at` o `control_page` y cambia de página.
+- En la cápsula, arrastrar también cambia de página con `control_page`.
+- Para la gota líquida guarda un `DotFlow`: `go(página)` y `tick`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Puntos (`scene.dots`) y su cápsula.
+- La gota con cuello (`drop_outlines`) es un contorno propio: El pintor de Windows aún no dibuja este contorno propio.
+
 #### Ejemplo que compila
 
 ```rust
@@ -3600,6 +3851,21 @@ pulsar, se enciende, se deja arrastrar como goma y vuelve.
 - Página con demo: /catalogo/nav_pill
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/nav_pill/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/nav_pill/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `nav_pill_at` qué mitad se pulsó.
+- Indica en las props qué lados se pueden usar.
+- Para el cristal elástico guarda un `Liquid`, pásalo en las props y anímalo.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Devuelve piezas sueltas: panel, resaltado, divisor e iconos. Añádelas todas.
 
 #### Ejemplo que compila
 
@@ -3720,6 +3986,20 @@ Window Controls son los tres botones redondos de la esquina de una ventana: cerr
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window_controls/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/window_controls/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Crea `TrafficButtons::new` una vez.
+- Al mover, indica en las props que el cursor está encima.
+- Al soltar (`Clicked`), comprueba con `traffic_at`: cerrar, minimizar o ampliar es tuyo.
+
+El pintor necesita:
+
+- Devuelve iconos.
+
 #### Ejemplo que compila
 
 ```rust
@@ -3804,6 +4084,22 @@ Casilla de búsqueda sin saber qué es el Launchpad.
 - Página con demo: /catalogo/search_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/search_field/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/search_field/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda lo escrito, filtra con `search_matches` y borra con `search_clear`.
+- Las sugerencias: `suggestion_menu` y `suggestion_at`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El cursor del texto va en `scene.cursors`.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
 #### Ejemplo que compila
 
@@ -3961,6 +4257,22 @@ dibuja. Tu aplicación decide quién tiene el foco y le pasa las teclas.
 - Página con demo: /catalogo/text_field
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/text_field/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/text_field/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `TextEdit` y pásale las teclas (`insert`, `backspace`, `left`, `select_all`…).
+- Al pulsar, `text_field_hit` distingue el texto de la X y `text_field_index` coloca el cursor.
+- El parpadeo del cursor lo marca tu app.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Trae `clip` y `selection`: la escena no recorta, así que acorta tú el texto que no quepa.
 
 #### Ejemplo que compila
 
@@ -4124,6 +4436,23 @@ Para que al pulsar un botón se alce una lente que se desliza a sus vecinos
 - Página con demo: /catalogo/toolbar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/toolbar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/toolbar/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-icons, dokka-liquid, dokka-dropdown-menu, dokka-gradual-blur, dokka-search-field, dokka-segmented-control (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `toolbar_hit`.
+- Lo que no cabe sale con `toolbar_overflow_rows` en un Dropdown Menu.
+- Para el cristal elástico guarda un `ToolbarPress` por grupo y aplica `toolbar_press` a la pieza dibujada.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El contenido que pasa por debajo del cristal es de la demo web.
 
 #### Ejemplo que compila
 
@@ -4419,6 +4748,19 @@ el espacio usado y la leyenda.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/storage_bar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/storage_bar/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Pasa los tamaños ya formateados y cada categoría de 0 a 1.
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+
 #### Ejemplo que compila
 
 ```rust
@@ -4552,6 +4894,20 @@ opción es redondo y de un grupo solo se elige uno.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/checkbox/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/checkbox/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `checkbox_hit`, que incluye el texto, y cambia tu dato.
+- En un grupo de opciones, deja marcada solo una.
+- La librería lo dibuja en reposo: el movimiento que se ve en la demo web es de la demo.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+
 #### Ejemplo que compila
 
 ```rust
@@ -4627,6 +4983,21 @@ contador rojo sobre un icono (`badge`).
 - Página con demo: /catalogo/tag
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tag/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/tag/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- El aviso y el contador solo se dibujan.
+- Las fichas usan un `TokenList`, que atiende las teclas.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+- El saltito del contador es de la demo web.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
 
 #### Ejemplo que compila
 
@@ -4766,6 +5137,20 @@ Todos se dibujan sobre la misma tarjeta: [`widget_card`] da el fondo y
 - Página con demo: /catalogo/widgets
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/widgets/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/widgets/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Los datos los aporta tu app; para el reloj, vuelve a dibujar cada segundo (`Tick`).
+- Música y recordatorios se pulsan con `music_widget_hit` y `reminders_widget_hit`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El pintor de Windows no desenfoca el fondo de la tarjeta.
 
 #### Ejemplo que compila
 
@@ -5098,6 +5483,23 @@ cursor y, si quiere el salto al abrir, cuánto sube cada uno.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dock/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dock/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme, dokka-tooltip (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Calcula el sitio con `dock_layout`.
+- En cada movimiento del cursor, pásalo en las props y vuelve a dibujar para la ampliación.
+- Al soltar (`Clicked`), comprueba con `dock_hit` qué icono se pulsó y ábrelo tú.
+- Escondido, dibuja `home_line` y muéstralo con `home_line_touch`.
+- Necesita `features = ["screens"]`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Va sobre el escritorio: no le pongas un fondo propio.
+
 #### Ejemplo que compila
 
 ```rust
@@ -5236,6 +5638,21 @@ anillos, una rejilla con un anillo por aparato.
 - Página con demo: /catalogo/battery_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/battery_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/battery_panel/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- Al soltar (`Clicked`), comprueba con `battery_hit`: modo, app o ajustes. El cambio lo hace tu app.
+- Los datos de batería se los das tú.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- Los textos van encima de los iconos: si no, el número queda tapado por la pila.
 
 #### Ejemplo que compila
 
@@ -5390,6 +5807,24 @@ No guarda estado ni conecta nada: recibe las redes y devuelve qué se pulsó.
 - Página con demo: /catalogo/network_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/network_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/network_panel/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme, dokka-switch (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- Al soltar (`Clicked`), comprueba con `network_hit`; buscar y conectar redes es de tu app.
+- Interruptor: guarda un `Lens`, `press` sobre `network_switch_touch`, `release` al soltar y `network_animate_switch` sobre la `Overlay` ya dibujada.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- El interruptor cambia color y posición en cada fotograma.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 #### Ejemplo que compila
 
@@ -5586,6 +6021,20 @@ En la barra el idioma es su código en texto.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/language_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/language_panel/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- Al soltar (`Clicked`), comprueba con `language_hit` y cambia tú el idioma.
+- La librería lo dibuja en reposo: el movimiento que se ve en la demo web es de la demo.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+
 #### Ejemplo que compila
 
 ```rust
@@ -5700,6 +6149,21 @@ Al estilo grande pásale la carátula preparada con [`music_panel_cover`].
 - Página con demo: /catalogo/music_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/music_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/music_panel/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `music_panel_hit`: la acción sobre el audio es tuya.
+- Un clic o arrastre en la barra se convierte en posición con `music_panel_progress`.
+- Actualiza la canción y su avance (por ejemplo con el aviso de cada segundo, `Tick`).
+
+El pintor necesita:
+
+- La tarjeta, la carátula y su `Overlay` de controles, en ese orden.
+- En carátula grande, prepara la imagen con `music_panel_cover`.
 
 #### Ejemplo que compila
 
@@ -5892,6 +6356,24 @@ el golpe y el arrastre salen de él.
 - Página con demo: /catalogo/volume_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/volume_panel/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-dropdown-menu, dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-slider, dokka-switch (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `volume_panel_hit`; el audio lo cambia tu app.
+- Mientras se arrastra, `volume_slider_value` o `volume_app_value`.
+- Guarda un `Swell` para el deslizador y un `Lens` para el silencio, ambos en las props.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- El menú de salidas es Dropdown Menu: conéctalo como en su página.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- El mezclador (`volume_mixer`) va recortado a su `area`: la escena no recorta.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 #### Ejemplo que compila
 
@@ -6109,6 +6591,21 @@ el nivel, decide cuándo mostrarlo y lo coloca con `volume_hud_bounds`.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/volume_hud/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/volume_hud/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al cambiar el volumen, calcula el nivel con `volume_hud_step`, muéstralo y escóndelo tú tras un momento.
+- No lee las teclas de volumen ni cambia el audio.
+- El de borde se arrastra: `Liquid` o `Bounce` y `tick`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El marco que se abomba (`volume_hud_edge`) es un contorno propio: El pintor de Windows aún no dibuja este contorno propio.
+
 #### Ejemplo que compila
 
 ```rust
@@ -6245,6 +6742,19 @@ prueba).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/update_card/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/update_card/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-button (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- Al soltar (`Clicked`), comprueba con `update_card_hit`; descargar es de tu app.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+
 #### Ejemplo que compila
 
 ```rust
@@ -6357,6 +6867,22 @@ No abre ni cierra nada: devuelve qué se pulsó.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/background_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/background_panel/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- Al soltar (`Clicked`), comprueba con `background_hit`: la fila abre la app y la X sale de ella; el trabajo es de tu app.
+- Con las flechas, avanza con `background_next`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -6454,6 +6980,23 @@ pulsa.
 - Página con demo: /catalogo/control_center_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/control_center_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/control_center_panel/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-model, dokka-scene, dokka-theme, dokka-slider (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `control_center_hit`; tu app cambia la red, el brillo o el sonido.
+- Mientras se arrastra un deslizador, usa `control_center_slider_value`.
+- Para las piezas elásticas usa `control_center_liquid`, avisando de pulsar, arrastrar y soltar.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- Las piezas que se funden (`Overlay::liquid` y `fused`) ya las dibuja el pintor de Windows.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 #### Ejemplo que compila
 
@@ -6717,6 +7260,18 @@ sus propios colores. Así todas las apps se ven del mismo tamaño y forma.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_tile/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/app_tile/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Nada que pulsar ni animar: llama a `app_tile` una vez por icono y guarda el resultado.
+
+El pintor necesita:
+
+- Devuelve una imagen: se pinta como un icono más.
+
 #### Ejemplo que compila
 
 ```rust
@@ -6791,6 +7346,23 @@ resultados, cuánto se han abierto los accesos y el ancho de lo escrito.
 - Página con demo: /catalogo/spotlight
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/spotlight/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/spotlight/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-scene, dokka-theme, dokka-search-field (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Tu app busca y le pasa los resultados (`filter_spotlight_items`).
+- Al soltar (`Clicked`), comprueba con `spotlight_hit`; Escape cierra.
+- Los accesos que brotan usan un `Bud`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- Los cuellos que unen las gotas (`spotlight_necks`) aún no los dibuja el pintor de Windows.
 
 #### Ejemplo que compila
 
@@ -6974,6 +7546,25 @@ pulsa una tecla y [`AlertMotion`] la hace aparecer, irse y sacudirse.
 - Página con demo: /catalogo/alert
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/alert/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/alert/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-checkbox, dokka-text-field (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `AlertMotion`: `open()` al mostrarla, `shake()` si la respuesta no vale y `close()` al salir; quítala cuando `is_gone()`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Aplica `opacity()`, `scale()` y `shift()` a lo que dibujas.
+- Al soltar (`Clicked`), comprueba con `alert_hit` qué se pulsó.
+- Pasa Intro y Escape a `alert_key`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Dibuja las piezas de `AlertParts` en orden: el velo, el cristal y encima iconos, textos y botones.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
 #### Ejemplo que compila
 
@@ -7173,6 +7764,24 @@ Con [`SheetPlace::Bottom`] sube desde abajo como en iPhone y iPad, y
 - Página con demo: /catalogo/sheet
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sheet/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/sheet/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-checkbox, dokka-dropdown-list, dokka-switch, dokka-text-field (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `SheetMotion`: `open(alto)`, `resize`, `close`, y quítala cuando `is_gone()`.
+- La inferior usa `SheetDrawer`: `press`, `drag` y `release`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Al soltar (`Clicked`), comprueba con `sheet_hit`; Intro y Escape van a `sheet_key`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Dibuja las piezas de `SheetParts` en orden: velo, cristal y contenido.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 #### Ejemplo que compila
 
@@ -7457,6 +8066,24 @@ se descarta jalándola hacia la derecha y las de una app se apilan.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/notification/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/notification/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-text-field (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `NotificationMotion::arrive` con su duración y avísale con `hover`, `press`, `drag`, `release` y `leave`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Colócala según `offset()` y `reveal()`; quítala cuando `is_gone()`.
+- Al soltar (`Clicked`), comprueba con `notification_hit`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Dibuja las piezas de `NotificationParts`; las acciones y la X solo vienen con el cursor encima.
+- Un texto no tiene opacidad propia: aplica `row_opacity` a su color.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -7718,6 +8345,20 @@ título, texto y ✕ que señala una función (`tip_above`, `tip_below`).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/tooltip/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/tooltip/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `HelpDelay`: `hover(encima)` al mover y `tick` en cada fotograma; dibuja cuando `shown()`.
+- El consejo se coloca con `tip_above` o `tip_below` y se cierra con `tip_close`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Las puntas salen de `tip_outline`: El pintor de Windows aún no dibuja este contorno propio.
+
 #### Ejemplo que compila
 
 ```rust
@@ -7836,6 +8477,23 @@ e iconos de marca elegida y chevrón.
 - Página con demo: /catalogo/menu_panel
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/menu_panel/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/menu_panel/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Ábrelo con el clic derecho. La ventana de la librería solo avisa del botón izquierdo: tu app lee el derecho por su cuenta.
+- Al mover, `menu_row_at` para resaltar y abrir submenús.
+- Al soltar (`Clicked`), comprueba con `menu_row_at`; pulsar fuera cierra.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- El submenú va en `scene.submenu`.
+- El pintor de Windows dibuja la punta como un triángulo.
 
 #### Ejemplo que compila
 
@@ -7978,6 +8636,23 @@ decide cuándo abrirlo y qué hace cada una.
 - Página con demo: /catalogo/dropdown_menu
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_menu/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dropdown_menu/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar sobre el botón, abre; `dropdown_menu_hit` da la fila y pulsar fuera cierra.
+- Para la gota guarda un `DropdownDrop`: `set(true)` o `set(false)` y `frame` para colocarla.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Con las flechas, `dropdown_menu_next`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+- El pintor de Windows aún no dibuja este contorno propio. En Windows el menú se ve rectangular redondeado, sin la gota.
 
 #### Ejemplo que compila
 
@@ -8151,6 +8826,22 @@ y `StackMotion` para abrirla desde su icono. `preview_card` las pone en fila.
 - Página con demo: /catalogo/preview_card
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/preview_card/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/preview_card/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-icons, dokka-scene, dokka-theme, dokka-popover (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `StackMotion`: `open(centro, página)` al quedarse sobre el icono, `go` para cambiar y `close` al salir.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Aplica `scale()` y `opacity()`, y deja de dibujarla cuando no `is_visible()`.
+- Las miniaturas de las ventanas las aporta tu app.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El pintor de Windows no dibuja el difuminado de abajo (`stack_blur`).
 
 #### Ejemplo que compila
 
@@ -8348,6 +9039,22 @@ El contenido lo pone quien lo usa, en tarjetas (`popover_card`).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/popover/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/popover/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Colócalo con `popover_beside` para no tapar lo que lo abrió.
+- Ciérralo al pulsar fuera.
+- Si se arrastra, pasa a `popover_detached` y atiende `popover_close`.
+- La librería lo dibuja en reposo: el movimiento que se ve en la demo web es de la demo.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La punta sale de `popover_outline`: El pintor de Windows aún no dibuja este contorno propio.
+
 #### Ejemplo que compila
 
 ```rust
@@ -8459,6 +9166,21 @@ ayuda, y una X opcional en la esquina para quien no quiera verla.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/page_header/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/page_header/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-button (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Reserva `page_header_height` arriba.
+- Si se cierra, comprueba la X con `page_header_close_bounds` y guarda que ya no salga.
+- La X puede hincharse con un `Liquid`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+
 #### Ejemplo que compila
 
 ```rust
@@ -8562,6 +9284,22 @@ resaltada, y decide cuándo abrirlo.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/dropdown_list/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/dropdown_list/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar sobre la casilla, coloca el menú con `dropdown_list_menu_bounds` y ábrelo.
+- `dropdown_list_hit` da la opción; guarda tú la elegida y cierra al pulsar fuera.
+- Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
+- La librería lo dibuja en reposo: el movimiento que se ve en la demo web es de la demo.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
+
 #### Ejemplo que compila
 
 ```rust
@@ -8657,6 +9395,25 @@ Tocar el título del calendario cambia los días por ruedas de mes y año.
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/date_picker/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/date_picker/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme, dokka-calendar-panel, dokka-date-stepper, dokka-switch, dokka-wheel-picker (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda la fecha y cambia de día o mes con `date_add` y `month_shift`.
+- Al soltar sobre la cápsula, abre el calendario o las ruedas.
+- Las ruedas y el interruptor llevan su propio `Wheel` y `Lens`: pulsar, arrastrar, soltar.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- El despliegue (`Unfold`) lo guarda tu app.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La escena no tiene recorte: pasa solo las filas que caben a la vista.
+- La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -8745,6 +9502,23 @@ columna, que la aplicación guarda y hace avanzar.
 - Página con demo: /catalogo/wheel_picker
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/wheel_picker/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/wheel_picker/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda un `Wheel` por columna.
+- Pulsar, arrastrar y soltar: `press`, `drag`, `release`.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- Lee `index()` cuando pare.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- El aplastado de las filas de arriba y abajo (`squash`) no está en la escena: el pintor lo dibuja sin él.
 
 #### Ejemplo que compila
 
@@ -8875,6 +9649,21 @@ radio de `WindowParts::frame`.
 - Página con demo: /catalogo/window
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/window/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/window/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-window-controls (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar (`Clicked`), comprueba con `window_hit`: botones, arrastre o cambio de tamaño.
+- Mover y agrandar la ventana es de tu app (`begin_drag` para moverla).
+- Pasa si está activa.
+
+El pintor necesita:
+
+- El marco, su sombra (`scene.panel_shadow`), los botones y el título.
+- Lo de dentro se ajusta a `content`: la escena no recorta.
 
 #### Ejemplo que compila
 
@@ -9012,6 +9801,24 @@ aplicación le dice qué está abierto, elegido y desplazado.
 - Página con demo: /catalogo/sidebar
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/sidebar/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/sidebar/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda la fila elegida, las secciones abiertas y el desplazamiento.
+- Al soltar (`Clicked`), comprueba con `sidebar_hit`.
+- Con las flechas, `sidebar_step`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Trae `clip`: la escena no recorta, así que no dibujes lo que quede fuera.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
 #### Ejemplo que compila
 
@@ -9209,6 +10016,23 @@ abierto y desplazado. [`table_select`], [`table_step`], [`table_sort`] y
 - Página con demo: /catalogo/table
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/table/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/table/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda orden, anchos, selección y desplazamiento.
+- Al soltar (`Clicked`), comprueba con `table_hit`: fila, triángulo, encabezado o línea de columna.
+- Aplica `table_sort`, `table_resize` (al arrastrar), `table_select` y `table_step`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Trae `clip`: la escena no recorta, así que pasa solo las filas visibles.
 
 #### Ejemplo que compila
 
@@ -9422,6 +10246,23 @@ pulsarlo se hincha, se enciende y se deja jalar (`Liquid`).
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/stepper/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/stepper/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al pulsar, mira el lado con `stepper_hit` y suma con `stepper_step`.
+- Para repetir al mantener, guarda un `StepperHold`: `press`, `release` y `tick`, que dice cuántos pasos dar.
+- El valor lo muestras tú.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- Con `Liquid`, la cápsula cambia de tamaño y color en cada fotograma.
+
 #### Ejemplo que compila
 
 ```rust
@@ -9565,6 +10406,22 @@ Todas reciben `open`, de 0 (cerrado) a 1 (abierto): tu aplicación lo anima
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/disclosure/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/disclosure/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al soltar en la zona, cambia abierto o cerrado.
+- Anima con un `Glide` de 0 a 100 y pasa `open` entre 0 y 1.
+- En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
+- El contenido que se descubre es tuyo: muéstralo hasta donde haya salido.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La escena no tiene recorte: oculta lo que aún no ha salido.
+
 #### Ejemplo que compila
 
 ```rust
@@ -9655,6 +10512,22 @@ Todo se devuelve como una lista de [`Layer`] que se pinta en orden.
 - Página con demo: /catalogo/color_well
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/color_well/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/color_well/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-popover (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Al pulsar la casilla, abre `swatch_popover` o `color_picker`.
+- Pulsa con `picker_hit` y, mientras se arrastra, calcula el color con `picker_drag`.
+- Guarda el valor como `ColorValue`.
+
+El pintor necesita:
+
+- Pinta en orden las capas que devuelve.
+- La rueda es una imagen calculada: píntala como un icono.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
 
 #### Ejemplo que compila
 
@@ -9870,6 +10743,23 @@ escrito se guarda en un [`TextEdit`].
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/combo_box/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/combo_box/src
 
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-text-field (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Guarda lo escrito en un `TextEdit` y filtra con `combo_matches`.
+- Al soltar, `combo_hit` en la casilla y `combo_list_hit` en la lista.
+- La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
+- La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
+
+El pintor necesita:
+
+- Paneles, textos e iconos: el pintor de la librería los dibuja.
+- La escena no tiene recorte: pasa solo las filas que caben a la vista.
+- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+
 #### Ejemplo que compila
 
 ```rust
@@ -10001,6 +10891,19 @@ que pasa por debajo (cabeceras, pies, listas).
 - Página con demo: /catalogo/gradual_blur
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/gradual_blur/src
 - Ejemplo completo de uso (estado, dibujo y pulsaciones): https://github.com/iFor-Luxx/Dokka-Component/tree/main/demos/gradual_blur/src
+
+#### Para dejarlo funcionando
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+
+Tu app conecta:
+
+- Nada que pulsar: descríbelo con `gradual_blur` sobre el borde que quieras.
+
+El pintor necesita:
+
+- El pintor de Windows aún no desenfoca dentro de una ventana: se ve como un panel liso.
+- Píntalo después del contenido y antes de los controles.
 
 #### Ejemplo que compila
 

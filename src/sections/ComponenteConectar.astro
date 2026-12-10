@@ -1,0 +1,37 @@
+---
+import { conexion, dependeDe } from "@/data/conexion"
+
+const { slug } = Astro.props
+const cargos = import.meta.glob("/components/*/Cargo.toml", { query: "?raw", import: "default", eager: true })
+const depende = dependeDe(cargos[`/components/${slug}/Cargo.toml`] as string)
+const datos = conexion[slug]
+// Los nombres entre acentos graves van como código.
+const trozos = (texto: string) => texto.split("`")
+const bloques = datos
+  ? [
+      { titulo: "Qué conecta tu app", puntos: datos.conecta },
+      { titulo: "Qué necesita del pintor", puntos: datos.pintor },
+    ]
+  : []
+---
+
+{datos && (
+  <section id="conectar" class="flex scroll-mt-24 flex-col gap-4">
+    <h2 class="font-serif text-3xl tracking-tight">Para dejarlo funcionando</h2>
+    <h3 class="text-base font-semibold">De qué depende</h3>
+    <p class="text-muted-foreground">
+      <span class="font-mono text-sm">{depende.join(", ")}</span>. Todo llega con <span class="font-mono text-sm">dokka-ui</span>.
+    </p>
+    {bloques.map((bloque) => (
+      <h3 class="mt-2 text-base font-semibold">{bloque.titulo}</h3>
+      <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+        {bloque.puntos.map((punto) => (
+          <li>{trozos(punto).map((trozo, i) => (i % 2 ? <code class="font-mono text-sm">{trozo}</code> : trozo))}</li>
+        ))}
+      </ul>
+    ))}
+    <p class="text-muted-foreground">
+      Los pasos generales, en <a href="/#usar-un-componente" class="underline underline-offset-4">Cómo usar un componente correctamente</a>.
+    </p>
+  </section>
+)}

@@ -1,0 +1,23 @@
+---
+import { comprobacion, usoCorrecto } from "@/data/sitio"
+---
+
+<section id="usar-un-componente" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Cómo usar un componente correctamente</h2>
+  <p class="text-muted-foreground">
+    Vale para todos. En la página de cada componente está lo que cambia: de qué depende, qué conecta tu app y qué necesita del pintor.
+  </p>
+
+  {usoCorrecto.map((parte) => (
+    <h3 class="mt-4 text-base font-semibold">{parte.titulo}</h3>
+    <p class="text-muted-foreground">{parte.texto}</p>
+    <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+      {parte.puntos.map((punto) => <li>{punto}</li>)}
+    </ul>
+  ))}
+
+  <h3 class="mt-4 text-base font-semibold">Comprueba que quedó bien</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {comprobacion.map((punto) => <li>{punto}</li>)}
+  </ul>
+</section>

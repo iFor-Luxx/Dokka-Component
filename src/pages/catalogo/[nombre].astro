@@ -4,6 +4,7 @@ import { componentes } from "@/data/componentes"
 import { uso } from "@/data/uso"
 import Docs from "@/layouts/Docs.astro"
 import Codigo from "@/sections/Codigo.astro"
+import ComponenteConectar from "@/sections/ComponenteConectar.astro"
 import ComponenteInstalar from "@/sections/ComponenteInstalar.astro"
 import ComponenteVista from "@/sections/ComponenteVista.astro"
 import CuandoUsarlo from "@/sections/CuandoUsarlo.astro"
@@ -23,6 +24,7 @@ const cuando = uso[c.slug]
   {cuando && <CuandoUsarlo slug={c.slug} uso={cuando} />}
   {cuando && <Separator />}
   <ComponenteInstalar slug={c.slug} />
+  <ComponenteConectar slug={c.slug} />
   {c.disponible && <Separator />}
   {c.disponible && <Codigo slug={c.slug} />}
   {cuando?.props && <Separator />}

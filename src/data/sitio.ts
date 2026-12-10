@@ -99,6 +99,74 @@ export const reglasDeUso = [
 
 export const ordenParaIA = "Usa la librería de https://dokkaui.pages.dev/llms.txt para toda la interfaz. No diseñes ni modifiques componentes; tú solo pones la lógica."
 
+// "Cómo usar un componente correctamente": la web y los llms*.txt.
+export const usoCorrecto = [
+  {
+    titulo: "1. Instalar e importar",
+    texto: "Una línea en Cargo.toml y un use. Con eso llega todo lo que el componente necesita.",
+    puntos: [
+      "No añadas aparte dokka-liquid, dokka-theme ni dokka-scene: vienen dentro de dokka-ui.",
+      "dock y menubar necesitan features = [\"screens\"].",
+      "Los colores y medidas salen del tema de la librería, dokka_ui::theme::light().",
+      "Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería para la interfaz. Dos tipos con el mismo nombre no son el mismo.",
+    ],
+  },
+  {
+    titulo: "2. Quién hace qué",
+    texto: "El componente calcula qué se ve. Que funcione lo conecta tu app.",
+    puntos: [
+      "Datos: tu app los guarda y los pasa en las props; el componente no recuerda nada.",
+      "Clics: el componente da su zona o dice qué hay bajo el cursor; tu app decide qué pasa.",
+      "Teclado y rueda: los lee tu app. La ventana de la librería avisa de mover, pulsar, soltar y salir, no de teclas, rueda ni botón derecho.",
+      "Tiempo: el componente no tiene reloj; tu app avanza el movimiento en cada fotograma.",
+      "Pintado: tu app mete las piezas en la escena y llama a draw.",
+    ],
+  },
+  {
+    titulo: "3. Conectar un componente animado",
+    texto: "Un componente que solo se dibuja sale quieto. Los nombres cambian de uno a otro; los pasos, no.",
+    puntos: [
+      "Paso 1. Guarda su movimiento junto a tu dato, uno por pieza (por ejemplo un Lens por interruptor).",
+      "Paso 2. Al pulsar dentro de su zona, avisa al movimiento y devuelve true para empezar a recibir fotogramas.",
+      "Paso 3. Al mover con el botón pulsado, avisa del arrastre.",
+      "Paso 4. Al soltar, que llega como Clicked, mira primero si ese componente estaba pulsado; solo entonces suéltalo y cambia tu dato.",
+      "Paso 5. En cada Frame, llama a tick con los segundos y devuelve su resultado: pides fotogramas solo mientras se mueve.",
+      "Paso 6. Al dibujar, haz primero el dibujo normal y aplica después el movimiento sobre esos mismos planos (switch_animate, segmented_animate).",
+    ],
+  },
+  {
+    titulo: "4. Qué debe saber hacer el pintor",
+    texto: "El de la librería ya lo hace, salvo lo indicado. Si tu app usa uno propio, necesita todo lo primero.",
+    puntos: [
+      "Actualizar sitio, tamaño, color, borde y radio de cada plano en cada fotograma, sin quedarse con los del primero.",
+      "Respetar el orden: fondo, paneles, planos, resaltado, líneas, cursores, iconos, puntos, textos, capa, submenú y etiquetas. Los textos van encima de los iconos.",
+      "El orden va por tipo, no por cuándo se añade: un panel nunca tapa un texto de la escena. Lo que flota encima va en scene.overlay.",
+      "La escena no recorta: lo que quede fuera de una lista se filtra antes de dibujar.",
+      "El de Windows no dibuja contornos propios (puntas, gotas con cuello), ni la sombra y el cristal de la lente levantada, ni desenfoca dentro de la ventana: eso lo pintan las demos web.",
+    ],
+  },
+  {
+    titulo: "5. Errores típicos",
+    texto: "Lo que suele fallar y por qué.",
+    puntos: [
+      "Sale quieto: solo se dibuja en reposo. Faltan los pasos del movimiento.",
+      "Se traga un clic: al soltar se da por bueno un movimiento que aún corre. Mira si estaba pulsado.",
+      "No termina de moverse o gasta sin parar: los fotogramas no siguen lo que devuelve tick.",
+      "Un texto queda tapado: el pintor dibuja los iconos encima.",
+      "Se espera un tipo y llega otro igual: la app tiene copias propias de la base.",
+    ],
+  },
+]
+
+export const comprobacion = [
+  "Se ve igual que en su página.",
+  "Al pulsarlo cambia tu dato, y al cambiar tu dato cambia el dibujo.",
+  "Si tiene movimiento, se mueve al pulsar y arrastrar, y se queda quieto al terminar.",
+  "Pulsar fuera no hace nada y el siguiente clic funciona.",
+  "No hay texto tapado ni nada fuera de su sitio.",
+  "No copiaste, redibujaste ni cambiaste el componente.",
+]
+
 // Las funciones del servidor MCP, en el orden en que se usan.
 export const funcionesMcp = [
   { nombre: "crear_proyecto", descripcion: "Crea una app de Windows nueva que ya compila, con la librería puesta." },
