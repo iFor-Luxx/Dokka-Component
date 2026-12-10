@@ -7,7 +7,7 @@ use dokka_nav_pill::{
     Liquid, NavHalf, NavPillIcons, nav_pill_divider, nav_pill_highlight, nav_pill_icons,
     nav_pill_panel,
 };
-use dokka_scene::{Color, Drawing, Icon, IconImage, Panel, Rect, Shape, Text, TextAlign};
+use dokka_scene::{Color, Drawing, Icon, IconImage, Panel, Rect, Shape, Size, Text, TextAlign};
 use dokka_theme::Theme;
 use dokka_wheel_picker::{Wheel, WheelColumn, wheel_columns};
 
@@ -124,6 +124,15 @@ pub fn calendar_height(props: &CalendarProps<'_>) -> f32 {
     let (first, days, _) = month_layout(props.shown, props.monday_first);
     let weeks = (first + days).div_ceil(7);
     FIRST_DAY_Y + CELL_HEIGHT * f32::from(weeks.saturating_sub(1)) + BOTTOM
+}
+
+/// Tamaño que cabe cualquier mes (seis semanas), para reservar sitio antes de
+/// saber cuál se muestra. El de un mes concreto es `calendar_panel_size`.
+pub fn calendar_size() -> Size {
+    Size {
+        width: CALENDAR_WIDTH,
+        height: FIRST_DAY_Y + CELL_HEIGHT * 5.0 + BOTTOM,
+    }
 }
 
 /// Centro de las ruedas de mes y año, para el calendario en (`x`, `y`).

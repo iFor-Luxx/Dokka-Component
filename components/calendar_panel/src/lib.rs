@@ -11,14 +11,14 @@ mod view;
 
 pub use calendar::{
     CALENDAR_WIDTH, CalendarHit, CalendarProps, MONTH_WIDTHS, calendar, calendar_height,
-    calendar_hit, calendar_wheels_center,
+    calendar_hit, calendar_size, calendar_wheels_center,
 };
 pub use dokka_nav_pill::{Liquid, NavHalf, NavPillIcons};
 pub use dokka_wheel_picker::{
     WHEEL_HEIGHT, Wheel, WheelColumn, WheelParts, wheel_column_at, wheel_columns, wheel_offset,
 };
 pub use month::{calendar_month, month_names};
-pub use navigation::{calendar_hovered, calendar_nav_pill, calendar_pill_props};
+pub use navigation::{calendar_hovered, calendar_nav_pill, calendar_pill_props, calendar_step};
 pub use parts::{Parts, faded};
 pub use props::{CalendarMonth, Date};
 pub use view::{CalendarPanel, calendar_panel, calendar_panel_size};

@@ -44,3 +44,29 @@ pub struct Scene {
     /// vale `None` y se ve igual que hoy.
     pub header_veil: Option<HeaderVeil>,
 }
+
+impl Scene {
+    /// Escena visible y sin nada más que su fondo: la app añade lo que dibuje.
+    pub fn new(panel: Panel) -> Self {
+        Self {
+            panel,
+            panel_shadow: None,
+            panels: Vec::new(),
+            flat_panels: Vec::new(),
+            icons: Vec::new(),
+            dots: Vec::new(),
+            dividers: Vec::new(),
+            cursors: Vec::new(),
+            thumbnails: Vec::new(),
+            labels: Vec::new(),
+            texts: Vec::new(),
+            highlight: None,
+            overlay: None,
+            submenu: None,
+            opacity: 1.0,
+            scale: 1.0,
+            blur: 0.0,
+            header_veil: None,
+        }
+    }
+}

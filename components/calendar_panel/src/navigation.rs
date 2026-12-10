@@ -35,6 +35,15 @@ pub fn calendar_hovered(x: f32, y: f32, px: f32, py: f32) -> Option<NavHalf> {
     nav_pill_at(&calendar_pill_props(x, y, None), px, py)
 }
 
+/// Paso de mes si el punto (`px`, `py`) cae en la píldora del calendario con
+/// su esquina en (`x`, `y`): el nuevo desfase respecto al mes actual.
+pub fn calendar_step(offset: i32, x: f32, y: f32, px: f32, py: f32) -> Option<i32> {
+    match calendar_hovered(x, y, px, py)? {
+        NavHalf::Previous => Some(offset - 1),
+        NavHalf::Next => Some(offset + 1),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -60,5 +69,10 @@ mod tests {
         let right = calendar_hit(0.0, 0.0, &props, pill.x + pill.width - 2.0, y);
         assert_eq!(left, Some(CalendarHit::Previous));
         assert_eq!(right, Some(CalendarHit::Next));
+        assert_eq!(calendar_step(0, 0.0, 0.0, pill.x + 2.0, y), Some(-1));
+        assert_eq!(
+            calendar_step(0, 0.0, 0.0, pill.x + pill.width - 2.0, y),
+            Some(1)
+        );
     }
 }

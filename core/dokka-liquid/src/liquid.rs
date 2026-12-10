@@ -107,6 +107,38 @@ impl Liquid {
         self.aim();
     }
 
+    /// Como `release`, pero el clic solo cuenta dentro de la forma redondeada,
+    /// de modo que las esquinas vacías de un círculo no responden.
+    pub fn release_rounded(&mut self, rest: Rect, rest_radius: f32, x: f32, y: f32) -> bool {
+        if !self.is_held() {
+            return false;
+        }
+        let (now, radius) = (self.bounds(rest), self.corner_radius(rest, rest_radius));
+        self.release(rest, x, y) && inside_rounded(now, radius, x, y)
+    }
+
+    /// Tamaño actual respecto al reposo.
+    pub fn scale(&self) -> f32 {
+        self.scale.value
+    }
+
+    /// Radio dibujado ahora: el de reposo escalado, sin pasar la mitad del lado
+    /// menor (un círculo sigue siendo círculo).
+    pub fn corner_radius(&self, rest: Rect, rest_radius: f32) -> f32 {
+        let now = self.bounds(rest);
+        let most = now.width.min(now.height).max(0.0) / 2.0;
+        (rest_radius * self.scale.value).clamp(0.0, most)
+    }
+
+    /// `true` si no está en reposo: con el cursor, pulsada o aún moviéndose.
+    pub fn is_active(&self) -> bool {
+        let resting = Self {
+            reduced_motion: self.reduced_motion,
+            ..Self::default()
+        };
+        *self != resting
+    }
+
     /// `true` mientras se mantiene pulsada.
     pub fn is_held(&self) -> bool {
         self.grip.is_some()
@@ -240,6 +272,14 @@ impl Liquid {
     }
 }
 
+/// `true` si el punto cae en el rectángulo redondeado.
+fn inside_rounded(area: Rect, radius: f32, x: f32, y: f32) -> bool {
+    let half = (area.width / 2.0, area.height / 2.0);
+    let dx = (x - area.x - half.0).abs() - (half.0 - radius);
+    let dy = (y - area.y - half.1).abs() - (half.1 - radius);
+    dx.max(0.0).hypot(dy.max(0.0)) <= radius
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -303,6 +343,17 @@ mod tests {
             liquid.flex(rest).width / side
         };
         assert!(grown(66.0) > grown(144.0) && grown(144.0) > 1.0);
+    }
+
+    #[test]
+    fn the_corner_of_a_circle_is_not_a_click() {
+        let mut liquid = Liquid::default();
+        assert!(!liquid.is_active());
+        liquid.press(22.0, 22.0);
+        assert!(liquid.is_active());
+        assert!(!liquid.release_rounded(REST, 22.0, 1.0, 1.0));
+        liquid.press(22.0, 22.0);
+        assert!(liquid.release_rounded(REST, 22.0, 22.0, 22.0));
     }
 
     #[test]

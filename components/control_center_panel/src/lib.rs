@@ -29,8 +29,8 @@ mod view;
 pub use dokka_liquid::{Liquid, fluid_blend, fuse};
 pub use dokka_slider::Swell;
 pub use hit::{
-    control_center_brightness_value, control_center_hit, control_center_piece_at,
-    control_center_slider_value,
+    control_center_brightness_value, control_center_hit, control_center_liquid_at,
+    control_center_piece_at, control_center_slider_value,
 };
 pub use icons::ControlCenterIcons;
 pub use liquid::{FUSE_BLEND, FUSE_REACH, control_center_liquid, control_center_rest};

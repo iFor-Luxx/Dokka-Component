@@ -1,3 +1,4 @@
+use super::liquid::control_center_rest;
 use dokka_model::ControlItem;
 use dokka_scene::Rect;
 
@@ -96,6 +97,20 @@ pub fn control_center_hit(
 
 fn contains(area: Rect, x: f32, y: f32) -> bool {
     x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height
+}
+
+/// Pieza de cristal bajo el punto, por su zona en reposo (también el fondo de
+/// la música, no solo sus botones). `None` sobre los deslizadores, la burbuja
+/// de editar o el vacío. Es la que se le pasa a `Liquid::press`.
+pub fn control_center_liquid_at(
+    bounds: Rect,
+    props: &ControlCenterProps,
+    x: f32,
+    y: f32,
+) -> Option<ControlItem> {
+    ControlItem::FACTORY_ORDER.into_iter().find(|item| {
+        control_center_rest(bounds, props, *item).is_some_and(|rest| contains(rest, x, y))
+    })
 }
 
 /// Nivel de Sonido que corresponde a `x` mientras se arrastra, aunque el
