@@ -175,7 +175,13 @@ const reglas = `## Notas para generar código
 - El pintor de Windows dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Los efectos que las demos calculan en el navegador, como ondas o desenfoques dentro de una tarjeta, no forman parte de él.
 - Usa solo las funciones y tipos que aparecen en la referencia.`
 
-const comoSeUsa = `## Cómo se usa
+const comoSeUsa = `## Qué viene al instalar
+
+${d.alInstalar.map((b: any) => `${b.titulo}:
+
+${b.puntos.map((p: string) => `- ${p}`).join("\n")}`).join("\n\n")}
+
+## Cómo se usa
 
 La librería pone la interfaz y tu aplicación pone la lógica. Se importa y se usa: no se diseña nada.
 

@@ -13,7 +13,7 @@ La interfaz ya está hecha. Tú solo la colocas y la conectas con la lógica.
 - No inventes una interfaz propia para algo que la librería ya tiene.
 - La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.
 - La lógica no importa nada de la librería.
-- Si a la interfaz le falta algo, se añade en la librería, no en tu app.
+- Si a la interfaz le falta algo, no lo escribas en tu app ni copies las demos: avisa para que se añada en la librería.
 - No inventes funciones, props ni componentes: usa solo los que aparecen en la documentación.
 
 ## Pasos

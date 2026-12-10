@@ -89,12 +89,32 @@ export const reparto = [
   { que: "Acciones", libreria: "Dice qué hay bajo el cursor.", app: "Decide qué pasa al pulsar." },
 ]
 
+export const alInstalar = [
+  {
+    titulo: "Llega con el componente",
+    puntos: [
+      "Su dibujo: formas, medidas, colores y textos.",
+      "Qué hay bajo el cursor, para saber qué se pulsó.",
+      "El cálculo de sus movimientos. Tu app lo avanza en cada fotograma.",
+      "El pintor de Windows, que dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Úsalo tal cual: no hace falta escribir otro.",
+    ],
+  },
+  {
+    titulo: "No llega todavía",
+    puntos: [
+      "Algunos efectos de cristal, sombras y animaciones, que solo están en la demo web.",
+      "Los iconos y datos de muestra de las demos: los pone tu app.",
+      "La página de cada componente dice cuáles le tocan, en «Solo está en su demo web».",
+    ],
+  },
+]
+
 export const reglasDeUso = [
   "Usa los componentes tal cual: no los copies, no los redibujes ni cambies sus colores, formas o medidas.",
   "No inventes una interfaz propia para algo que la librería ya tiene.",
   "La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.",
   "La lógica no importa nada de la librería.",
-  "Si a la interfaz le falta algo, se añade en la librería, no en tu app.",
+  "Si a la interfaz le falta algo, no lo escribas en tu app ni copies las demos: avisa para que se añada en la librería.",
 ]
 
 export const ordenParaIA = "Usa la librería de https://dokkaui.pages.dev/llms.txt para toda la interfaz. No diseñes ni modifiques componentes; tú solo pones la lógica."
