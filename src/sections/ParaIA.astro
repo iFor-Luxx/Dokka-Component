@@ -1,14 +1,15 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
-import { conectarClaude, conectarOtros, instalarMcp, instalarSkill } from "@/data/instalacion"
+import { conectarClaude, conectarOpenCode, conectarOtros, instalarMcp, instalarSkill } from "@/data/instalacion"
 import { funcionesMcp, ordenParaIA } from "@/data/sitio"
 
 const mcp = [{ id: "mcp", label: "Terminal", cmd: instalarMcp }]
 const conectar = [
   { id: "claude", label: "Claude Code", cmd: conectarClaude },
+  { id: "opencode", label: "OpenCode", cmd: conectarOpenCode },
   { id: "otros", label: "Otras herramientas", cmd: conectarOtros },
 ]
-const skill = [{ id: "skill", label: "Claude Code", cmd: instalarSkill }]
+const skill = [{ id: "skill", label: "Claude Code y OpenCode", cmd: instalarSkill }]
 const orden = [{ id: "orden", label: "para tu IA", cmd: ordenParaIA }]
 ---
 

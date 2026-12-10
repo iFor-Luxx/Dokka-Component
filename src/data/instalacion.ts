@@ -24,6 +24,7 @@ export const dependencia = {
 // Lo que instala un asistente de IA: el servidor MCP y la Skill.
 export const instalarMcp = `cargo install --git ${repositorio}.git dokka-mcp`
 export const conectarClaude = "claude mcp add dokka -- dokka-mcp"
+export const conectarOpenCode = "opencode mcp add dokka -- dokka-mcp"
 export const conectarOtros = `{
   "mcpServers": {
     "dokka": { "command": "dokka-mcp" }
