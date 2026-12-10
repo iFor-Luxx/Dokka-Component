@@ -40,7 +40,21 @@ pub struct InstallerPhoto<'a> {
     pub radius: f32,
 }
 
-/// Dibuja la escena del instalador en su única ventana.
+impl InstallerPhoto<'static> {
+    /// Fondo liso de un color, sin foto ni margen: lo normal en una app.
+    pub fn solid(color: Color, width: f32, height: f32, radius: f32) -> Self {
+        Self {
+            bytes: &[],
+            fallback: color,
+            width,
+            height,
+            margin: 0.0,
+            radius,
+        }
+    }
+}
+
+/// Dibuja la escena en una única ventana: la del instalador o la de una app.
 pub struct InstallerRenderer {
     photo: SpriteVisual,
     photo_placed: bool,

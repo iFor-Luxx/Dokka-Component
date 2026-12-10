@@ -27,6 +27,28 @@ pub struct InstallerEntryData<'a> {
     pub ease_y2: f32,
 }
 
+impl InstallerEntryData<'static> {
+    /// Sin animación de entrada: la ventana aparece ya en su estado final.
+    pub fn none() -> Self {
+        Self {
+            fondo: &[],
+            izquierda: &[],
+            derecha: &[],
+            travel: 0.0,
+            blur_max: 0.0,
+            mountains_seconds: 0.0,
+            photo_fade_seconds: 0.0,
+            content_delay_seconds: 0.0,
+            content_seconds: 0.0,
+            rise: 0.0,
+            ease_x1: 0.0,
+            ease_y1: 0.0,
+            ease_x2: 1.0,
+            ease_y2: 1.0,
+        }
+    }
+}
+
 /// `true` si Windows tiene desactivadas las animaciones del área de cliente:
 /// se muestra el estado final sin entrada.
 pub(crate) fn animations_disabled() -> bool {

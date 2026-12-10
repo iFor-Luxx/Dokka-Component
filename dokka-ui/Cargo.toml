@@ -1,0 +1,82 @@
+[package]
+name = "dokka-ui"
+description = "Dokka Components UI: la base, los componentes y el pintor de Windows en una sola dependencia."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Las dos pantallas completas. Van apagadas porque su nombre de crate es común
+# y casi siempre la app tiene las suyas.
+screens = ["dep:dokka-dock", "dep:dokka-menubar"]
+
+[dependencies]
+dokka-icons.workspace = true
+dokka-liquid.workspace = true
+dokka-model.workspace = true
+dokka-scene.workspace = true
+dokka-theme.workspace = true
+dokka-alert = { path = "../components/alert" }
+dokka-app-grid = { path = "../components/app_grid" }
+dokka-app-tile = { path = "../components/app_tile" }
+dokka-background-panel = { path = "../components/background_panel" }
+dokka-battery-panel = { path = "../components/battery_panel" }
+dokka-button = { path = "../components/button" }
+dokka-calendar-panel = { path = "../components/calendar_panel" }
+dokka-checkbox = { path = "../components/checkbox" }
+dokka-color-well = { path = "../components/color_well" }
+dokka-combo-box = { path = "../components/combo_box" }
+dokka-control-center-panel = { path = "../components/control_center_panel" }
+dokka-control-gallery = { path = "../components/control_gallery" }
+dokka-date-picker = { path = "../components/date_picker" }
+dokka-date-stepper = { path = "../components/date_stepper" }
+dokka-disclosure = { path = "../components/disclosure" }
+dokka-dock = { path = "../components/dock", optional = true }
+dokka-dropdown-list = { path = "../components/dropdown_list" }
+dokka-dropdown-menu = { path = "../components/dropdown_menu" }
+dokka-gradual-blur = { path = "../components/gradual_blur" }
+dokka-language-panel = { path = "../components/language_panel" }
+dokka-menu-panel = { path = "../components/menu_panel" }
+dokka-menubar = { path = "../components/menubar", optional = true }
+dokka-music-panel = { path = "../components/music_panel" }
+dokka-nav-pill = { path = "../components/nav_pill" }
+dokka-network-panel = { path = "../components/network_panel" }
+dokka-notification = { path = "../components/notification" }
+dokka-page-dots = { path = "../components/page_dots" }
+dokka-page-header = { path = "../components/page_header" }
+dokka-popover = { path = "../components/popover" }
+dokka-preview-card = { path = "../components/preview_card" }
+dokka-progress-bar = { path = "../components/progress_bar" }
+dokka-search-field = { path = "../components/search_field" }
+dokka-segmented-control = { path = "../components/segmented_control" }
+dokka-settings-group = { path = "../components/settings_group" }
+dokka-settings-window = { path = "../components/settings_window" }
+dokka-setup-wizard = { path = "../components/setup_wizard" }
+dokka-sheet = { path = "../components/sheet" }
+dokka-sidebar = { path = "../components/sidebar" }
+dokka-slider = { path = "../components/slider" }
+dokka-spotlight = { path = "../components/spotlight" }
+dokka-stepper = { path = "../components/stepper" }
+dokka-storage-bar = { path = "../components/storage_bar" }
+dokka-switch = { path = "../components/switch" }
+dokka-table = { path = "../components/table" }
+dokka-tag = { path = "../components/tag" }
+dokka-text-field = { path = "../components/text_field" }
+dokka-toolbar = { path = "../components/toolbar" }
+dokka-tooltip = { path = "../components/tooltip" }
+dokka-update-card = { path = "../components/update_card" }
+dokka-update-window = { path = "../components/update_window" }
+dokka-volume-hud = { path = "../components/volume_hud" }
+dokka-volume-panel = { path = "../components/volume_panel" }
+dokka-wheel-picker = { path = "../components/wheel_picker" }
+dokka-widgets = { path = "../components/widgets" }
+dokka-window = { path = "../components/window" }
+dokka-window-controls = { path = "../components/window_controls" }
+
+[target.'cfg(windows)'.dependencies]
+dokka-win-composition = { path = "../render/dokka-win-composition" }
+dokka-win-surface.workspace = true
+dokka-win-text.workspace = true
+
+[lints]
+workspace = true

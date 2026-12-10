@@ -15,10 +15,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, HTCAPTION, HWND_NOTOPMOST, HWND_TOPMOST, IDC_ARROW, LoadCursorW,
     RegisterClassExW, SW_SHOWNORMAL, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SendMessageW,
-    SetWindowPos, ShowWindow, WM_NCLBUTTONDOWN, WS_EX_APPWINDOW, WS_EX_NOREDIRECTIONBITMAP,
-    WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU,
+    SetWindowPos, SetWindowTextW, ShowWindow, WM_NCLBUTTONDOWN, WS_EX_APPWINDOW,
+    WS_EX_NOREDIRECTIONBITMAP, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU,
 };
-use windows::core::{BOOL, Error, w};
+use windows::core::{BOOL, Error, HSTRING, w};
 
 use crate::SurfaceError;
 use crate::window_procedure::window_procedure;
@@ -60,6 +60,13 @@ impl InstallerWindow {
         self.margin = margin;
         self.placed = true;
         Ok(())
+    }
+
+    /// Nombre de la ventana en la barra de tareas y al cambiar de app. Si no se
+    /// pone, es "Dokka".
+    pub fn set_title(&self, title: &str) -> std::result::Result<(), SurfaceError> {
+        // SAFETY: la ventana es propia y la cadena vive durante la llamada.
+        unsafe { SetWindowTextW(self.window, &HSTRING::from(title)) }.map_err(SurfaceError::from)
     }
 
     /// Muestra la ventana; si ya estaba visible, la trae al frente.
