@@ -1143,7 +1143,7 @@ El pintor necesita:
 
 Solo está en su demo web (demos/settings_window/src):
 
-- La sombra y el cristal de la lente levantada (`paint_lifted`).
+- Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.
 
 Ejemplo, para `src/settings_window.rs`:
 
@@ -1391,7 +1391,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/setup_wizard/src):
 
-- La sombra y el cristal de la lente levantada (`paint_lifted`).
+- Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.
+- La instalación simulada, 3,5 s.
 
 Ejemplo, para `src/setup_wizard.rs`:
 
@@ -1486,6 +1487,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La escena no tiene recorte: pasa solo las filas que caben a la vista.
+
+Solo está en su demo web (demos/update_window/src):
+
+- La descarga simulada, 4 s.
 
 Ejemplo, para `src/update_window.rs`:
 
@@ -1591,6 +1596,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La escena no tiene recorte: pasa solo las filas que caben a la vista.
+
+Solo está en su demo web (demos/control_gallery/src):
+
+- El parpadeo del cursor, cada 530 ms.
 
 Ejemplo, para `src/control_gallery.rs`:
 
@@ -1756,7 +1765,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/menubar/src):
 
-- El fondo difuminado o en bloque, la sombra y el cristal de los paneles que se transforman (`stage.rs`, `app_menu.rs`).
+- El fondo difuminado o en bloque (`stage.rs`).
+- Los paneles que se transforman, en cristal (`stage.rs`, `app_menu.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
 
 Ejemplo, para `src/menubar.rs`:
 
@@ -1897,6 +1908,12 @@ El pintor necesita:
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Los nombres son blancos: necesita un fondo oscuro o de escritorio.
 
+Solo está en su demo web (demos/app_grid/src):
+
+- El parpadeo del cursor, cada 530 ms.
+- El deslizamiento entre páginas y su empujón en el extremo: media onda con las medidas del tema (`lib.rs`).
+- El velo sobre el fondo (`paint_veil`).
+
 Ejemplo, para `src/app_grid.rs`:
 
 ```rust
@@ -1981,7 +1998,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/button/src):
 
-- El cristal y la sombra del botón redondo (`lib.rs`).
+- El botón redondo se pinta como gota (`paint_drop`).
+- Sombra: negra con alfa 55, desenfoque 18 y caída 5.
 
 Ejemplo, para `src/button.rs`:
 
@@ -2079,6 +2097,10 @@ El pintor necesita:
 
 - Devuelve iconos calculados: píntalos como iconos.
 
+Solo está en su demo web (demos/progress_bar/src):
+
+- Nada propio: la demo solo pone el fondo y los datos de muestra.
+
 Ejemplo, para `src/progress_bar.rs`:
 
 ```rust
@@ -2143,7 +2165,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/switch/src):
 
-- La lente: desenfoque 7 de lo de detrás, con brillo y filo (`paint_drop`), y sombra negra con alfa 60 según lo levantada, desenfoque 10 y caída 4 (`lib.rs`).
+- La lente: gota de cristal que desenfoca 7 lo de detrás, con brillo y filo (`paint_drop`).
+- Su sombra: negra con alfa 60 según lo levantada, desenfoque 10 y caída 4.
 
 Ejemplo, para `src/switch.rs`:
 
@@ -2318,8 +2341,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/segmented_control/src):
 
-- El cristal y la sombra de la pastilla (`lib.rs`).
+- La pastilla en cristal, con sombra (`lib.rs`).
 - El texto partido por el borde de la lente, ampliado por dentro (`labels.rs`).
+- El saltito al marcar varias: usa el `Glide` de la librería; quien lo conecta es la demo (`toggles.rs`). Va de -10 a 0.
 
 Ejemplo, para `src/segmented_control.rs`:
 
@@ -2435,7 +2459,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/page_dots/src):
 
-- El cristal por capas de la cápsula (`glass.rs`) y la gota líquida (`lib.rs`).
+- La cápsula por capas (`glass.rs`): desenfoque 1,3, color avivado 1,12 y el borde curva 14.
+- Sombra: negra con alfa 38, desenfoque 20 y caída 6.
+- La gota líquida (`paint_fluid`).
+- El paso de los puntos: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).
 
 Ejemplo, para `src/page_dots.rs`:
 
@@ -2520,7 +2547,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/nav_pill/src):
 
-- El cristal y la sombra de la cápsula (`lib.rs`).
+- La cápsula en cristal (`paint_drop`).
+- Sombra que crece al encenderse: alfa de 45 a 70, desenfoque de 14 a 24 y caída de 4 a 7, según `Liquid::glow`.
 
 Ejemplo, para `src/nav_pill.rs`:
 
@@ -2611,6 +2639,10 @@ El pintor necesita:
 
 - Devuelve iconos.
 
+Solo está en su demo web (demos/window_controls/src):
+
+- Nada propio: la demo solo pone el fondo y los datos de muestra.
+
 Ejemplo, para `src/window_controls.rs`:
 
 ```rust
@@ -2677,7 +2709,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/search_field/src):
 
-- El cristal de la casilla y de las sugerencias (`sidebar.rs`, `toolbar.rs`).
+- La casilla y las sugerencias, en cristal (`sidebar.rs`, `toolbar.rs`).
+- Sombras: alfa 60, desenfoque 28 y caída 10 en Ajustes; 50, 18 y 6 en la barra.
+- La aparición de las sugerencias: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).
+- El parpadeo del cursor, cada 530 ms.
 
 Ejemplo, para `src/search_field.rs`:
 
@@ -2794,7 +2829,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/text_field/src):
 
-- El cristal del campo y su sombra (`paint.rs`).
+- El campo en cristal (`paint.rs`).
+- Sombra: negra con alfa 60, desenfoque 24 y caída 8.
+- El parpadeo del cursor, cada 530 ms.
+- El doble clic, hasta 400 ms entre los dos.
 
 Ejemplo, para `src/text_field.rs`:
 
@@ -2903,7 +2941,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/toolbar/src):
 
-- El cristal de los grupos y del menú, la sombra y el difuminado de la barra (`paint.rs`, `menu.rs`).
+- Los grupos y el menú en cristal (`paint.rs`, `menu.rs`).
+- Sombras: alfa 80, desenfoque 40 y caída 18 en la ventana; 36, 14 y 4 en los grupos; 60, 28 y 10 en el menú.
+- El difuminado de la barra y lo que pasa por debajo (`paint_gradual_blur`).
+- Desplegar el buscador: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 - Los iconos de los botones de muestra (`groups.rs`).
 
 Ejemplo, para `src/toolbar.rs`:
@@ -3101,6 +3142,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 
+Solo está en su demo web (demos/storage_bar/src):
+
+- La tarjeta de cristal de detrás (`paint_glass`), solo de escenario.
+
 Ejemplo, para `src/storage_bar.rs`:
 
 ```rust
@@ -3197,6 +3242,10 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 
+Solo está en su demo web (demos/checkbox/src):
+
+- Nada propio: la demo solo pone el fondo y los datos de muestra.
+
 Ejemplo, para `src/checkbox.rs`:
 
 ```rust
@@ -3255,7 +3304,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/tag/src):
 
-- El cristal y el salto del contador (`counter.rs`, `notices.rs`).
+- El contador y los avisos en cristal (`counter.rs`, `notices.rs`).
+- Sombra: negra con alfa 70, desenfoque 22 y caída 8.
+- El saltito del contador, con `Bounce` de la librería.
 
 Ejemplo, para `src/tag.rs`:
 
@@ -3356,6 +3407,12 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El pintor de Windows no desenfoca el fondo de la tarjeta.
+
+Solo está en su demo web (demos/widgets/src):
+
+- El escritorio con su velo y la sombra de cada widget: negra con alfa 70, desenfoque 30 y caída 10 (`stage.rs`).
+- El cambio de tamaño: usa el `Glide` de la librería; quien lo conecta es la demo (`stage.rs`).
+- La entrada de los datos, tras 1,2 s.
 
 Ejemplo, para `src/widgets.rs`:
 
@@ -3574,8 +3631,8 @@ El pintor necesita:
 Solo está en su demo web (demos/dock/src):
 
 - El muelle de la ampliación: sin rebote, rigidez 28 (`spring.rs`).
-- El salto del icono al pulsarlo: 600 ms y 26 de alto, en media onda (`lib.rs`).
-- El cristal y la sombra de la barra (`lib.rs`).
+- El salto del icono al pulsarlo: 600 ms y 26 de alto, en media onda.
+- Sombra de la barra: negra con alfa 50, desenfoque 24 y caída 8. La barra es una gota de cristal.
 
 Ejemplo, para `src/dock.rs`:
 
@@ -3679,7 +3736,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/battery_panel/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
+- El alto al cambiar de estilo: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).
+- El aviso de lo pulsado, 1,6 s.
 
 Ejemplo, para `src/battery_panel.rs`:
 
@@ -3799,8 +3859,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/network_panel/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
-- La sombra y el cristal de la lente levantada (`paint_lifted`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
+- Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.
+- El alto al desplegar «Otras redes»: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).
 
 Ejemplo, para `src/network_panel.rs`:
 
@@ -3942,7 +4004,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/language_panel/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
 
 Ejemplo, para `src/language_panel.rs`:
 
@@ -4030,7 +4093,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/music_panel/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
 - Las carátulas de muestra, dibujadas por código (`art.rs`).
 
 Ejemplo, para `src/music_panel.rs`:
@@ -4166,9 +4230,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/volume_panel/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
-- La sombra y el cristal de la lente levantada (`paint_lifted`).
-- Abrir «Opciones avanzadas»: la demo usa el `Glide` de la librería, de 0 a 100, y pasa `value() / 100.0` como `open` del mezclador (`mixing.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
+- Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.
+- Abrir «Opciones avanzadas»: `Glide` de la librería de 0 a 100, y `value() / 100.0` va como `open` del mezclador (`mixing.rs`).
 - Los iconos de las salidas: Headphones, Monitor y Speaker de Lucide (`menu.rs`), y los logos de las apps de muestra (`public/demos/iconos`).
 
 Ejemplo, para `src/volume_panel.rs`:
@@ -4310,8 +4375,11 @@ El pintor necesita:
 
 Solo está en su demo web (demos/volume_hud/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
 - El marco que se abomba por el borde (`edge_paint.rs`).
+- El estilo de borde sale con `Bounce` y se esconde a los 1,8 s (`edge.rs`).
+- El nivel que se mueve: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).
 
 Ejemplo, para `src/volume_hud.rs`:
 
@@ -4408,7 +4476,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/update_card/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
 
 Ejemplo, para `src/update_card.rs`:
 
@@ -4498,7 +4567,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/background_panel/src):
 
-- El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).
+- Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
+- El alto que crece o encoge: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).
+- El aviso de lo pulsado, 1,6 s.
 
 Ejemplo, para `src/background_panel.rs`:
 
@@ -4577,8 +4649,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/control_center_panel/src):
 
-- El material de cristal de las piezas sueltas y fundidas, en claro y oscuro (`glass.rs`).
-- La sombra y el cristal de la lente levantada (`paint_lifted`).
+- Un solo material para piezas sueltas y fundidas (`glass.rs`): desenfoque 12, color avivado 1,6, borde con desenfoque 3 y curvatura 1,07.
+- Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.
 
 Ejemplo, para `src/control_center_panel.rs`:
 
@@ -4748,6 +4820,10 @@ El pintor necesita:
 
 - Devuelve una imagen: se pinta como un icono más.
 
+Solo está en su demo web (demos/app_tile/src):
+
+- Nada propio: la demo solo pone el fondo y los datos de muestra.
+
 Ejemplo, para `src/app_tile.rs`:
 
 ```rust
@@ -4811,6 +4887,8 @@ El pintor necesita:
 Solo está en su demo web (demos/spotlight/src):
 
 - La fusión de las gotas con sus cuellos y su cristal (`style.rs`).
+- El alto de los resultados: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
+- El parpadeo del cursor, cada 530 ms.
 
 Ejemplo, para `src/spotlight.rs`:
 
@@ -4945,8 +5023,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/alert/src):
 
-- El cristal por capas: desenfoque, color avivado, borde que curva la luz, tinte, filos y sombra (`glass.rs`).
-- Los iconos de las alertas de muestra: FileText, Folder y Lock de Lucide (`cases.rs`).
+- Cristal por capas (`glass.rs`): lo de detrás con desenfoque 14 y color avivado 1,45, el borde curva la luz 22, tinte a medias y filos.
+- Sombra: negra con alfa 80, desenfoque 44 y caída 18. Con la ventana de detrás, alfa 80, desenfoque 40 y caída 18.
+- Los iconos de muestra: FileText, Folder y Lock de Lucide.
 
 Ejemplo, para `src/alert.rs`:
 
@@ -5104,9 +5183,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/sheet/src):
 
-- El cristal claro por capas (`glass.rs`).
-- La sombra y el cristal de la lente levantada (`paint_lifted`).
-- Los iconos de muestra: AudioLines, Share y Watch de Lucide (`cases.rs`).
+- Cristal por capas (`glass.rs`): lo de detrás con desenfoque 20 y color avivado 1,45, el borde curva la luz 22, tinte a medias y filos.
+- Sombra: negra con alfa 80, desenfoque 44 y caída 18. Con la ventana de detrás, alfa 80, desenfoque 40 y caída 18.
+- Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.
+- Los iconos de muestra: AudioLines, Share y Watch de Lucide.
 
 Ejemplo, para `src/sheet.rs`:
 
@@ -5328,9 +5408,11 @@ El pintor necesita:
 
 Solo está en su demo web (demos/notification/src):
 
-- El cristal y la sombra de cada aviso (`paint.rs`).
+- Cada aviso en cristal (`paint.rs`).
+- Sombra: negra con alfa 46, desenfoque 22 y caída 8.
 - El fondo que se recoge y la onda al brotar (`gather.rs`).
-- Los iconos de muestra: Calendar, Mail y MessageCircle de Lucide (`messages.rs`).
+- Apilar, desplegar y «Borrar todo»: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
+- Los iconos de muestra: Calendar, Mail y MessageCircle de Lucide.
 
 Ejemplo, para `src/notification.rs`:
 
@@ -5519,7 +5601,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/tooltip/src):
 
-- El cristal de la ayuda, el consejo y la etiqueta del Dock (`help.rs`, `tip.rs`, `dock.rs`).
+- La ayuda, el consejo y la etiqueta del Dock, en cristal (`help.rs`, `tip.rs`, `dock.rs`).
+- Sombras: alfa 55, desenfoque 12 y caída 4 en la ayuda; 70, 28 y 10 en el consejo.
+- La aparición, con `Bounce` de la librería.
 
 Ejemplo, para `src/tooltip.rs`:
 
@@ -5610,7 +5694,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/menu_panel/src):
 
-- El cristal claro u oscuro y el contorno con punta (`style.rs`).
+- El cristal claro u oscuro con el contorno de la punta (`style.rs`).
+- Sombra: negra con alfa 70, desenfoque 28 y caída 10.
+- El Dock desde el que se abre es solo de la demo.
 
 Ejemplo, para `src/menu_panel.rs`:
 
@@ -5723,11 +5809,12 @@ El pintor necesita:
 Solo está en su demo web (demos/dropdown_menu/src):
 
 - El pintado de la gota: recorte con su contorno, inclinación, escala, opacidad y desenfoque del contenido y del botón (`compact.rs`). El cálculo (`DropdownDrop`) sí está en la librería.
-- La flexión al pulsar: crece a 1.025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12 (`compact.rs`).
-- El resaltado que se desliza hasta la fila: suavizado de 0,025 s (`compact.rs`).
-- El botón, lo que lleva y los colores en claro y oscuro; la sombra es negra con alfa 70, desenfoque 30 y caída 12 (`paint.rs`).
-- El estilo ancho al convertirse en menú (`morph.rs`).
-- Los iconos: Pencil, Copy, Share2, Trash2, Ellipsis y ChevronDown de Lucide (`rows.rs`, `paint.rs`).
+- La flexión al pulsar: crece a 1,025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12.
+- El resaltado que se desliza hasta la fila: suavizado de 0,025 s.
+- El botón y lo que lleva, con colores para claro y oscuro (`paint.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
+- El estilo ancho: se convierte en menú con desenfoque 7 mientras llega el contenido (`morph.rs`).
+- Los iconos: Pencil, Copy, Share2, Trash2, Ellipsis y ChevronDown de Lucide.
 
 Ejemplo, para `src/dropdown_menu.rs`:
 
@@ -5849,7 +5936,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/preview_card/src):
 
-- El difuminado de las ventanas, el cristal, la sombra y los botones (`card.rs`, `lib.rs`).
+- El difuminado de las ventanas, la tarjeta y sus botones en cristal (`card.rs`, `lib.rs`).
+- Sombra de la tarjeta: negra con alfa 110, desenfoque 34 y caída 14. La de los botones: alfa 50, desenfoque 10 y caída 3.
 
 Ejemplo, para `src/preview_card.rs`:
 
@@ -5996,7 +6084,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/popover/src):
 
-- El cristal con la forma de la punta y su sombra (`lib.rs`).
+- El cristal con la forma de la punta (`paint_fluid`).
+- Sombra: negra con alfa 80, desenfoque 34 y caída 12.
+- Abre con `Bounce` de la librería y la cabecera crece con `Glide` al despegarlo.
 
 Ejemplo, para `src/popover.rs`:
 
@@ -6081,7 +6171,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/page_header/src):
 
-- El cristal y la sombra de la X (`lib.rs`).
+- La X en cristal.
+- Sombra: negra con alfa 45, desenfoque 10 y caída 3.
 
 Ejemplo, para `src/page_header.rs`:
 
@@ -6157,7 +6248,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/dropdown_list/src):
 
-- El cristal de la casilla y del menú, en claro y oscuro (`paint.rs`).
+- La casilla y el menú, gotas de cristal en claro y oscuro (`paint.rs`).
+- Sombra: negra con alfa 70, desenfoque 30 y caída 12.
 
 Ejemplo, para `src/dropdown_list.rs`:
 
@@ -6228,8 +6320,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/date_picker/src):
 
-- El cristal, la sombra y el recorte del calendario desplegado y de las flechas (`draw.rs`, `field.rs`).
+- Sombra: negra con alfa 48, desenfoque 44 y caída 10.
+- El calendario y las flechas, en cristal y recortados (`draw.rs`, `field.rs`).
 - Las filas aplastadas de las ruedas (`paint_text_squashed`).
+- Los despliegues del calendario y de las ruedas: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 
 Ejemplo, para `src/date_picker.rs`:
 
@@ -6395,6 +6489,12 @@ El pintor necesita:
 - El marco, su sombra (`scene.panel_shadow`), los botones y el título.
 - Lo de dentro se ajusta a `content`: la escena no recorta.
 
+Solo está en su demo web (demos/window/src):
+
+- Sombra: negra con alfa 28, desenfoque 14 y caída 4.
+- Minimizar, cerrar y volver: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
+- La ventana encoge y se desvanece al irse (`paint.rs`).
+
 Ejemplo, para `src/window.rs`:
 
 ```rust
@@ -6496,7 +6596,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/sidebar/src):
 
-- El cristal por capas (`glass.rs`).
+- Cristal por capas (`glass.rs`): lo de detrás con desenfoque 20 y color avivado 1,45, el borde curva la luz 22, tinte a medias y filos.
+- Sombra: negra con alfa 80, desenfoque 44 y caída 18.
+- Esconder la barra: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 - Los iconos de las barras de muestra, de Lucide (`data.rs`).
 
 Ejemplo, para `src/sidebar.rs`:
@@ -6643,7 +6745,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/table/src):
 
-- El consejo de cristal y su sombra (`tip.rs`).
+- El consejo de cristal (`tip.rs`).
+- Sombras: alfa 70, desenfoque 28 y caída 10; y 28, 14 y 4.
+- La aparición del consejo: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 - Los iconos de las filas de muestra, de Lucide (`data.rs`).
 
 Ejemplo, para `src/table.rs`:
@@ -6802,7 +6906,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/stepper/src):
 
-- El cristal y la sombra de la cápsula (`paint.rs`).
+- La cápsula en cristal (`paint.rs`).
+- Sombra que crece al encenderse: alfa de 30 a 60, desenfoque de 4 a 14 y caída de 1 a 4, según `Liquid::glow`.
 
 Ejemplo, para `src/stepper.rs`:
 
@@ -6911,7 +7016,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/disclosure/src):
 
-- El cristal y la sombra del botón y de la ventana (`draw.rs`, `save.rs`).
+- El botón y la ventana, en cristal con sombra (`draw.rs`, `save.rs`).
+- Lo que se abre y se cierra: usa el `Glide` de la librería; quien lo conecta es la demo (`export.rs`). Va de 0 a 100.
 
 Ejemplo, para `src/disclosure.rs`:
 
@@ -6977,7 +7083,10 @@ El pintor necesita:
 
 Solo está en su demo web (demos/color_well/src):
 
-- El globo y la ventana de cristal con su contorno y su sombra (`paint.rs`).
+- El globo y la ventana, cristal con la forma de la punta (`paint_fluid`, `paint.rs`).
+- Sombras con alfa, desenfoque y caída: 90, 12 y 5; 100, 14 y 5; 80, 34 y 12.
+- La aparición del globo: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
+- El color que se arrastra con el cursor.
 
 Ejemplo, para `src/color_well.rs`:
 
@@ -7150,7 +7259,9 @@ El pintor necesita:
 
 Solo está en su demo web (demos/combo_box/src):
 
-- El cristal esmerilado de la lista y su sombra (`paint.rs`).
+- La lista, cristal esmerilado (`paint_frost`).
+- Sombra: negra con alfa 70, desenfoque 28 y caída 10.
+- El despliegue de la lista: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 
 Ejemplo, para `src/combo_box.rs`:
 
@@ -7253,7 +7364,7 @@ El pintor necesita:
 
 Solo está en su demo web (demos/gradual_blur/src):
 
-- El desenfoque en sí (`paint_gradual_blur`).
+- El desenfoque en sí (`paint_gradual_blur`): por franjas, con un lavado de 8 pasos.
 
 Ejemplo, para `src/gradual_blur.rs`:
 

@@ -201,6 +201,7 @@ ${d.comprobacion.map((x: string) => `- ${x}`).join("\n")}`
 function funciona(slug: string) {
   const datos = conexion[slug]
   if (!datos) throw new Error(`Falta la conexión de ${slug} en src/data/conexion.ts`)
+  if (!soloDemo[slug]) throw new Error(`Falta lo de la demo de ${slug} en src/data/conexion.ts`)
   const depende = dependeDe(read(`components/${slug}/Cargo.toml`).replace(/\r/g, ""))
   const lista = (puntos: string[]) => puntos.map((x) => `- ${x}`).join("\n")
   return `Para dejarlo funcionando. Depende de: ${depende.join(", ")} (todo llega con dokka-ui).\n\nTu app conecta:\n\n${lista(datos.conecta)}\n\nEl pintor necesita:\n\n${lista(datos.pintor)}${soloDemo[slug] ? `\n\nSolo está en su demo web (demos/${slug}/src):\n\n${lista(soloDemo[slug])}` : ""}`

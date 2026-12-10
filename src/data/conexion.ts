@@ -242,157 +242,261 @@ export const conexion: Record<string, Conexion> = {
  * `render/dokka-web-canvas`. */
 export const soloDemo: Record<string, string[]> = {
   "alert": [
-    "El cristal por capas: desenfoque, color avivado, borde que curva la luz, tinte, filos y sombra (`glass.rs`).",
-    "Los iconos de las alertas de muestra: FileText, Folder y Lock de Lucide (`cases.rs`)."
+    "Cristal por capas (`glass.rs`): lo de detrás con desenfoque 14 y color avivado 1,45, el borde curva la luz 22, tinte a medias y filos.",
+    "Sombra: negra con alfa 80, desenfoque 44 y caída 18. Con la ventana de detrás, alfa 80, desenfoque 40 y caída 18.",
+    "Los iconos de muestra: FileText, Folder y Lock de Lucide."
+  ],
+  "app_grid": [
+    "El parpadeo del cursor, cada 530 ms.",
+    "El deslizamiento entre páginas y su empujón en el extremo: media onda con las medidas del tema (`lib.rs`).",
+    "El velo sobre el fondo (`paint_veil`)."
+  ],
+  "app_tile": [
+    "Nada propio: la demo solo pone el fondo y los datos de muestra."
   ],
   "background_panel": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
+    "El alto que crece o encoge: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).",
+    "El aviso de lo pulsado, 1,6 s."
   ],
   "battery_panel": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
+    "El alto al cambiar de estilo: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).",
+    "El aviso de lo pulsado, 1,6 s."
   ],
   "button": [
-    "El cristal y la sombra del botón redondo (`lib.rs`)."
+    "El botón redondo se pinta como gota (`paint_drop`).",
+    "Sombra: negra con alfa 55, desenfoque 18 y caída 5."
+  ],
+  "calendar_panel": [
+    "No tiene demo propia: es el estilo Calendario de Date Picker."
+  ],
+  "checkbox": [
+    "Nada propio: la demo solo pone el fondo y los datos de muestra."
   ],
   "color_well": [
-    "El globo y la ventana de cristal con su contorno y su sombra (`paint.rs`)."
+    "El globo y la ventana, cristal con la forma de la punta (`paint_fluid`, `paint.rs`).",
+    "Sombras con alfa, desenfoque y caída: 90, 12 y 5; 100, 14 y 5; 80, 34 y 12.",
+    "La aparición del globo: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
+    "El color que se arrastra con el cursor."
   ],
   "combo_box": [
-    "El cristal esmerilado de la lista y su sombra (`paint.rs`)."
+    "La lista, cristal esmerilado (`paint_frost`).",
+    "Sombra: negra con alfa 70, desenfoque 28 y caída 10.",
+    "El despliegue de la lista: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`)."
   ],
   "control_center_panel": [
-    "El material de cristal de las piezas sueltas y fundidas, en claro y oscuro (`glass.rs`).",
-    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+    "Un solo material para piezas sueltas y fundidas (`glass.rs`): desenfoque 12, color avivado 1,6, borde con desenfoque 3 y curvatura 1,07.",
+    "Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5."
+  ],
+  "control_gallery": [
+    "El parpadeo del cursor, cada 530 ms."
   ],
   "date_picker": [
-    "El cristal, la sombra y el recorte del calendario desplegado y de las flechas (`draw.rs`, `field.rs`).",
-    "Las filas aplastadas de las ruedas (`paint_text_squashed`)."
+    "Sombra: negra con alfa 48, desenfoque 44 y caída 10.",
+    "El calendario y las flechas, en cristal y recortados (`draw.rs`, `field.rs`).",
+    "Las filas aplastadas de las ruedas (`paint_text_squashed`).",
+    "Los despliegues del calendario y de las ruedas: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`)."
   ],
   "disclosure": [
-    "El cristal y la sombra del botón y de la ventana (`draw.rs`, `save.rs`)."
+    "El botón y la ventana, en cristal con sombra (`draw.rs`, `save.rs`).",
+    "Lo que se abre y se cierra: usa el `Glide` de la librería; quien lo conecta es la demo (`export.rs`). Va de 0 a 100."
   ],
   "dock": [
     "El muelle de la ampliación: sin rebote, rigidez 28 (`spring.rs`).",
-    "El salto del icono al pulsarlo: 600 ms y 26 de alto, en media onda (`lib.rs`).",
-    "El cristal y la sombra de la barra (`lib.rs`)."
+    "El salto del icono al pulsarlo: 600 ms y 26 de alto, en media onda.",
+    "Sombra de la barra: negra con alfa 50, desenfoque 24 y caída 8. La barra es una gota de cristal."
   ],
   "dropdown_list": [
-    "El cristal de la casilla y del menú, en claro y oscuro (`paint.rs`)."
+    "La casilla y el menú, gotas de cristal en claro y oscuro (`paint.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12."
   ],
   "dropdown_menu": [
     "El pintado de la gota: recorte con su contorno, inclinación, escala, opacidad y desenfoque del contenido y del botón (`compact.rs`). El cálculo (`DropdownDrop`) sí está en la librería.",
-    "La flexión al pulsar: crece a 1.025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12 (`compact.rs`).",
-    "El resaltado que se desliza hasta la fila: suavizado de 0,025 s (`compact.rs`).",
-    "El botón, lo que lleva y los colores en claro y oscuro; la sombra es negra con alfa 70, desenfoque 30 y caída 12 (`paint.rs`).",
-    "El estilo ancho al convertirse en menú (`morph.rs`).",
-    "Los iconos: Pencil, Copy, Share2, Trash2, Ellipsis y ChevronDown de Lucide (`rows.rs`, `paint.rs`)."
+    "La flexión al pulsar: crece a 1,025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12.",
+    "El resaltado que se desliza hasta la fila: suavizado de 0,025 s.",
+    "El botón y lo que lleva, con colores para claro y oscuro (`paint.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
+    "El estilo ancho: se convierte en menú con desenfoque 7 mientras llega el contenido (`morph.rs`).",
+    "Los iconos: Pencil, Copy, Share2, Trash2, Ellipsis y ChevronDown de Lucide."
   ],
   "gradual_blur": [
-    "El desenfoque en sí (`paint_gradual_blur`)."
+    "El desenfoque en sí (`paint_gradual_blur`): por franjas, con un lavado de 8 pasos."
   ],
   "language_panel": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12."
   ],
   "menu_panel": [
-    "El cristal claro u oscuro y el contorno con punta (`style.rs`)."
+    "El cristal claro u oscuro con el contorno de la punta (`style.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 28 y caída 10.",
+    "El Dock desde el que se abre es solo de la demo."
   ],
   "menubar": [
-    "El fondo difuminado o en bloque, la sombra y el cristal de los paneles que se transforman (`stage.rs`, `app_menu.rs`)."
+    "El fondo difuminado o en bloque (`stage.rs`).",
+    "Los paneles que se transforman, en cristal (`stage.rs`, `app_menu.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12."
   ],
   "music_panel": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
     "Las carátulas de muestra, dibujadas por código (`art.rs`)."
   ],
   "nav_pill": [
-    "El cristal y la sombra de la cápsula (`lib.rs`)."
+    "La cápsula en cristal (`paint_drop`).",
+    "Sombra que crece al encenderse: alfa de 45 a 70, desenfoque de 14 a 24 y caída de 4 a 7, según `Liquid::glow`."
   ],
   "network_panel": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
-    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
+    "Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.",
+    "El alto al desplegar «Otras redes»: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`)."
   ],
   "notification": [
-    "El cristal y la sombra de cada aviso (`paint.rs`).",
+    "Cada aviso en cristal (`paint.rs`).",
+    "Sombra: negra con alfa 46, desenfoque 22 y caída 8.",
     "El fondo que se recoge y la onda al brotar (`gather.rs`).",
-    "Los iconos de muestra: Calendar, Mail y MessageCircle de Lucide (`messages.rs`)."
+    "Apilar, desplegar y «Borrar todo»: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
+    "Los iconos de muestra: Calendar, Mail y MessageCircle de Lucide."
   ],
   "page_dots": [
-    "El cristal por capas de la cápsula (`glass.rs`) y la gota líquida (`lib.rs`)."
+    "La cápsula por capas (`glass.rs`): desenfoque 1,3, color avivado 1,12 y el borde curva 14.",
+    "Sombra: negra con alfa 38, desenfoque 20 y caída 6.",
+    "La gota líquida (`paint_fluid`).",
+    "El paso de los puntos: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`)."
   ],
   "page_header": [
-    "El cristal y la sombra de la X (`lib.rs`)."
+    "La X en cristal.",
+    "Sombra: negra con alfa 45, desenfoque 10 y caída 3."
   ],
   "popover": [
-    "El cristal con la forma de la punta y su sombra (`lib.rs`)."
+    "El cristal con la forma de la punta (`paint_fluid`).",
+    "Sombra: negra con alfa 80, desenfoque 34 y caída 12.",
+    "Abre con `Bounce` de la librería y la cabecera crece con `Glide` al despegarlo."
   ],
   "preview_card": [
-    "El difuminado de las ventanas, el cristal, la sombra y los botones (`card.rs`, `lib.rs`)."
+    "El difuminado de las ventanas, la tarjeta y sus botones en cristal (`card.rs`, `lib.rs`).",
+    "Sombra de la tarjeta: negra con alfa 110, desenfoque 34 y caída 14. La de los botones: alfa 50, desenfoque 10 y caída 3."
+  ],
+  "progress_bar": [
+    "Nada propio: la demo solo pone el fondo y los datos de muestra."
   ],
   "search_field": [
-    "El cristal de la casilla y de las sugerencias (`sidebar.rs`, `toolbar.rs`)."
+    "La casilla y las sugerencias, en cristal (`sidebar.rs`, `toolbar.rs`).",
+    "Sombras: alfa 60, desenfoque 28 y caída 10 en Ajustes; 50, 18 y 6 en la barra.",
+    "La aparición de las sugerencias: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`).",
+    "El parpadeo del cursor, cada 530 ms."
   ],
   "segmented_control": [
-    "El cristal y la sombra de la pastilla (`lib.rs`).",
-    "El texto partido por el borde de la lente, ampliado por dentro (`labels.rs`)."
+    "La pastilla en cristal, con sombra (`lib.rs`).",
+    "El texto partido por el borde de la lente, ampliado por dentro (`labels.rs`).",
+    "El saltito al marcar varias: usa el `Glide` de la librería; quien lo conecta es la demo (`toggles.rs`). Va de -10 a 0."
   ],
   "settings_window": [
-    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+    "Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5."
   ],
   "setup_wizard": [
-    "La sombra y el cristal de la lente levantada (`paint_lifted`)."
+    "Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.",
+    "La instalación simulada, 3,5 s."
   ],
   "sheet": [
-    "El cristal claro por capas (`glass.rs`).",
-    "La sombra y el cristal de la lente levantada (`paint_lifted`).",
-    "Los iconos de muestra: AudioLines, Share y Watch de Lucide (`cases.rs`)."
+    "Cristal por capas (`glass.rs`): lo de detrás con desenfoque 20 y color avivado 1,45, el borde curva la luz 22, tinte a medias y filos.",
+    "Sombra: negra con alfa 80, desenfoque 44 y caída 18. Con la ventana de detrás, alfa 80, desenfoque 40 y caída 18.",
+    "Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.",
+    "Los iconos de muestra: AudioLines, Share y Watch de Lucide."
   ],
   "sidebar": [
-    "El cristal por capas (`glass.rs`).",
+    "Cristal por capas (`glass.rs`): lo de detrás con desenfoque 20 y color avivado 1,45, el borde curva la luz 22, tinte a medias y filos.",
+    "Sombra: negra con alfa 80, desenfoque 44 y caída 18.",
+    "Esconder la barra: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
     "Los iconos de las barras de muestra, de Lucide (`data.rs`)."
   ],
   "slider": [
     "La lente: sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5; borde oscuro de 1,5 y el brillo y filo del cristal (`paint_lifted`)."
   ],
   "spotlight": [
-    "La fusión de las gotas con sus cuellos y su cristal (`style.rs`)."
+    "La fusión de las gotas con sus cuellos y su cristal (`style.rs`).",
+    "El alto de los resultados: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
+    "El parpadeo del cursor, cada 530 ms."
   ],
   "stepper": [
-    "El cristal y la sombra de la cápsula (`paint.rs`)."
+    "La cápsula en cristal (`paint.rs`).",
+    "Sombra que crece al encenderse: alfa de 30 a 60, desenfoque de 4 a 14 y caída de 1 a 4, según `Liquid::glow`."
+  ],
+  "storage_bar": [
+    "La tarjeta de cristal de detrás (`paint_glass`), solo de escenario."
   ],
   "switch": [
-    "La lente: desenfoque 7 de lo de detrás, con brillo y filo (`paint_drop`), y sombra negra con alfa 60 según lo levantada, desenfoque 10 y caída 4 (`lib.rs`)."
+    "La lente: gota de cristal que desenfoca 7 lo de detrás, con brillo y filo (`paint_drop`).",
+    "Su sombra: negra con alfa 60 según lo levantada, desenfoque 10 y caída 4."
   ],
   "table": [
-    "El consejo de cristal y su sombra (`tip.rs`).",
+    "El consejo de cristal (`tip.rs`).",
+    "Sombras: alfa 70, desenfoque 28 y caída 10; y 28, 14 y 4.",
+    "La aparición del consejo: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
     "Los iconos de las filas de muestra, de Lucide (`data.rs`)."
   ],
   "tag": [
-    "El cristal y el salto del contador (`counter.rs`, `notices.rs`)."
+    "El contador y los avisos en cristal (`counter.rs`, `notices.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 22 y caída 8.",
+    "El saltito del contador, con `Bounce` de la librería."
   ],
   "text_field": [
-    "El cristal del campo y su sombra (`paint.rs`)."
+    "El campo en cristal (`paint.rs`).",
+    "Sombra: negra con alfa 60, desenfoque 24 y caída 8.",
+    "El parpadeo del cursor, cada 530 ms.",
+    "El doble clic, hasta 400 ms entre los dos."
   ],
   "toolbar": [
-    "El cristal de los grupos y del menú, la sombra y el difuminado de la barra (`paint.rs`, `menu.rs`).",
+    "Los grupos y el menú en cristal (`paint.rs`, `menu.rs`).",
+    "Sombras: alfa 80, desenfoque 40 y caída 18 en la ventana; 36, 14 y 4 en los grupos; 60, 28 y 10 en el menú.",
+    "El difuminado de la barra y lo que pasa por debajo (`paint_gradual_blur`).",
+    "Desplegar el buscador: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
     "Los iconos de los botones de muestra (`groups.rs`)."
   ],
   "tooltip": [
-    "El cristal de la ayuda, el consejo y la etiqueta del Dock (`help.rs`, `tip.rs`, `dock.rs`)."
+    "La ayuda, el consejo y la etiqueta del Dock, en cristal (`help.rs`, `tip.rs`, `dock.rs`).",
+    "Sombras: alfa 55, desenfoque 12 y caída 4 en la ayuda; 70, 28 y 10 en el consejo.",
+    "La aparición, con `Bounce` de la librería."
   ],
   "update_card": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`)."
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12."
+  ],
+  "update_window": [
+    "La descarga simulada, 4 s."
   ],
   "volume_hud": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
-    "El marco que se abomba por el borde (`edge_paint.rs`)."
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
+    "El marco que se abomba por el borde (`edge_paint.rs`).",
+    "El estilo de borde sale con `Bounce` y se esconde a los 1,8 s (`edge.rs`).",
+    "El nivel que se mueve: usa el `Glide` de la librería; quien lo conecta es la demo (`lib.rs`)."
   ],
   "volume_panel": [
-    "El cristal, la sombra y los colores en claro y oscuro (`glass.rs`).",
-    "La sombra y el cristal de la lente levantada (`paint_lifted`).",
-    "Abrir «Opciones avanzadas»: la demo usa el `Glide` de la librería, de 0 a 100, y pasa `value() / 100.0` como `open` del mezclador (`mixing.rs`).",
+    "Cristal de gota (`paint_drop`) con colores propios para claro y oscuro (`glass.rs`).",
+    "Sombra: negra con alfa 70, desenfoque 30 y caída 12.",
+    "Lente levantada de los interruptores y deslizadores (`paint_lifted`): sombra negra con alfa 60 según lo levantada, desenfoque 12 y caída 5.",
+    "Abrir «Opciones avanzadas»: `Glide` de la librería de 0 a 100, y `value() / 100.0` va como `open` del mezclador (`mixing.rs`).",
     "Los iconos de las salidas: Headphones, Monitor y Speaker de Lucide (`menu.rs`), y los logos de las apps de muestra (`public/demos/iconos`)."
   ],
   "wheel_picker": [
     "Las filas aplastadas arriba y abajo (`paint_text_squashed`)."
+  ],
+  "widgets": [
+    "El escritorio con su velo y la sombra de cada widget: negra con alfa 70, desenfoque 30 y caída 10 (`stage.rs`).",
+    "El cambio de tamaño: usa el `Glide` de la librería; quien lo conecta es la demo (`stage.rs`).",
+    "La entrada de los datos, tras 1,2 s."
+  ],
+  "window": [
+    "Sombra: negra con alfa 28, desenfoque 14 y caída 4.",
+    "Minimizar, cerrar y volver: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
+    "La ventana encoge y se desvanece al irse (`paint.rs`)."
+  ],
+  "window_controls": [
+    "Nada propio: la demo solo pone el fondo y los datos de muestra."
   ]
 }
 
