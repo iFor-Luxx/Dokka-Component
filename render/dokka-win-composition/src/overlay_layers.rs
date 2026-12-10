@@ -5,6 +5,8 @@ use windows::core::Result;
 use crate::cursor_layer::CursorLayer;
 use crate::divider_layer::DividerLayer;
 use crate::dot_layer::DotLayer;
+use crate::fluid_layer::FluidLayer;
+use crate::fluid_sync::create_fluid_container;
 use crate::icon_layer::IconLayer;
 use crate::overlay_piece_groups::PieceGroups;
 use crate::overlay_style::{apply_scale, panel_layer};
@@ -31,6 +33,12 @@ pub(crate) struct OverlayLayers {
     pub(crate) tile_shadows: Vec<Option<ShadowLayer>>,
     /// Estilo con el que se creó cada pieza.
     pub(crate) tile_styles: Vec<Panel>,
+    /// Contenedor del cristal fundido, bajo los grupos de piezas.
+    pub(crate) fluid_container: Option<ContainerVisual>,
+    /// Un fluido por fusión pintada; los que sobran se ocultan.
+    pub(crate) fluids: Vec<FluidLayer>,
+    /// Marcas de gota con las que se creó cada pieza.
+    pub(crate) liquid: Vec<dokka_scene::LiquidPiece>,
     /// Sombra pedida bajo las piezas, si hay.
     pub(crate) tile_shadow: Option<Shadow>,
     /// Apariencia con la que se creó el fondo.
@@ -79,15 +87,27 @@ impl OverlayLayers {
             )
             .ok()
         });
+        // El fluido queda debajo de los grupos de piezas (se insertan encima).
+        let fluid_container = create_fluid_container(compositor, &container).ok();
         // Cada pieza lleva lo suyo en su mismo contenedor para volar entera.
         let (pieces, map) = PieceGroups::build(compositor, &container, overlay)?;
-        // Las piezas llevan filo de luz y brillo alto (Liquid Glass).
+        // Las piezas llevan filo de luz y brillo alto (Liquid Glass). Las
+        // marcadas como gotas usan su fondo propio.
         let tiles = overlay
             .tiles
             .iter()
             .enumerate()
             .map(|(index, tile)| {
-                PanelLayer::add_tile(compositor, pieces.parent(&container, index), tile)
+                if let Some(marked) = overlay.liquid.iter().find(|marked| marked.tile == index) {
+                    PanelLayer::add_liquid(
+                        compositor,
+                        pieces.parent(&container, index),
+                        tile,
+                        marked.source,
+                    )
+                } else {
+                    PanelLayer::add_tile(compositor, pieces.parent(&container, index), tile)
+                }
             })
             .collect::<Result<Vec<_>>>()?;
         let tile_shadows = overlay
@@ -199,7 +219,7 @@ impl OverlayLayers {
                 )
             })
             .collect::<Result<Vec<_>>>()?;
-        Ok(Self {
+        let mut layers = Self {
             container,
             pieces,
             panel,
@@ -208,6 +228,9 @@ impl OverlayLayers {
             tiles,
             tile_shadows,
             tile_styles: overlay.tiles.clone(),
+            fluid_container,
+            fluids: Vec::new(),
+            liquid: overlay.liquid.clone(),
             tile_shadow: overlay.tile_shadow,
             style: overlay.panel,
             pill,
@@ -223,7 +246,9 @@ impl OverlayLayers {
             dots,
             texts,
             icons,
-        })
+        };
+        layers.sync_fluid(compositor, overlay);
+        Ok(layers)
     }
 
     /// Lanza la salida por piezas con la orden de la isla. Falla si las
@@ -233,6 +258,9 @@ impl OverlayLayers {
         compositor: &Compositor,
         dismiss: &dokka_scene::ControlDismiss,
     ) -> Result<()> {
+        // Antes de la salida por piezas: el fluido se oculta y las piezas
+        // vuelven a verse sueltas.
+        self.hide_fluid();
         self.pieces.start(compositor, &self.tile_styles, dismiss)
     }
 }
