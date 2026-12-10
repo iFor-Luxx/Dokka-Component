@@ -1,0 +1,13 @@
+[package]
+name = "dokka-mcp"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Servidor MCP de Dokka Components UI para asistentes de IA."
+
+[dependencies]
+# MCP habla en JSON-RPC.
+serde_json = "1"
+
+[lints]
+workspace = true

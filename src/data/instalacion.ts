@@ -20,3 +20,14 @@ export const dependencia = {
   alcance: "El pintor de Windows dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Los efectos que las demos calculan en el navegador, como ondas o desenfoques dentro de una tarjeta, no forman parte de él.",
   nombres: "No crees en tu app crates propios con los nombres de la base, ni copias de ellos: dokka-scene, dokka-theme, dokka-icons, dokka-model, dokka-liquid, dokka-win-composition, dokka-win-surface y dokka-win-text. Dos tipos con el mismo nombre no son el mismo tipo, y el pintor solo entiende los de la librería. Un componente no se copia ni se modifica: se usa tal cual y se le pasan datos por sus props.",
 }
+
+// Lo que instala un asistente de IA: el servidor MCP y la Skill.
+export const instalarMcp = `cargo install --git ${repositorio}.git dokka-mcp`
+export const conectarClaude = "claude mcp add dokka -- dokka-mcp"
+export const conectarOtros = `{
+  "mcpServers": {
+    "dokka": { "command": "dokka-mcp" }
+  }
+}`
+export const instalarSkill =
+  "curl.exe --create-dirs -o .claude/skills/dokka-ui/SKILL.md https://dokkaui.pages.dev/skill/dokka-ui/SKILL.md"

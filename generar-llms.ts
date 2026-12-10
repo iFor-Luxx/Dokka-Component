@@ -1,6 +1,6 @@
 // Genera public/llms.txt y public/llms-full.txt desde los datos del sitio y el código real.
 // Se ejecuta en cada `bun run build`; esos dos archivos no se editan a mano.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 const root = import.meta.dir
@@ -385,4 +385,37 @@ ${lineas(d.familias.map((f: any) => `## ${f.nombre}\n\n${lineas(f.slugs.map(cort
 - [Repositorio](${repo})
 `,
 )
+// La Skill que se instala en un asistente: las mismas reglas, en corto.
+const skill = `---
+name: dokka-ui
+description: Interfaz de apps de Windows en Rust con Dokka Components UI. Úsala siempre que haya que crear o cambiar una pantalla, ventana, panel o control en una app que use dokka-ui, o cuando se pida una interfaz de escritorio en Rust.
+---
+
+# Dokka Components UI
+
+La interfaz ya está hecha. Tú solo la colocas y la conectas con la lógica.
+
+## Reglas
+
+${d.reglasDeUso.map((r: string) => `- ${r}`).join("\n")}
+- No inventes funciones, props ni componentes: usa solo los que aparecen en la documentación.
+
+## Pasos
+
+Con el MCP \`dokka\` conectado:
+
+1. Si la app no existe, \`crear_proyecto\` con una carpeta nueva.
+2. \`listar_componentes\` y elige.
+3. \`ver_componente\` de cada uno antes de escribir código.
+4. \`cargo build\` y corrige hasta que compile.
+
+Sin el MCP, lee https://dokkaui.pages.dev/llms.txt: trae la instalación, un programa completo y un ejemplo de cada componente.
+
+## Archivos
+
+La lógica en \`src/app_core.rs\`, sin importar \`dokka_ui\`. La interfaz en \`src/ui.rs\`, sin nada de la lógica. \`src/main.rs\` las conecta.
+`
+mkdirSync("public/skill/dokka-ui", { recursive: true })
+writeFileSync("public/skill/dokka-ui/SKILL.md", skill)
+
 console.log(componentes.length, "componentes")

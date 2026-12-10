@@ -99,6 +99,13 @@ export const reglasDeUso = [
 
 export const ordenParaIA = "Usa la librería de https://dokkaui.pages.dev/llms.txt para toda la interfaz. No diseñes ni modifiques componentes; tú solo pones la lógica."
 
+// Las funciones del servidor MCP, en el orden en que se usan.
+export const funcionesMcp = [
+  { nombre: "crear_proyecto", descripcion: "Crea una app de Windows nueva que ya compila, con la librería puesta." },
+  { nombre: "listar_componentes", descripcion: "Los componentes que hay y para qué sirve cada uno." },
+  { nombre: "ver_componente", descripcion: "El ejemplo que compila y las firmas de un solo componente." },
+]
+
 export const piezas = [
   { nombre: "Base de la librería", conoce: "La escena, el tema, los iconos y los modelos de datos.", ignora: "Tu aplicación." },
   { nombre: "Componente", conoce: "La base y los datos que le pasas.", ignora: "El núcleo de tu app, su lógica y de dónde salen los datos." },

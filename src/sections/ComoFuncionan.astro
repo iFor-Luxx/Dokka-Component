@@ -3,12 +3,11 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { flujo, nucleo, ordenParaIA, piezas, reglasDeUso, reparto } from "@/data/sitio"
+import { flujo, nucleo, piezas, reglasDeUso, reparto } from "@/data/sitio"
 import appCore from "/dokka-ui/examples/separado/app_core.rs?raw"
 import main from "/dokka-ui/examples/separado/main.rs?raw"
 import ui from "/dokka-ui/examples/separado/ui.rs?raw"
 
-const orden = [{ id: "orden", label: "para tu IA", cmd: ordenParaIA }]
 const codigo = [
   { id: "core", label: "app_core.rs", cmd: appCore.trim() },
   { id: "ui", label: "ui.rs", cmd: ui.trim() },
@@ -55,12 +54,6 @@ const codigo = [
   <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
     {reglasDeUso.map((regla) => <li>{regla}</li>)}
   </ul>
-
-  <h3 class="mt-4 text-base font-semibold">Con una IA</h3>
-  <p class="text-muted-foreground">
-    Pásale esta orden. El archivo al que apunta trae la instalación, estas reglas y un ejemplo de cada componente.
-  </p>
-  <InstallCommand client:load comandos={orden} language="text" />
 
   <h3 class="mt-4 text-base font-semibold">En tu proyecto</h3>
   <p class="text-muted-foreground">

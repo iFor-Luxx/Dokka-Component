@@ -1,0 +1,44 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { conectarClaude, conectarOtros, instalarMcp, instalarSkill } from "@/data/instalacion"
+import { funcionesMcp, ordenParaIA } from "@/data/sitio"
+
+const mcp = [{ id: "mcp", label: "Terminal", cmd: instalarMcp }]
+const conectar = [
+  { id: "claude", label: "Claude Code", cmd: conectarClaude },
+  { id: "otros", label: "Otras herramientas", cmd: conectarOtros },
+]
+const skill = [{ id: "skill", label: "Claude Code", cmd: instalarSkill }]
+const orden = [{ id: "orden", label: "para tu IA", cmd: ordenParaIA }]
+---
+
+<section id="para-ia" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Para IA</h2>
+  <p class="text-muted-foreground">
+    Un asistente de IA puede usar la librería sin leer toda la documentación. El servidor MCP le entrega solo lo que pide y la Skill le recuerda las reglas. La interfaz la pone la librería; colocarla y conectarla con la lógica es trabajo del asistente.
+  </p>
+
+  <h3 class="mt-4 text-base font-semibold">1. Instala el MCP</h3>
+  <p class="text-muted-foreground">Se instala una vez, con Rust.</p>
+  <InstallCommand client:load comandos={mcp} language="bash" />
+  <p class="text-muted-foreground">Después, conéctalo a tu asistente:</p>
+  <InstallCommand client:load comandos={conectar} language="json" />
+  <dl class="divide-y rounded-xl border">
+    {funcionesMcp.map((f) => (
+      <div class="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
+        <dt class="font-mono text-sm font-medium leading-6">{f.nombre}</dt>
+        <dd class="text-sm leading-6 text-muted-foreground">{f.descripcion}</dd>
+      </div>
+    ))}
+  </dl>
+
+  <h3 class="mt-4 text-base font-semibold">2. Añade la Skill</h3>
+  <p class="text-muted-foreground">
+    Es un archivo de instrucciones. Ejecuta esto en la carpeta de tu proyecto; en otra herramienta, copia <a href="/skill/dokka-ui/SKILL.md" class="underline underline-offset-4">SKILL.md</a> a su carpeta de skills.
+  </p>
+  <InstallCommand client:load comandos={skill} language="bash" />
+
+  <h3 class="mt-4 text-base font-semibold">Sin instalar nada</h3>
+  <p class="text-muted-foreground">Pásale esta orden. El archivo al que apunta trae la instalación, las reglas y un ejemplo de cada componente.</p>
+  <InstallCommand client:load comandos={orden} language="text" />
+</section>

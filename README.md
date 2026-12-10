@@ -25,6 +25,17 @@ La librería pone la interfaz y tu aplicación pone la lógica. Los componentes 
 
 El ejemplo [`dokka-ui/examples/separado`](./dokka-ui/examples/separado) lo muestra en tres archivos: la lógica, la interfaz y el que las conecta.
 
+## Para IA
+
+El servidor MCP (`mcp/`) le da a un asistente las reglas, un proyecto que ya compila y el ejemplo de cada componente:
+
+```bash
+cargo install --git https://github.com/iFor-Luxx/Dokka-Component.git dokka-mcp
+claude mcp add dokka -- dokka-mcp
+```
+
+La Skill está en https://dokkaui.pages.dev/skill/dokka-ui/SKILL.md.
+
 ## Características
 
 - **Una sola línea.** Se añade como dependencia y las mejoras llegan al subir la etiqueta.
