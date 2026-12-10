@@ -4,7 +4,6 @@ import { MoonIcon, SunIcon } from "lucide-react"
 import GradualBlur from "@/components/GradualBlur"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { navegacion } from "@/data/navegacion"
 import { creditos } from "@/data/sitio"
@@ -36,7 +35,7 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
 
   <div class="mx-auto grid max-w-[1170px] gap-10 px-6 pt-28 lg:grid-cols-[220px_minmax(0,1fr)_160px]">
     <aside transition:persist="menu" class="sticky top-28 hidden h-[calc(100vh-7rem)] self-start lg:block">
-      <ScrollArea client:load className="h-full [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
+      <div class="h-full overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]">
       <nav aria-label="Documentación" data-nav class="flex flex-col gap-6 pb-28 pr-3 text-sm">
         {navegacion.map((g) => (
           <div class="flex flex-col gap-1">
@@ -54,7 +53,7 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
           </div>
         ))}
       </nav>
-      </ScrollArea>
+      </div>
     </aside>
 
     <main class="flex min-h-[calc(100vh-7rem)] min-w-0 max-w-[660px] flex-col gap-14 pb-24">
@@ -133,7 +132,7 @@ const ruta = Astro.url.pathname.replace(/\/$/, "") || "/"
 
   // Al mover la barra lateral entre páginas el navegador reinicia su desplazamiento: se guarda y se repone.
   let desplazamientoMenu = 0
-  const visorMenu = () => document.querySelector<HTMLElement>("[data-nav]")?.closest<HTMLElement>("[data-slot=scroll-area-viewport]")
+  const visorMenu = () => document.querySelector<HTMLElement>("[data-nav]")?.parentElement
   document.addEventListener("astro:before-swap", () => {
     desplazamientoMenu = visorMenu()?.scrollTop ?? 0
   })
