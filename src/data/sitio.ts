@@ -17,7 +17,7 @@ export const vitrina = [
 export const caracteristicas = [
   { nombre: "Construida sobre un núcleo", descripcion: "Todos los componentes comparten la escena y el tema. Los iconos y los modelos de datos se suman solo donde hacen falta." },
   { nombre: "Escalable", descripcion: "Los componentes dependen del núcleo y nunca al revés. Cada uno va por separado: se suman nuevos sin tocar los que ya usas." },
-  { nombre: "El diseño ya está resuelto", descripcion: "Cada componente define sus formas, colores y medidas al estilo macOS. Tu renderizador solo tiene que pintarlos." },
+  { nombre: "El diseño ya está resuelto", descripcion: "Cada componente define sus formas, colores y medidas al estilo macOS. La librería los pinta: tu app no dibuja nada." },
   { nombre: "De un interruptor a un panel entero", descripcion: "Controles como deslizadores y selectores, pero también centro de control, buscador y cuadrícula de apps." },
   { nombre: "Ligera", descripcion: "La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas." },
   { nombre: "Código estricto", descripcion: "Las reglas del proyecto prohíben unwrap, expect, panic y el código unsafe." },
@@ -25,9 +25,9 @@ export const caracteristicas = [
 
 export const nucleo = [
   { nombre: "dokka-scene", descripcion: "Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena." },
-  { nombre: "dokka-theme", descripcion: "Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí." },
+  { nombre: "dokka-theme", descripcion: "Los colores, la tipografía y las medidas." },
   { nombre: "dokka-model", descripcion: "Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción." },
-  { nombre: "dokka-liquid", descripcion: "El motor líquido: movimiento elástico y aspecto de cristal para cualquier pieza." },
+  { nombre: "dokka-liquid", descripcion: "El motor líquido: movimiento elástico y aspecto de cristal de los componentes." },
   { nombre: "dokka-icons", descripcion: "Los iconos, dibujados con formas. Los de interfaz salen de Lucide." },
 ]
 
@@ -79,59 +79,41 @@ export const familias = [
 ]
 
 // Recorrido de los datos en una aplicación.
-export const flujo = ["Tu aplicación", "Componente", "Piezas", "Renderizador", "Pantalla"]
+export const flujo = ["Tu lógica", "Datos", "Componente", "Pantalla", "Clic", "Tu lógica"]
 
-export const piezas = [
-  { nombre: "Núcleo", conoce: "La escena, el tema, los iconos y los modelos de datos.", ignora: "El código de los componentes y tu aplicación." },
-  { nombre: "Componente", conoce: "El núcleo y los datos que le pasas.", ignora: "Tu aplicación y quién lo dibuja." },
-  { nombre: "Renderizador", conoce: "La escena y el tema.", ignora: "Qué componente está pintando." },
-  { nombre: "Tu aplicación", conoce: "Los componentes que usa: guarda el estado y los conecta.", ignora: "Cómo calculan sus formas y medidas." },
+// Cómo se reparte el trabajo. Lo muestran el sitio y los llms*.txt.
+export const reparto = [
+  { que: "Interfaz", libreria: "El diseño, los colores, las formas, las medidas y el movimiento.", app: "Elige qué componentes usa y dónde van." },
+  { que: "Pantalla", libreria: "El pintor y las ventanas de Windows.", app: "Abre la ventana y le entrega lo que se ve." },
+  { que: "Datos", libreria: "Muestra lo que recibe en las props.", app: "Guarda el estado y pasa los datos." },
+  { que: "Acciones", libreria: "Dice qué hay bajo el cursor.", app: "Decide qué pasa al pulsar." },
 ]
 
-export const ejemploProyecto = `use dokka_ui::scene::{Panel, Rect};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+export const reglasDeUso = [
+  "Usa los componentes tal cual: no los copies, no los redibujes ni cambies sus colores, formas o medidas.",
+  "No inventes una interfaz propia para algo que la librería ya tiene.",
+  "La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.",
+  "La lógica no importa nada de la librería.",
+  "Si a la interfaz le falta algo, se añade en la librería, no en tu app.",
+]
 
-const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
+export const ordenParaIA = "Usa la librería de https://dokkaui.pages.dev/llms.txt para toda la interfaz. No diseñes ni modifiques componentes; tú solo pones la lógica."
 
-/// El estado vive en tu aplicación, no en el componente.
-pub struct Ajustes {
-    pub wifi: bool,
-}
-
-impl Ajustes {
-    pub fn dibujar(&self) -> [Panel; 2] {
-        let tema = dokka_ui::theme::light();
-        switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
-    }
-
-    pub fn clic(&mut self, x: f32, y: f32) {
-        let zona = switch_touch(FILA);
-        let dentro_x = x >= zona.x && x < zona.x + zona.width;
-        let dentro_y = y >= zona.y && y < zona.y + zona.height;
-        if dentro_x && dentro_y {
-            self.wifi = !self.wifi;
-        }
-    }
-}`
+export const piezas = [
+  { nombre: "Base de la librería", conoce: "La escena, el tema, los iconos y los modelos de datos.", ignora: "Tu aplicación." },
+  { nombre: "Componente", conoce: "La base y los datos que le pasas.", ignora: "El núcleo de tu app, su lógica y de dónde salen los datos." },
+  { nombre: "Pintor y ventanas", conoce: "La escena y el tema.", ignora: "Qué componente está pintando y qué hace tu app." },
+  { nombre: "Tu aplicación", conoce: "Los componentes que usa: guarda el estado y los conecta con su lógica.", ignora: "Cómo calculan sus formas y medidas." },
+]
 
 // Lo que permite adaptar la librería a un proyecto.
 export const adaptaciones = [
   { nombre: "Proyectos nuevos o en marcha", descripcion: "Se añade como una dependencia, sin reorganizar tu código." },
-  { nombre: "Escritorio o navegador", descripcion: "Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente." },
-  { nombre: "Tu propio dibujo", descripcion: "Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses." },
-  { nombre: "Tus colores", descripcion: "Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente." },
+  { nombre: "Windows nativo", descripcion: "Los componentes se pintan en Windows nativo con el pintor de la librería: sin navegador ni webview." },
+  { nombre: "Un solo diseño", descripcion: "Todas las apps se ven igual de cuidadas: el aspecto lo mantiene la librería." },
+  { nombre: "Tu lógica, aparte", descripcion: "La interfaz no conoce el núcleo de tu app: puedes cambiar uno sin tocar el otro." },
   { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: usas solo lo que importas." },
 ]
-
-export const ejemploTema = `use dokka_ui::scene::{Color, Panel, Rect};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
-
-pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
-    let mut tema = dokka_ui::theme::light();
-    tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
-    switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
-}`
-
 
 export const motorLiquido = [
   { nombre: "hover", descripcion: "El cursor entra o sale: la pieza se enciende un poco." },

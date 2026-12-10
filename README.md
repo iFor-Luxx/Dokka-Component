@@ -21,37 +21,9 @@
 
 ## Cómo funciona
 
-Tu aplicación guarda el estado. El componente devuelve qué dibujar: paneles, textos e iconos con su posición y color. Tu renderizador lo pinta. Así no impone ventanas ni marcos de trabajo.
+La librería pone la interfaz y tu aplicación pone la lógica. Los componentes se importan y se usan tal cual: no se copian, no se redibujan y no conocen el núcleo de tu app. Reciben datos, los muestran y dicen qué se pulsó.
 
-```rust
-use dokka_ui::scene::{Panel, Rect};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
-
-const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
-
-/// El estado vive en tu aplicación, no en el componente.
-pub struct Ajustes {
-    pub wifi: bool,
-}
-
-impl Ajustes {
-    pub fn dibujar(&self) -> [Panel; 2] {
-        let tema = dokka_ui::theme::light();
-        switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
-    }
-
-    pub fn clic(&mut self, x: f32, y: f32) {
-        let zona = switch_touch(FILA);
-        let dentro_x = x >= zona.x && x < zona.x + zona.width;
-        let dentro_y = y >= zona.y && y < zona.y + zona.height;
-        if dentro_x && dentro_y {
-            self.wifi = !self.wifi;
-        }
-    }
-}
-```
-
-El recorrido de los datos: tu aplicación → componente → piezas → renderizador → pantalla.
+El ejemplo [`dokka-ui/examples/separado`](./dokka-ui/examples/separado) lo muestra en tres archivos: la lógica, la interfaz y el que las conecta.
 
 ## Características
 
@@ -59,7 +31,6 @@ El recorrido de los datos: tu aplicación → componente → piezas → renderiz
 - **Sin dependencias pesadas.** Un componente solo conoce el núcleo (`dokka-scene`, `dokka-theme`, `dokka-model`, `dokka-icons`) y, si lo necesita, otro componente declarado en su `Cargo.toml`.
 - **Teclado y foco incluidos.** Varios componentes traen funciones de ayuda (`table_step`, `sidebar_step`, `alert_key`, `sheet_key`…); el foco y los lectores los pone tu aplicación.
 - **Motor líquido.** `dokka-liquid` da movimiento elástico y aspecto de cristal a cualquier pieza (`Liquid`, `Glide`, `Lens`, `Swell`…), reutilizable fuera de los componentes.
-- **Tu tema.** Un tema claro con colores públicos que puedes modificar para un modo oscuro, sin tocar ningún componente.
 - **Solo lo que necesitas.** Usas solo lo que importas, del interruptor suelto a las ventanas completas.
 
 ## Componentes

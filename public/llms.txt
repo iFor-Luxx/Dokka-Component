@@ -4,14 +4,176 @@
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
+## Cómo se usa
+
+La librería pone la interfaz y tu aplicación pone la lógica. Se importa y se usa: no se diseña nada.
+
+- **Interfaz**. La librería: El diseño, los colores, las formas, las medidas y el movimiento. Tu app: Elige qué componentes usa y dónde van.
+- **Pantalla**. La librería: El pintor y las ventanas de Windows. Tu app: Abre la ventana y le entrega lo que se ve.
+- **Datos**. La librería: Muestra lo que recibe en las props. Tu app: Guarda el estado y pasa los datos.
+- **Acciones**. La librería: Dice qué hay bajo el cursor. Tu app: Decide qué pasa al pulsar.
+
+Reglas:
+
+- Usa los componentes tal cual: no los copies, no los redibujes ni cambies sus colores, formas o medidas.
+- No inventes una interfaz propia para algo que la librería ya tiene.
+- La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.
+- La lógica no importa nada de la librería.
+- Si a la interfaz le falta algo, se añade en la librería, no en tu app.
+
+Estructura recomendada: la lógica en `app_core.rs`, sin nada de `dokka_ui`; la interfaz en `ui.rs`, sin nada de la lógica; y `main.rs` las conecta. Este ejemplo compila:
+
+`src/app_core.rs`:
+
+```rust
+//! La lógica de tu app. No sabe que existe una interfaz: aquí no se importa
+//! nada de `dokka_ui`.
+
+#[derive(Default)]
+pub(crate) struct Settings {
+    wifi: bool,
+}
+
+impl Settings {
+    pub(crate) fn wifi(&self) -> bool {
+        self.wifi
+    }
+
+    pub(crate) fn toggle_wifi(&mut self) {
+        // Aquí va lo que de verdad hace tu app: guardar, conectar, avisar...
+        self.wifi = !self.wifi;
+    }
+}
+```
+
+`src/ui.rs`:
+
+```rust
+//! La interfaz: coloca componentes de la librería y dice qué se pulsó. No sabe
+//! nada de la lógica: recibe datos sueltos y devuelve acciones.
+
+use dokka_ui::scene::{Color, Panel, Rect, Scene};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::theme::Theme;
+
+pub(crate) const WIDTH: f32 = 320.0;
+pub(crate) const HEIGHT: f32 = 120.0;
+pub(crate) const RADIUS: f32 = 26.0;
+pub(crate) const BACKGROUND: Color = Color::rgba(245, 245, 247, 255);
+const ROW: Rect = Rect {
+    x: 24.0,
+    y: 38.0,
+    width: WIDTH - 48.0,
+    height: 44.0,
+};
+
+/// Lo que la pantalla necesita saber.
+pub(crate) struct View {
+    pub(crate) wifi_on: bool,
+}
+
+/// Lo que la persona puede pedir desde la pantalla.
+pub(crate) enum Action {
+    ToggleWifi,
+}
+
+pub(crate) fn scene(theme: &Theme, view: &View) -> Scene {
+    let mut scene = Scene::new(Panel {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: WIDTH,
+            height: HEIGHT,
+        },
+        corner_radius: RADIUS,
+        border_width: 0.0,
+        tint: theme.tray.clear,
+        border: theme.tray.clear,
+    });
+    // El diseño del interruptor lo pone la librería.
+    let props = SwitchProps { on: view.wifi_on };
+    scene
+        .flat_panels
+        .extend(switch_panels(theme, switch_touch(ROW), &props));
+    scene
+}
+
+pub(crate) fn action_at(x: f32, y: f32) -> Option<Action> {
+    let area = switch_touch(ROW);
+    let inside = x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height;
+    inside.then_some(Action::ToggleWifi)
+}
+```
+
+`src/main.rs`:
+
+```rust
+//! El puente: lo único que conoce la lógica y la interfaz.
+
+mod app_core;
+mod ui;
+
+use app_core::Settings;
+use dokka_ui::theme::typography;
+use dokka_ui::win::composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
+use dokka_ui::win::surface::{InstallerEvent, InstallerWindow};
+use ui::{Action, View};
+
+/// De los datos de la lógica a lo que la pantalla muestra.
+fn view(settings: &Settings) -> View {
+    View {
+        wifi_on: settings.wifi(),
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let theme = dokka_ui::theme::light();
+    let mut settings = Settings::default();
+
+    let mut window = InstallerWindow::create()?;
+    window.set_title("Mi app")?;
+    window.place(ui::WIDTH, ui::HEIGHT, 0.0)?;
+    window.show()?;
+    let mut renderer = InstallerRenderer::attach(
+        window.raw(),
+        window.scale(),
+        typography::FONT_FAMILY,
+        dokka_ui::icons::LUCIDE_FONT_BYTES,
+        &InstallerPhoto::solid(ui::BACKGROUND, ui::WIDTH, ui::HEIGHT, ui::RADIUS),
+        &InstallerEntryData::none(),
+    )?;
+    renderer.draw(&ui::scene(&theme, &view(&settings)))?;
+
+    window.run(0x8001, |window, event| {
+        match event {
+            InstallerEvent::Pressed { x, y } if ui::action_at(x, y).is_none() => {
+                window.begin_drag();
+            }
+            InstallerEvent::Clicked { x, y } => {
+                if let Some(Action::ToggleWifi) = ui::action_at(x, y) {
+                    settings.toggle_wifi();
+                    if let Err(error) = renderer.draw(&ui::scene(&theme, &view(&settings))) {
+                        eprintln!("no se pudo dibujar: {error:?}");
+                    }
+                }
+            }
+            InstallerEvent::Dismissed => window.close(),
+            _ => {}
+        }
+        false
+    })?;
+    Ok(())
+}
+```
+
 ## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
-- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se ajusta con sus props y con el tema.
+- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se usa tal cual y se le pasan datos por sus props.
 - Un componente se importa como `dokka_ui::switch`. La base está en `dokka_ui::scene`, `theme`, `icons`, `model` y `liquid`; el pintor y las ventanas, en `dokka_ui::win`. En las firmas, `dokka_scene::X` es `dokka_ui::scene::X`.
 - No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, `dokka_ui::theme::light()`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- Solo existe el tema claro, `dokka_ui::theme::light()`; úsalo tal cual.
 - La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como `table_step` o `alert_key`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada `InstallerEvent::Frame` y vuelve a dibujar mientras devuelva `true`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
@@ -6127,7 +6289,7 @@ Tipos y firmas:
 
 - Describe el efecto con `gradual_blur`, indicando el borde donde es más fuerte, el color de fondo y su intensidad.
 - Pinta primero el contenido, luego el desenfoque y encima los controles.
-- Tu renderizador es quien desenfoca: comprueba que lo soporta.
+- Describe el desenfoque y lo aplica el pintor: el de Windows aún no desenfoca dentro de una ventana.
 
 ```rust
 pub struct GradualBlurProps {

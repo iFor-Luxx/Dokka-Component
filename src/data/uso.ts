@@ -318,7 +318,7 @@ export const uso: Record<string, Uso> = {
     como: [
       "Describe el efecto con `gradual_blur`, indicando el borde donde es más fuerte, el color de fondo y su intensidad.",
       "Pinta primero el contenido, luego el desenfoque y encima los controles.",
-      "Tu renderizador es quien desenfoca: comprueba que lo soporta.",
+      "Describe el desenfoque y lo aplica el pintor: el de Windows aún no desenfoca dentro de una ventana.",
     ],
   },
   language_panel: {

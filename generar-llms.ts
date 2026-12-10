@@ -163,16 +163,30 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 const reglas = `## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
-- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se ajusta con sus props y con el tema.
+- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se usa tal cual y se le pasan datos por sus props.
 - Un componente se importa como \`dokka_ui::switch\`. La base está en \`dokka_ui::scene\`, \`theme\`, \`icons\`, \`model\` y \`liquid\`; el pintor y las ventanas, en \`dokka_ui::win\`. En las firmas, \`dokka_scene::X\` es \`dokka_ui::scene::X\`.
 - No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, \`dokka_ui::theme::light()\`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- Solo existe el tema claro, \`dokka_ui::theme::light()\`; úsalo tal cual.
 - La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como \`table_step\` o \`alert_key\`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (\`Liquid\`, \`Glide\`, \`AlertMotion\`…), llama a \`tick\` en cada \`InstallerEvent::Frame\` y vuelve a dibujar mientras devuelva \`true\`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un \`enum\` o una función aparte.
 - El pintor de Windows dibuja paneles, textos, iconos, capas, cristal y formas fundidas. Los efectos que las demos calculan en el navegador, como ondas o desenfoques dentro de una tarjeta, no forman parte de él.
 - Usa solo las funciones y tipos que aparecen en la referencia.`
+
+const comoSeUsa = `## Cómo se usa
+
+La librería pone la interfaz y tu aplicación pone la lógica. Se importa y se usa: no se diseña nada.
+
+${d.reparto.map((f: any) => `- **${f.que}**. La librería: ${f.libreria} Tu app: ${f.app}`).join("\n")}
+
+Reglas:
+
+${d.reglasDeUso.map((r: string) => `- ${r}`).join("\n")}
+
+Estructura recomendada: la lógica en \`app_core.rs\`, sin nada de \`dokka_ui\`; la interfaz en \`ui.rs\`, sin nada de la lógica; y \`main.rs\` las conecta. Este ejemplo compila:
+
+${["app_core", "ui", "main"].map((n) => `\`src/${n}.rs\`:\n\n${bloque("rust", read(`dokka-ui/examples/separado/${n}.rs`).trim())}`).join("\n\n")}`
 
 const instalacion = `## Instalación
 
@@ -271,15 +285,11 @@ ${reglas}
 
 ${instalacion}
 
+${comoSeUsa}
+
 ## Cómo funcionan
 
 ${d.flujo.join(" → ")}
-
-La aplicación guarda el dato, pide el dibujo al componente y, cuando alguien pulsa dentro de su zona, cambia el dato y vuelve a dibujar:
-
-${bloque("rust", d.ejemploProyecto)}
-
-Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa (\`Overlay\`). Tu aplicación se las entrega a su renderizador, que es quien las pinta.
 
 Las dependencias van en un solo sentido, hacia el núcleo:
 
@@ -304,10 +314,6 @@ ${bloque("rust", unir(piezasDe("dokka-liquid")))}
 ${lista(d.adaptaciones)}
 
 Los componentes describen solo el dibujo. El uso con teclado, el foco y los lectores de pantalla los pone la aplicación.
-
-Cambiar un color:
-
-${bloque("rust", d.ejemploTema)}
 
 ## Licencia
 
@@ -352,6 +358,8 @@ ${bloque("rust", sinDoc(apis.get(slug)!))}
 writeFileSync(
   join(root, "public/llms.txt"),
   BOM + `${intro}
+
+${comoSeUsa}
 
 ${reglas}
 

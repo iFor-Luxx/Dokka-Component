@@ -3,15 +3,23 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ejemploProyecto, flujo, nucleo, piezas } from "@/data/sitio"
+import { flujo, nucleo, ordenParaIA, piezas, reglasDeUso, reparto } from "@/data/sitio"
+import appCore from "/dokka-ui/examples/separado/app_core.rs?raw"
+import main from "/dokka-ui/examples/separado/main.rs?raw"
+import ui from "/dokka-ui/examples/separado/ui.rs?raw"
 
-const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
+const orden = [{ id: "orden", label: "para tu IA", cmd: ordenParaIA }]
+const codigo = [
+  { id: "core", label: "app_core.rs", cmd: appCore.trim() },
+  { id: "ui", label: "ui.rs", cmd: ui.trim() },
+  { id: "main", label: "main.rs", cmd: main.trim() },
+]
 ---
 
 <section id="como-funcionan" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Cómo funcionan los componentes</h2>
   <p class="text-muted-foreground">
-    En tu proyecto, un componente es una pieza que describe cómo se ve algo: recibe unos datos y devuelve formas, textos e iconos con su posición y color. No abre ventanas, no guarda el estado ni impone cómo organizar tu aplicación.
+    Se importan y se usan. La interfaz ya está hecha: diseño, medidas, movimiento y pintado vienen en la librería. Tu aplicación pone la lógica. La interfaz no conoce el núcleo de tu app ni su lógica: recibe datos, los muestra y dice qué se pulsó.
   </p>
 
   <div class="flex flex-wrap items-center gap-2 rounded-xl border p-4 text-sm">
@@ -22,19 +30,47 @@ const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
       </Fragment>
     ))}
   </div>
+
+  <h3 class="mt-4 text-base font-semibold">Quién pone qué</h3>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-40"></TableHead>
+        <TableHead>La librería</TableHead>
+        <TableHead>Tu aplicación</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {reparto.map((fila) => (
+        <TableRow>
+          <TableCell className="whitespace-normal align-top font-medium">{fila.que}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{fila.libreria}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{fila.app}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+
+  <h3 class="mt-4 text-base font-semibold">Reglas de uso</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {reglasDeUso.map((regla) => <li>{regla}</li>)}
+  </ul>
+
+  <h3 class="mt-4 text-base font-semibold">Con una IA</h3>
   <p class="text-muted-foreground">
-    Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa. Tu aplicación se las entrega a su renderizador, que es quien las pinta.
+    Pásale esta orden. El archivo al que apunta trae la instalación, estas reglas y un ejemplo de cada componente.
   </p>
+  <InstallCommand client:load comandos={orden} language="text" />
 
   <h3 class="mt-4 text-base font-semibold">En tu proyecto</h3>
   <p class="text-muted-foreground">
-    Tu aplicación guarda el dato, le pide el dibujo al componente y, cuando alguien pulsa dentro de su zona, cambia el dato y vuelve a dibujar. Así queda con el interruptor:
+    Tres archivos. La lógica no importa nada de la librería, la interfaz no sabe nada de la lógica y un tercero las conecta. Así queda con un interruptor:
   </p>
   <InstallCommand client:load comandos={codigo} language="rust" />
 
   <h3 class="mt-4 text-base font-semibold">Cada pieza conoce solo lo necesario</h3>
   <p class="text-muted-foreground">
-    Las dependencias van en un solo sentido, hacia el núcleo. Por eso puedes añadir o quitar componentes sin tocar el resto.
+    Las dependencias van en un solo sentido: tu aplicación usa la librería, y la librería nunca llama a tu aplicación.
   </p>
   <Table>
     <TableHeader>
@@ -58,7 +94,7 @@ const codigo = [{ id: "ajustes", label: "ajustes.rs", cmd: ejemploProyecto }]
     Algunos componentes reutilizan otros, como el panel de volumen, que usa el deslizador. Llega con él, sin añadir nada más.
   </p>
 
-  <h3 class="mt-4 text-base font-semibold">El núcleo</h3>
+  <h3 class="mt-4 text-base font-semibold">La base de la librería</h3>
   <dl class="divide-y rounded-xl border">
     {nucleo.map((n) => (
       <div class="grid gap-1 px-4 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">

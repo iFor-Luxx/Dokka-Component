@@ -1,7 +1,6 @@
 ---
-import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { repositorio } from "@/data/instalacion"
-import { adaptaciones, ejemploTema } from "@/data/sitio"
+import { adaptaciones } from "@/data/sitio"
 
 // Color de la barra de cada punto, en el mismo orden que `adaptaciones`.
 const barras = [
@@ -12,13 +11,12 @@ const barras = [
   "border-rose-300 dark:border-rose-400/50",
   "border-amber-300 dark:border-amber-400/50",
 ]
-const tema = [{ id: "tema", label: "tema.rs", cmd: ejemploTema }]
 ---
 
 <section id="accesibilidad" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Accesibilidad</h2>
   <p class="text-muted-foreground">
-    Dokka Components UI está hecha para entrar en cualquier proyecto de Rust. No te pide una plataforma, una ventana ni una forma de organizar tu código: toma lo que necesites y adáptalo.
+    Dokka Components UI está hecha para entrar en cualquier proyecto de Rust. No te pide una plataforma, una ventana ni una forma de organizar tu código: toma los componentes que necesites y úsalos tal cual.
   </p>
 
   <dl class="mt-2 grid gap-x-8 gap-y-7 sm:grid-cols-2">
@@ -34,12 +32,6 @@ const tema = [{ id: "tema", label: "tema.rs", cmd: ejemploTema }]
   <p class="text-muted-foreground">
     Los componentes describen solo el dibujo. El uso con teclado, el foco y los lectores de pantalla los pone tu aplicación.
   </p>
-
-  <h3 class="mt-4 text-base font-semibold">Con tus colores</h3>
-  <p class="text-muted-foreground">
-    El tema es un valor que puedes modificar antes de pasárselo al componente. Así el interruptor se enciende en violeta:
-  </p>
-  <InstallCommand client:load comandos={tema} language="rust" />
 
   <h3 class="mt-4 text-base font-semibold">Licencia</h3>
   <p class="text-muted-foreground">

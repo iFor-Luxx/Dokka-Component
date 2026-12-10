@@ -6,13 +6,13 @@ Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede 
 
 Dokka Components UI es una librería de componentes escritos en Rust para construir interfaces de escritorio con el acabado de macOS: superficies de cristal, controles en forma de cápsula, esquinas suaves y un tema coherente de principio a fin. Reúne desde las piezas básicas, como interruptores, deslizadores y selectores, hasta paneles completos de batería, red, sonido y música, un centro de control, un calendario, un buscador, una cuadrícula de aplicaciones y menús contextuales.
 
-Cada componente devuelve una descripción de qué dibujar: formas, textos e iconos con su posición y color. El pintado lo pone el renderizador de tu aplicación, así que no impone ventanas ni marcos de trabajo; para el navegador, el repositorio incluye el que usan las demos. Se añade a tu proyecto con una sola línea y usas los componentes que necesites. Todos tienen una demo interactiva y el código fuente a la vista.
+Cada componente devuelve una descripción de qué dibujar: formas, textos e iconos con su posición y color. La librería también los pinta y abre las ventanas en Windows: la interfaz ya está hecha y tu aplicación solo pone la lógica. Se añade a tu proyecto con una sola línea y usas los componentes que necesites. Todos tienen una demo interactiva y el código fuente a la vista.
 
 ## Características
 
 - **Construida sobre un núcleo**: Todos los componentes comparten la escena y el tema. Los iconos y los modelos de datos se suman solo donde hacen falta.
 - **Escalable**: Los componentes dependen del núcleo y nunca al revés. Cada uno va por separado: se suman nuevos sin tocar los que ya usas.
-- **El diseño ya está resuelto**: Cada componente define sus formas, colores y medidas al estilo macOS. Tu renderizador solo tiene que pintarlos.
+- **El diseño ya está resuelto**: Cada componente define sus formas, colores y medidas al estilo macOS. La librería los pinta: tu app no dibuja nada.
 - **De un interruptor a un panel entero**: Controles como deslizadores y selectores, pero también centro de control, buscador y cuadrícula de apps.
 - **Ligera**: La única dependencia de terceros son los iconos de Lucide. Añades solo los componentes que usas.
 - **Código estricto**: Las reglas del proyecto prohíben unwrap, expect, panic y el código unsafe.
@@ -20,11 +20,11 @@ Cada componente devuelve una descripción de qué dibujar: formas, textos e icon
 ## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
-- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se ajusta con sus props y con el tema.
+- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se usa tal cual y se le pasan datos por sus props.
 - Un componente se importa como `dokka_ui::switch`. La base está en `dokka_ui::scene`, `theme`, `icons`, `model` y `liquid`; el pintor y las ventanas, en `dokka_ui::win`. En las firmas, `dokka_scene::X` es `dokka_ui::scene::X`.
 - No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, `dokka_ui::theme::light()`; sus colores son campos públicos y se pueden modificar (así se hace un modo oscuro).
+- Solo existe el tema claro, `dokka_ui::theme::light()`; úsalo tal cual.
 - La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como `table_step` o `alert_key`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada `InstallerEvent::Frame` y vuelve a dibujar mientras devuelva `true`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
@@ -135,55 +135,185 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-## Cómo funcionan
+## Cómo se usa
 
-Tu aplicación → Componente → Piezas → Renderizador → Pantalla
+La librería pone la interfaz y tu aplicación pone la lógica. Se importa y se usa: no se diseña nada.
 
-La aplicación guarda el dato, pide el dibujo al componente y, cuando alguien pulsa dentro de su zona, cambia el dato y vuelve a dibujar:
+- **Interfaz**. La librería: El diseño, los colores, las formas, las medidas y el movimiento. Tu app: Elige qué componentes usa y dónde van.
+- **Pantalla**. La librería: El pintor y las ventanas de Windows. Tu app: Abre la ventana y le entrega lo que se ve.
+- **Datos**. La librería: Muestra lo que recibe en las props. Tu app: Guarda el estado y pasa los datos.
+- **Acciones**. La librería: Dice qué hay bajo el cursor. Tu app: Decide qué pasa al pulsar.
+
+Reglas:
+
+- Usa los componentes tal cual: no los copies, no los redibujes ni cambies sus colores, formas o medidas.
+- No inventes una interfaz propia para algo que la librería ya tiene.
+- La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.
+- La lógica no importa nada de la librería.
+- Si a la interfaz le falta algo, se añade en la librería, no en tu app.
+
+Estructura recomendada: la lógica en `app_core.rs`, sin nada de `dokka_ui`; la interfaz en `ui.rs`, sin nada de la lógica; y `main.rs` las conecta. Este ejemplo compila:
+
+`src/app_core.rs`:
 
 ```rust
-use dokka_ui::scene::{Panel, Rect};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+//! La lógica de tu app. No sabe que existe una interfaz: aquí no se importa
+//! nada de `dokka_ui`.
 
-const FILA: Rect = Rect { x: 0.0, y: 0.0, width: 320.0, height: 44.0 };
-
-/// El estado vive en tu aplicación, no en el componente.
-pub struct Ajustes {
-    pub wifi: bool,
+#[derive(Default)]
+pub(crate) struct Settings {
+    wifi: bool,
 }
 
-impl Ajustes {
-    pub fn dibujar(&self) -> [Panel; 2] {
-        let tema = dokka_ui::theme::light();
-        switch_panels(&tema, switch_touch(FILA), &SwitchProps { on: self.wifi })
+impl Settings {
+    pub(crate) fn wifi(&self) -> bool {
+        self.wifi
     }
 
-    pub fn clic(&mut self, x: f32, y: f32) {
-        let zona = switch_touch(FILA);
-        let dentro_x = x >= zona.x && x < zona.x + zona.width;
-        let dentro_y = y >= zona.y && y < zona.y + zona.height;
-        if dentro_x && dentro_y {
-            self.wifi = !self.wifi;
-        }
+    pub(crate) fn toggle_wifi(&mut self) {
+        // Aquí va lo que de verdad hace tu app: guardar, conectar, avisar...
+        self.wifi = !self.wifi;
     }
 }
 ```
 
-Cada componente devuelve sus piezas: paneles, textos, iconos o una capa completa (`Overlay`). Tu aplicación se las entrega a su renderizador, que es quien las pinta.
+`src/ui.rs`:
+
+```rust
+//! La interfaz: coloca componentes de la librería y dice qué se pulsó. No sabe
+//! nada de la lógica: recibe datos sueltos y devuelve acciones.
+
+use dokka_ui::scene::{Color, Panel, Rect, Scene};
+use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_ui::theme::Theme;
+
+pub(crate) const WIDTH: f32 = 320.0;
+pub(crate) const HEIGHT: f32 = 120.0;
+pub(crate) const RADIUS: f32 = 26.0;
+pub(crate) const BACKGROUND: Color = Color::rgba(245, 245, 247, 255);
+const ROW: Rect = Rect {
+    x: 24.0,
+    y: 38.0,
+    width: WIDTH - 48.0,
+    height: 44.0,
+};
+
+/// Lo que la pantalla necesita saber.
+pub(crate) struct View {
+    pub(crate) wifi_on: bool,
+}
+
+/// Lo que la persona puede pedir desde la pantalla.
+pub(crate) enum Action {
+    ToggleWifi,
+}
+
+pub(crate) fn scene(theme: &Theme, view: &View) -> Scene {
+    let mut scene = Scene::new(Panel {
+        bounds: Rect {
+            x: 0.0,
+            y: 0.0,
+            width: WIDTH,
+            height: HEIGHT,
+        },
+        corner_radius: RADIUS,
+        border_width: 0.0,
+        tint: theme.tray.clear,
+        border: theme.tray.clear,
+    });
+    // El diseño del interruptor lo pone la librería.
+    let props = SwitchProps { on: view.wifi_on };
+    scene
+        .flat_panels
+        .extend(switch_panels(theme, switch_touch(ROW), &props));
+    scene
+}
+
+pub(crate) fn action_at(x: f32, y: f32) -> Option<Action> {
+    let area = switch_touch(ROW);
+    let inside = x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height;
+    inside.then_some(Action::ToggleWifi)
+}
+```
+
+`src/main.rs`:
+
+```rust
+//! El puente: lo único que conoce la lógica y la interfaz.
+
+mod app_core;
+mod ui;
+
+use app_core::Settings;
+use dokka_ui::theme::typography;
+use dokka_ui::win::composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
+use dokka_ui::win::surface::{InstallerEvent, InstallerWindow};
+use ui::{Action, View};
+
+/// De los datos de la lógica a lo que la pantalla muestra.
+fn view(settings: &Settings) -> View {
+    View {
+        wifi_on: settings.wifi(),
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let theme = dokka_ui::theme::light();
+    let mut settings = Settings::default();
+
+    let mut window = InstallerWindow::create()?;
+    window.set_title("Mi app")?;
+    window.place(ui::WIDTH, ui::HEIGHT, 0.0)?;
+    window.show()?;
+    let mut renderer = InstallerRenderer::attach(
+        window.raw(),
+        window.scale(),
+        typography::FONT_FAMILY,
+        dokka_ui::icons::LUCIDE_FONT_BYTES,
+        &InstallerPhoto::solid(ui::BACKGROUND, ui::WIDTH, ui::HEIGHT, ui::RADIUS),
+        &InstallerEntryData::none(),
+    )?;
+    renderer.draw(&ui::scene(&theme, &view(&settings)))?;
+
+    window.run(0x8001, |window, event| {
+        match event {
+            InstallerEvent::Pressed { x, y } if ui::action_at(x, y).is_none() => {
+                window.begin_drag();
+            }
+            InstallerEvent::Clicked { x, y } => {
+                if let Some(Action::ToggleWifi) = ui::action_at(x, y) {
+                    settings.toggle_wifi();
+                    if let Err(error) = renderer.draw(&ui::scene(&theme, &view(&settings))) {
+                        eprintln!("no se pudo dibujar: {error:?}");
+                    }
+                }
+            }
+            InstallerEvent::Dismissed => window.close(),
+            _ => {}
+        }
+        false
+    })?;
+    Ok(())
+}
+```
+
+## Cómo funcionan
+
+Tu lógica → Datos → Componente → Pantalla → Clic → Tu lógica
 
 Las dependencias van en un solo sentido, hacia el núcleo:
 
-- **Núcleo**. Conoce: La escena, el tema, los iconos y los modelos de datos. No sabe nada de: El código de los componentes y tu aplicación.
-- **Componente**. Conoce: El núcleo y los datos que le pasas. No sabe nada de: Tu aplicación y quién lo dibuja.
-- **Renderizador**. Conoce: La escena y el tema. No sabe nada de: Qué componente está pintando.
-- **Tu aplicación**. Conoce: Los componentes que usa: guarda el estado y los conecta. No sabe nada de: Cómo calculan sus formas y medidas.
+- **Base de la librería**. Conoce: La escena, el tema, los iconos y los modelos de datos. No sabe nada de: Tu aplicación.
+- **Componente**. Conoce: La base y los datos que le pasas. No sabe nada de: El núcleo de tu app, su lógica y de dónde salen los datos.
+- **Pintor y ventanas**. Conoce: La escena y el tema. No sabe nada de: Qué componente está pintando y qué hace tu app.
+- **Tu aplicación**. Conoce: Los componentes que usa: guarda el estado y los conecta con su lógica. No sabe nada de: Cómo calculan sus formas y medidas.
 
 ### El núcleo
 
 - **dokka-scene**: Los tipos con los que se describe un dibujo: rectángulo, panel, texto, icono, color y escena.
-- **dokka-theme**: Los colores, la tipografía y las medidas. Cambiar el aspecto empieza aquí.
+- **dokka-theme**: Los colores, la tipografía y las medidas.
 - **dokka-model**: Los datos que reciben algunos paneles: estado de la red, volumen, batería o canción.
-- **dokka-liquid**: El motor líquido: movimiento elástico y aspecto de cristal para cualquier pieza.
+- **dokka-liquid**: El motor líquido: movimiento elástico y aspecto de cristal de los componentes.
 - **dokka-icons**: Los iconos, dibujados con formas. Los de interfaz salen de Lucide.
 
 ## Motor líquido
@@ -529,25 +659,12 @@ pub fn lens_panel(rest: Rect, grown: (f32, f32), lift: f32, solid: Color, edge: 
 ## Adaptación
 
 - **Proyectos nuevos o en marcha**: Se añade como una dependencia, sin reorganizar tu código.
-- **Escritorio o navegador**: Los componentes no dependen de un sistema operativo y compilan a WebAssembly. El tema usa Segoe UI; fuera de Windows, tu renderizador elige la fuente.
-- **Tu propio dibujo**: Los componentes devuelven datos simples, que puedes traducir al renderizador que ya uses.
-- **Tus colores**: Incluye un tema claro; cambia sus colores sin tocar el código de ningún componente.
+- **Windows nativo**: Los componentes se pintan en Windows nativo con el pintor de la librería: sin navegador ni webview.
+- **Un solo diseño**: Todas las apps se ven igual de cuidadas: el aspecto lo mantiene la librería.
+- **Tu lógica, aparte**: La interfaz no conoce el núcleo de tu app: puedes cambiar uno sin tocar el otro.
 - **Solo lo que necesitas**: Un interruptor suelto o los paneles completos: usas solo lo que importas.
 
 Los componentes describen solo el dibujo. El uso con teclado, el foco y los lectores de pantalla los pone la aplicación.
-
-Cambiar un color:
-
-```rust
-use dokka_ui::scene::{Color, Panel, Rect};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
-
-pub fn interruptor_violeta(fila: Rect) -> [Panel; 2] {
-    let mut tema = dokka_ui::theme::light();
-    tema.settings.switch_on = Color::rgba(139, 92, 246, 255);
-    switch_panels(&tema, switch_touch(fila), &SwitchProps { on: true })
-}
-```
 
 ## Licencia
 
@@ -9873,7 +9990,7 @@ Gradual Blur es un desenfoque que va creciendo hacia un borde. El contenido que 
 
 - Describe el efecto con `gradual_blur`, indicando el borde donde es más fuerte, el color de fondo y su intensidad.
 - Pinta primero el contenido, luego el desenfoque y encima los controles.
-- Tu renderizador es quien desenfoca: comprueba que lo soporta.
+- Describe el desenfoque y lo aplica el pintor: el de Windows aún no desenfoca dentro de una ventana.
 
 #### Referencia
 
