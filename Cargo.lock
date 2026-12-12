@@ -34,7 +34,9 @@ dependencies = [
 name = "dokka-app-grid"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-scene",
+ "dokka-tag",
  "dokka-theme",
 ]
 
@@ -179,7 +181,10 @@ version = "0.1.0"
 dependencies = [
  "dokka-app-grid",
  "dokka-app-tile",
+ "dokka-demo-dropdown-menu",
+ "dokka-dropdown-menu",
  "dokka-icons",
+ "dokka-liquid",
  "dokka-page-dots",
  "dokka-scene",
  "dokka-search-field",

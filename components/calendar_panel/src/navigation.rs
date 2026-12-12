@@ -60,6 +60,7 @@ mod tests {
             opacity: 1.0,
             hovered: None,
             liquid: Liquid::default(),
+            slide: None,
         };
         let pill = calendar_nav_pill(0.0, 0.0);
         // El mismo margen arriba que a la derecha.

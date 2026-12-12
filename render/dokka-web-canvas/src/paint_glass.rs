@@ -3,13 +3,16 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
 
 use crate::device_scale::device_scale;
+use crate::lens::lens;
 use crate::paint_panel::paint_panel;
 use crate::rounded_rect::trace_rounded_rect;
 
 /// Desenfoque del fondo bajo el cristal, en píxeles lógicos (aproxima el del sistema).
 const BLUR: f64 = 24.0;
+/// Desenfoque bajo la lente: poco, para que la curva del borde se vea.
+const LENS_BLUR: f64 = 8.0;
 /// Desenfoque de una gota, como en `drop_layer.rs` de Windows.
-const DROP_BLUR: f64 = 7.0;
+const DROP_BLUR: f64 = 2.5;
 
 /// Cristal: el fondo ya pintado se desenfoca dentro de la forma del panel y
 /// encima va el tinte con su borde, igual que `PanelLayer::add`.
@@ -20,12 +23,21 @@ pub fn paint_glass(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), 
 
 /// Solo el desenfoque del fondo, sin tinte (lo usan las tejas, que pintan el suyo).
 pub(crate) fn blur_backdrop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    blur_behind(ctx, panel, BLUR, true)
+    ctx.save();
+    let bent = lens(ctx, panel, LENS_BLUR).and_then(|()| {
+        // Base de luminosidad del acrílico, igual para todos los paneles.
+        trace_rounded_rect(ctx, panel.bounds, panel.corner_radius)?;
+        ctx.set_fill_style_str("rgba(255, 255, 255, 0.5)");
+        ctx.fill();
+        Ok(())
+    });
+    ctx.restore();
+    bent
 }
 
 /// Desenfoque suave y sin base blanca: se sigue viendo lo de detrás.
 pub(crate) fn blur_drop(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    blur_behind(ctx, panel, DROP_BLUR, false)
+    lens(ctx, panel, DROP_BLUR)
 }
 
 /// Como `blur_drop`, dentro del recorte que ya esté puesto y que abarca `area`.

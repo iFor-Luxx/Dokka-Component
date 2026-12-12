@@ -6,6 +6,7 @@
 //! posición. Nada se recrea por fotograma. Las piezas no marcadas se
 //! comportan exactamente como hoy.
 
+use crate::panel_layer::lens_material;
 use dokka_scene::{GlassSource, Panel};
 use windows::UI::Composition::{
     CompositionBrush, CompositionColorBrush, CompositionSpriteShape, Compositor, ContainerVisual,
@@ -59,7 +60,9 @@ impl PanelLayer {
         let children = parent.Children()?;
         children.InsertAtTop(&glass)?;
         children.InsertAtTop(&tint)?;
+        let lens = crate::lens::attach(compositor, &glass, &clip, lens_material(panel, None))?;
         Ok(Self {
+            _lens: lens,
             glass: Some(glass),
             glass_clip: Some(clip),
             tint,

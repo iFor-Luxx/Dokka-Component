@@ -6,7 +6,7 @@ use dokka_slider::{
     SliderColors, SliderProps, Swell, slider_hit, slider_liquid, slider_track_bounds,
     slider_value_at,
 };
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{
     Demo, Input, Response, glass_card, paint_glass, paint_lifted, paint_panel, run,
 };
@@ -19,7 +19,7 @@ const SLIDER_WIDTH: f32 = 260.0;
 const SLIDER_HEIGHT: f32 = 28.0;
 
 struct SliderDemo {
-    theme: Theme,
+    theme: SiteTheme,
     values: [f32; 2],
     neutral: [Option<f32>; 2],
     dragging: Option<usize>,
@@ -54,6 +54,7 @@ impl SliderDemo {
 
 impl Demo for SliderDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let colors = SliderColors::card(&self.theme);
         let card = Panel {
@@ -141,7 +142,7 @@ impl Demo for SliderDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(SliderDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         values: [0.6, 0.5],
         neutral: [None, Some(0.5)],
         dragging: None,

@@ -14,8 +14,11 @@ fn body(props: &NavPillProps) -> Rect {
     props.liquid.bounds(props.bounds)
 }
 
-/// `from` aclarado hacia blanco según la luz.
+/// `from` aclarado hacia blanco según la luz. Un fondo oscuro se aclara menos, para que sus
+/// flechas claras no se pierdan al encenderse.
 fn lit(from: Color, light: f32) -> Color {
+    let brightness = (u16::from(from.red) + u16::from(from.green) + u16::from(from.blue)) / 3;
+    let light = if brightness < 128 { light * 0.3 } else { light };
     let channel = |value: u8| (f32::from(value) + (255.0 - f32::from(value)) * light) as u8;
     Color {
         red: channel(from.red),

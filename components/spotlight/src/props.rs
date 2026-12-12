@@ -61,6 +61,11 @@ pub struct SpotlightProps {
     pub cursor_visible: bool,
     /// Ancho de `query` con el tamaño del campo, medido por tu renderizador.
     pub query_width: f32,
+    /// Muestra la presentación bajo la barra (qué es Spotlight y para qué sirve) con su botón
+    /// «Continuar»; la app la quita al pulsarlo.
+    pub intro: bool,
+    /// El cursor está sobre «Continuar».
+    pub intro_hovered: bool,
     /// Ancho de lo que devuelve `spotlight_completion`, medido igual.
     pub completion_width: f32,
 }
@@ -74,4 +79,6 @@ pub enum SpotlightHit {
     Category(SpotlightCategory),
     /// Una fila de resultados.
     Result(usize),
+    /// El botón «Continuar» de la presentación.
+    Continue,
 }

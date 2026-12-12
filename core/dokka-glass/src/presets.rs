@@ -118,6 +118,26 @@ pub const DOTS: Glass = Glass {
     rings: [16.0, 1.0],
 };
 
+/// Ventana grande de cristal claro (la ventana Apps de macOS Tahoe): lo de detrás desenfocado y con
+/// los colores avivados, bajo un velo blanco a medias: lechoso, pero con el color del fondo.
+pub const WINDOW: Glass = Glass {
+    blur: 20.0,
+    saturation: 1.5,
+    bend: 0.0,
+    magnify: 1.0,
+    luminosity: 0.0,
+    body: [0.5, 0.5, 0.46, 0.46],
+    tone: [1.0; 3],
+    shine: 0.5,
+    stops: [0.35, 0.75],
+    sheen: 0.0,
+    thread: [0.0; 2],
+    rim: 0.0,
+    glow: 0.0,
+    band: [0.0; 3],
+    rings: [0.0; 2],
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -7,7 +7,8 @@ use dokka_date_picker::{
 use dokka_scene::{Color, Rect, Shadow};
 use dokka_theme::Theme;
 use dokka_web_canvas::{
-    Input, paint_divider, paint_icon, paint_panel, paint_shadow, paint_text, paint_text_optical,
+    Input, paint_divider, paint_icon, paint_liquid_glass, paint_panel, paint_shadow, paint_text,
+    paint_text_optical, site_is_dark,
 };
 use wasm_bindgen::JsValue;
 use web_sys::CanvasRenderingContext2d;
@@ -76,7 +77,7 @@ impl Field {
         theme: &Theme,
         row: Rect,
     ) -> Result<(), JsValue> {
-        paint_panel(ctx, &date_picker_card(theme, row))?;
+        paint_liquid_glass(ctx, &date_picker_card(theme, row), site_is_dark())?;
         for text in &date_picker_row(theme, row, "Fecha y hora", None, false).texts {
             paint_text_optical(ctx, text)?;
         }

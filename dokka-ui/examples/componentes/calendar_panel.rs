@@ -12,6 +12,7 @@ pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
         opacity: 1.0,
         hovered: None,
         liquid: Liquid::default(),
+        slide: None,
     };
     let calendar = calendar_panel(theme, &NavPillIcons::new(theme), 10.0, 10.0, &props);
     scene.flat_panels.push(calendar.card);

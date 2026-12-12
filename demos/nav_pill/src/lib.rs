@@ -6,7 +6,7 @@ use dokka_nav_pill::{
     nav_pill_icons, nav_pill_panel,
 };
 use dokka_scene::{Color, Rect, Shadow, Text, TextAlign};
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{
     Demo, Input, Response, backdrop_color, paint_backdrop, paint_divider, paint_drop, paint_icon,
     paint_panel, paint_shadow, paint_text, run,
@@ -19,7 +19,7 @@ const PILL_HEIGHT: f32 = 36.0;
 const PAGES: usize = 5;
 
 struct PillDemo {
-    theme: Theme,
+    theme: SiteTheme,
     icons: NavPillIcons,
     page: usize,
     hovered: Option<NavHalf>,
@@ -46,6 +46,9 @@ impl PillDemo {
 
 impl Demo for PillDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        if self.theme.sync() {
+            self.icons = NavPillIcons::new(&self.theme);
+        }
         paint_backdrop(ctx, size.0, size.1);
         let props = self.props(size);
         let panel = nav_pill_panel(&self.theme, &props);
@@ -138,7 +141,7 @@ impl Demo for PillDemo {
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    let theme = dokka_theme::light();
+    let theme = SiteTheme::new();
     run(PillDemo {
         icons: NavPillIcons::new(&theme),
         theme,

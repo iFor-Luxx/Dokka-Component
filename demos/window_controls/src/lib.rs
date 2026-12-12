@@ -2,7 +2,8 @@
 //! y al pulsar la ventana cambia el foco (los tres pasan a gris).
 
 use dokka_scene::{Panel, Rect};
-use dokka_theme::{Theme, settings as measures};
+use dokka_theme::settings as measures;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{Demo, Input, Response, contains, paint_icon, paint_panel, run};
 use dokka_window_controls::{TrafficButtons, traffic_at, traffic_icons};
 use wasm_bindgen::prelude::*;
@@ -12,7 +13,7 @@ const WIDTH: f32 = 420.0;
 const HEIGHT: f32 = 240.0;
 
 struct TrafficDemo {
-    theme: Theme,
+    theme: SiteTheme,
     buttons: TrafficButtons,
     focused: bool,
     hovered: bool,
@@ -29,6 +30,7 @@ fn window(size: (f32, f32)) -> Rect {
 
 impl Demo for TrafficDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let bounds = window(size);
         paint_panel(
@@ -80,7 +82,7 @@ impl Demo for TrafficDemo {
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    let theme = dokka_theme::light();
+    let theme = SiteTheme::new();
     run(TrafficDemo {
         buttons: TrafficButtons::new(&theme),
         theme,

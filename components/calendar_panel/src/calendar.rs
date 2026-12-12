@@ -40,10 +40,6 @@ const WEEKDAY_SIZE: f32 = 11.5;
 const DAY_CIRCLE: f32 = 44.0;
 /// Fondo del día elegido: el azul, muy suave.
 const CIRCLE_STRENGTH: f32 = 0.14;
-/// Gris de los días de la semana.
-const WEEKDAY_COLOR: Color = Color::rgba(60, 60, 67, 94);
-/// Los números van en negro, más marcados que el texto de las filas.
-const DAY_COLOR: Color = Color::rgba(0, 0, 0, 240);
 const SUNDAY_FIRST: [&str; 7] = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 const MONDAY_FIRST: [&str; 7] = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
 
@@ -64,6 +60,19 @@ pub struct CalendarProps<'a> {
     pub hovered: Option<NavHalf>,
     /// Movimiento de la píldora; `Liquid::default()` la deja quieta.
     pub liquid: Liquid,
+    /// Cambio de mes en curso, o `None` si el mes está quieto.
+    pub slide: Option<MonthSlide>,
+}
+
+/// Un cambio de mes a medias: el mes que sale se desliza y se aclara mientras llega el nuevo.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MonthSlide {
+    /// El mes que se está yendo.
+    pub from: (u16, u16),
+    /// De 0 (acaba de empezar) a 1 (terminó).
+    pub progress: f32,
+    /// Si se avanza al mes siguiente; con `false`, al anterior.
+    pub forward: bool,
 }
 
 /// Qué hay en un punto del calendario.
@@ -213,6 +222,17 @@ fn text(center: (f32, f32), content: String, size: f32, is_bold: bool, color: Co
     }
 }
 
+/// Cuánto se desplaza el mes al pasar al otro, en píxeles.
+const SLIDE: f32 = 22.0;
+
+/// Colores de una pasada del contenido del mes.
+struct Look {
+    blue: Color,
+    ink: Color,
+    muted: Color,
+    alpha: f32,
+}
+
 /// El calendario con su esquina en (`x`, `y`), sin fondo.
 pub fn calendar(
     theme: &Theme,
@@ -221,31 +241,17 @@ pub fn calendar(
     y: f32,
     props: &CalendarProps<'_>,
 ) -> Parts {
-    let alpha = props.opacity;
-    let blue = faded(theme.settings.slider_fill, alpha);
-    let ink = faded(DAY_COLOR, alpha);
-    let muted = faded(WEEKDAY_COLOR, alpha);
     let mut parts = Parts::default();
-    let (first, days, title) = month_layout(props.shown, props.monday_first);
-    let middle = y + TITLE_Y;
-    let open = props.wheels.is_some();
-    let after = x + SIDE + title_width(&title) + 13.0;
-    parts.texts.push(Text {
-        align: TextAlign::Left,
-        ..text(
-            (x + SIDE, middle),
-            title,
-            TITLE_SIZE,
-            true,
-            if open { blue } else { ink },
-        )
-    });
-    let turn = if open { 90.0 } else { 0.0 };
-    parts
-        .icons
-        .push(arrow_icon((after, middle), 21.0, blue, turn));
-
     if let Some((month, year, years)) = props.wheels {
+        month_content(
+            theme,
+            (x, y),
+            props,
+            props.shown,
+            (props.opacity, 0.0),
+            true,
+            &mut parts,
+        );
         let (cx, cy) = calendar_wheels_center(x, y);
         let names = month_names();
         let [month_width, year_width] = MONTH_WIDTHS;
@@ -265,8 +271,101 @@ pub fn calendar(
         parts.wheel = Some(wheels);
         return parts;
     }
-
     nav_pill(theme, drawings, x, y, props, &mut parts);
+    match props.slide {
+        Some(slide) => {
+            // El mes que se va sale hacia un lado aclarándose y el nuevo llega del otro.
+            let direction = if slide.forward { 1.0 } else { -1.0 };
+            let progress = slide.progress.clamp(0.0, 1.0);
+            // El viejo se aclara pronto y el nuevo llega cuando ya casi no queda nada del otro.
+            let out = (progress * 2.5).min(1.0);
+            let into = ((progress - 0.3) / 0.7).clamp(0.0, 1.0);
+            let leaving = (props.opacity * (1.0 - out), -direction * SLIDE * out);
+            let arriving = (props.opacity * into, direction * SLIDE * (1.0 - into));
+            month_content(theme, (x, y), props, slide.from, leaving, false, &mut parts);
+            month_content(
+                theme,
+                (x, y),
+                props,
+                props.shown,
+                arriving,
+                false,
+                &mut parts,
+            );
+        }
+        None => month_content(
+            theme,
+            (x, y),
+            props,
+            props.shown,
+            (props.opacity, 0.0),
+            false,
+            &mut parts,
+        ),
+    }
+    parts
+}
+
+/// El título, los nombres de la semana y los días de `shown`, con la opacidad y el desplazamiento
+/// horizontal `(alpha, dx)`. Con `title_only` (ruedas abiertas) solo va el título.
+fn month_content(
+    theme: &Theme,
+    (x, y): (f32, f32),
+    props: &CalendarProps<'_>,
+    shown: (u16, u16),
+    (alpha, dx): (f32, f32),
+    title_only: bool,
+    parts: &mut Parts,
+) {
+    let title_x = x;
+    let x = x + dx;
+    // Los días y los nombres de la semana siguen el color del texto del tema (claro u oscuro).
+    let text_color = theme.settings.row_text;
+    let look = Look {
+        blue: faded(theme.settings.slider_fill, alpha),
+        ink: faded(
+            Color {
+                alpha: 240,
+                ..text_color
+            },
+            alpha,
+        ),
+        muted: faded(
+            Color {
+                alpha: 110,
+                ..text_color
+            },
+            alpha,
+        ),
+        alpha,
+    };
+    let Look {
+        blue,
+        ink,
+        muted,
+        alpha,
+    } = look;
+    let (first, days, title) = month_layout(shown, props.monday_first);
+    let middle = y + TITLE_Y;
+    let open = props.wheels.is_some();
+    let after = title_x + SIDE + title_width(&title) + 13.0;
+    parts.texts.push(Text {
+        align: TextAlign::Left,
+        ..text(
+            (title_x + SIDE, middle),
+            title,
+            TITLE_SIZE,
+            true,
+            if open { blue } else { ink },
+        )
+    });
+    let turn = if open { 90.0 } else { 0.0 };
+    parts
+        .icons
+        .push(arrow_icon((after, middle), 21.0, blue, turn));
+    if title_only {
+        return;
+    }
     let weekdays = if props.monday_first {
         MONDAY_FIRST
     } else {
@@ -280,7 +379,7 @@ pub fn calendar(
     }
     for day in 1..=days {
         let center = day_center(x, y, first, day);
-        let date = (props.shown.0, props.shown.1, day);
+        let date = (shown.0, shown.1, day);
         let (is_selected, is_today) = (date == props.selected, date == props.today);
         if is_selected {
             // Hoy elegido va relleno; otro día, en un círculo azul claro.
@@ -312,7 +411,6 @@ pub fn calendar(
             .texts
             .push(text(center, day.to_string(), size, is_selected, color));
     }
-    parts
 }
 
 /// La píldora para pasar de mes, que aparece con el resto.

@@ -10,8 +10,8 @@ mod props;
 mod view;
 
 pub use calendar::{
-    CALENDAR_WIDTH, CalendarHit, CalendarProps, MONTH_WIDTHS, calendar, calendar_height,
-    calendar_hit, calendar_size, calendar_wheels_center,
+    CALENDAR_WIDTH, CalendarHit, CalendarProps, MONTH_WIDTHS, MonthSlide, calendar,
+    calendar_height, calendar_hit, calendar_size, calendar_wheels_center,
 };
 pub use dokka_nav_pill::{Liquid, NavHalf, NavPillIcons};
 pub use dokka_wheel_picker::{

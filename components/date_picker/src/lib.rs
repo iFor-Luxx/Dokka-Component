@@ -17,8 +17,9 @@ pub use dates::{date_add, date_label, month_shift, time_label};
 // El calendario es el de Calendar Panel.
 pub use dokka_calendar_panel::{
     CALENDAR_WIDTH as DATE_PICKER_WIDTH, CalendarHit, CalendarPanel, CalendarProps, Date,
-    MONTH_WIDTHS, NavHalf, NavPillIcons, Parts, calendar, calendar_height, calendar_hit,
-    calendar_hovered, calendar_nav_pill, calendar_panel, calendar_wheels_center, month_names,
+    MONTH_WIDTHS, MonthSlide, NavHalf, NavPillIcons, Parts, calendar, calendar_height,
+    calendar_hit, calendar_hovered, calendar_nav_pill, calendar_panel, calendar_wheels_center,
+    month_names,
 };
 pub use dokka_date_stepper::{
     DateEditor, DateHit, DateStepper, DateStepperProps, Liquid, date_stepper, date_stepper_control,

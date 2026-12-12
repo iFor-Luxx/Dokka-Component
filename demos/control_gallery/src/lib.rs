@@ -18,8 +18,10 @@ use dokka_model::{
     ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
 };
 use dokka_scene::{Drawing, Rect, Size};
-use dokka_theme::{Theme, control_gallery as measures};
-use dokka_web_canvas::{Demo, Input, Response, centered, paint_backdrop, paint_overlay, run};
+use dokka_theme::control_gallery as measures;
+use dokka_web_canvas::{
+    Demo, Input, Response, SiteTheme, centered, paint_backdrop, paint_overlay, run,
+};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -27,7 +29,7 @@ const BLINK_MS: f64 = 530.0;
 const MAX_CHARACTERS: usize = 32;
 
 struct GalleryDemo {
-    theme: Theme,
+    theme: SiteTheme,
     icons: ControlCenterIcons,
     magnifier: Arc<Drawing>,
     badges: Vec<Arc<Drawing>>,
@@ -80,6 +82,11 @@ impl Demo for GalleryDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        if self.theme.sync() {
+            // Los dibujos llevan el color del tema ya puesto.
+            self.icons = ControlCenterIcons::new(&self.theme);
+            self.magnifier = Arc::new(search_field_icon(self.theme.tray.text));
+        }
         paint_backdrop(ctx, size.0, size.1);
         let (scale, _) = Self::fit(size);
         ctx.scale(f64::from(scale), f64::from(scale))?;
@@ -165,7 +172,7 @@ impl Demo for GalleryDemo {
 
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
-    let theme = dokka_theme::light();
+    let theme = SiteTheme::new();
     let white = theme.tray.circle_active_icon;
     let badges = [
         control_center_task_view_icon(white),

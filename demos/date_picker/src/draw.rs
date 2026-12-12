@@ -1,14 +1,14 @@
 //! Pintado de las formas.
 
-use dokka_date_picker::DATE_PICKER_WIDTH;
+use dokka_date_picker::{DATE_PICKER_WIDTH, NavPillIcons};
 use dokka_date_picker::{
     Parts, WHEEL_HEIGHT, WheelColumn, calendar, calendar_panel, date_label, date_picker_card,
     date_picker_pill, date_picker_row, switch_liquid, switch_touch, time_label, wheel_columns,
 };
-use dokka_scene::{Color, Divider, Panel, Rect, Shadow};
+use dokka_scene::{Color, Divider, Panel, Rect};
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_divider, paint_drop, paint_icon, paint_panel,
-    paint_shadow, paint_text_optical, paint_text_squashed,
+    Demo, Input, Response, paint_backdrop, paint_divider, paint_drop, paint_icon,
+    paint_liquid_glass, paint_panel, paint_text_optical, paint_text_squashed, site_is_dark,
 };
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -52,19 +52,15 @@ fn paint_within(ctx: &CanvasRenderingContext2d, parts: &Parts, card: Rect) -> Re
     painted
 }
 
-fn card_shadow(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
-    let shadow = Shadow {
-        color: Color::rgba(0, 0, 0, 48),
-        blur: 44.0,
-        offset: (0.0, 10.0),
-    };
-    paint_shadow(ctx, panel, &shadow)
+/// El cristal líquido de las tarjetas, claro u oscuro según el sitio (incluye su sombra).
+fn glass(ctx: &CanvasRenderingContext2d, panel: &Panel) -> Result<(), JsValue> {
+    paint_liquid_glass(ctx, panel, site_is_dark())
 }
 
 impl PickerDemo {
     fn compact(&self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         let row = self.row(size);
-        paint_panel(ctx, &date_picker_card(&self.theme, row))?;
+        glass(ctx, &date_picker_card(&self.theme, row))?;
         let value = date_label(self.selected);
         let open = self.popover.is_open();
         let parts = date_picker_row(&self.theme, row, "Fecha", Some(&value), open);
@@ -83,8 +79,7 @@ impl PickerDemo {
             tint: Color::rgba(249, 249, 250, 250),
             border: Color::rgba(0, 0, 0, 22),
         };
-        card_shadow(ctx, &glass)?;
-        paint_panel(ctx, &glass)?;
+        self::glass(ctx, &glass)?;
         let content = self.popover.content();
         if content > 0.0 {
             let props = self.calendar_props(content);
@@ -102,8 +97,7 @@ impl PickerDemo {
         let row = self.row(size);
         let height = row.height + self.inline.value();
         let card = date_picker_card(&self.theme, Rect { height, ..row });
-        card_shadow(ctx, &card)?;
-        paint_panel(ctx, &card)?;
+        glass(ctx, &card)?;
         paint(
             ctx,
             &date_picker_row(&self.theme, row, "Fecha", None, false),
@@ -143,8 +137,7 @@ impl PickerDemo {
         let (x, y) = Self::clock_origin(size);
         let props = self.calendar_props(1.0);
         let panel = calendar_panel(&self.theme, &self.icons, x, y, &props);
-        card_shadow(ctx, &panel.card)?;
-        paint_panel(ctx, &panel.card)?;
+        glass(ctx, &panel.card)?;
         paint(ctx, &panel.parts)
     }
 
@@ -152,8 +145,7 @@ impl PickerDemo {
         let row = self.row(size);
         let height = row.height + self.drawer.value();
         let card = date_picker_card(&self.theme, Rect { height, ..row });
-        card_shadow(ctx, &card)?;
-        paint_panel(ctx, &card)?;
+        glass(ctx, &card)?;
         let (hour, minute) = self.time();
         let value = time_label(hour, minute);
         let open = self.wheels_open;
@@ -216,6 +208,10 @@ impl Demo for PickerDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        if self.theme.sync() {
+            // Los iconos llevan el color del tema ya puesto.
+            self.icons = NavPillIcons::new(&self.theme);
+        }
         paint_backdrop(ctx, size.0, size.1);
         match self.style {
             0 => self.compact(ctx, size),

@@ -8,6 +8,7 @@ use dokka_scene::{
 use dokka_search_field::{search_label_at, search_magnifier_at, text_cursor};
 use dokka_theme::{Theme, search as measures};
 
+use crate::intro::{self, INTRO_HEIGHT};
 use crate::layout::{self, BAR_HEIGHT, BOTTOM, CHIPS_HEIGHT, MAX_ROWS, ROW_HEIGHT};
 use crate::{
     SpotlightCategory, SpotlightHit, SpotlightIcons, SpotlightProps, spotlight_completion,
@@ -23,7 +24,9 @@ const RIGHT_ICON: f32 = 20.0;
 
 /// Tamaño que ocupa ahora: solo la barra, o la tarjeta de resultados.
 pub fn spotlight_size(props: &SpotlightProps) -> Size {
-    let height = if layout::showing_results(props) {
+    let height = if props.intro {
+        INTRO_HEIGHT
+    } else if layout::showing_results(props) {
         let rows = props.results.len().clamp(1, MAX_ROWS) as f32;
         BAR_HEIGHT + CHIPS_HEIGHT + rows * ROW_HEIGHT + BOTTOM
     } else {
@@ -35,7 +38,7 @@ pub fn spotlight_size(props: &SpotlightProps) -> Size {
     }
 }
 
-fn panel(bounds: Rect, corner_radius: f32, color: Color) -> Panel {
+pub(crate) fn panel(bounds: Rect, corner_radius: f32, color: Color) -> Panel {
     Panel {
         bounds,
         corner_radius,
@@ -55,7 +58,7 @@ fn glass(theme: &Theme, bounds: Rect, corner_radius: f32) -> Panel {
     }
 }
 
-fn text(x: f32, center_y: f32, content: &str, size: f32, color: Color) -> Text {
+pub(crate) fn text(x: f32, center_y: f32, content: &str, size: f32, color: Color) -> Text {
     Text {
         x,
         center_y,
@@ -89,7 +92,7 @@ pub fn spotlight_panel(
         size.height = props.height.max(BAR_HEIGHT);
     }
     // Sigue siendo tarjeta mientras no termine de encogerse.
-    let open = layout::showing_results(props) || size.height > BAR_HEIGHT + 1.0;
+    let open = props.intro || layout::showing_results(props) || size.height > BAR_HEIGHT + 1.0;
     let budding = layout::buttons(bounds, &props.buttons);
     let field = budding.capsule;
     let mut parts = Parts {
@@ -107,7 +110,11 @@ pub fn spotlight_panel(
             ..bounds
         };
         parts.tiles.push(glass(theme, card, CARD_RADIUS));
-        results(theme, drawings, bounds, size.height, props, &mut parts);
+        if props.intro {
+            presentation(theme, drawings, bounds, size.height, props, &mut parts);
+        } else {
+            results(theme, drawings, bounds, size.height, props, &mut parts);
+        }
     } else {
         parts.tiles.push(glass(theme, field, BAR_HEIGHT / 2.0));
     }
@@ -217,12 +224,12 @@ fn faded_drawing(drawing: &Drawing, amount: f32) -> Drawing {
 }
 
 /// Cuánto se ve ya algo dentro de la tarjeta que crece, de 0 a 1.
-fn reveal(area: Rect, bottom: f32) -> f32 {
+pub(crate) fn reveal(area: Rect, bottom: f32) -> f32 {
     let inside = (bottom - area.y) / area.height;
     ((inside - SHOW_FROM) / (1.0 - SHOW_FROM)).clamp(0.0, 1.0)
 }
 
-fn faded(color: Color, amount: f32) -> Color {
+pub(crate) fn faded(color: Color, amount: f32) -> Color {
     Color {
         alpha: (f32::from(color.alpha) * amount) as u8,
         ..color
@@ -316,6 +323,26 @@ fn field_row(
         color: theme.tray.text,
         visible: props.cursor_visible,
     })
+}
+
+/// La presentación: línea, tres bloques y «Continuar».
+fn presentation(
+    theme: &Theme,
+    drawings: &SpotlightIcons,
+    bounds: Rect,
+    height: f32,
+    props: &SpotlightProps,
+    parts: &mut Parts,
+) {
+    let width = layout::buttons(bounds, &props.buttons).capsule.width;
+    if height < BAR_HEIGHT + 4.0 || width < bounds.width - NARROW {
+        return;
+    }
+    let built = intro::build(theme, drawings, bounds, height, props.intro_hovered);
+    parts.flat.extend(built.flat);
+    parts.texts.extend(built.texts);
+    parts.icons.extend(built.icons);
+    parts.dividers.extend(built.dividers);
 }
 
 /// La línea, las etiquetas y las filas.
@@ -454,6 +481,13 @@ fn results(
 pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Option<SpotlightHit> {
     let inside = |a: Rect| x >= a.x && x < a.x + a.width && y >= a.y && y < a.y + a.height;
     let categories = SpotlightCategory::ALL.into_iter().enumerate();
+    if props.intro {
+        if inside(intro::button(bounds)) {
+            return Some(SpotlightHit::Continue);
+        }
+        return inside(layout::buttons(bounds, &Bud::default()).capsule)
+            .then_some(SpotlightHit::Field);
+    }
     if layout::showing_results(props) {
         for (index, category) in categories {
             if inside(layout::chip(bounds, index)) {

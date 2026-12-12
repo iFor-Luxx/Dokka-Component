@@ -6,10 +6,10 @@ use dokka_setup_wizard::{
     Lens, SetupControl, SetupScreen, SetupWizardProps, setup_wizard, setup_wizard_hit,
     setup_wizard_size, setup_wizard_switch, switch_animate,
 };
-use dokka_theme::Theme;
 use dokka_web_canvas::{
     Demo, Input, Response, paint_backdrop, paint_lifted, paint_panel, paint_scene, run,
 };
+use dokka_web_canvas::{SiteTheme, site_is_dark};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
@@ -29,7 +29,7 @@ enum Screen {
 }
 
 struct SetupDemo {
-    theme: Theme,
+    theme: SiteTheme,
     screen: Screen,
     switches: [Lens; 2],
     last_frame: Option<f64>,
@@ -140,6 +140,7 @@ impl Demo for SetupDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         paint_backdrop(ctx, size.0, size.1);
         let (left, top) = Self::origin(size);
         let k = f64::from(Self::scale(size.0));
@@ -147,7 +148,11 @@ impl Demo for SetupDemo {
         ctx.save();
         ctx.scale(k, k)?;
         // La ventana es transparente: aquí va el fondo de tu aplicación.
-        let sky = Color::rgba(222, 234, 248, 255);
+        let sky = if site_is_dark() {
+            Color::rgba(34, 38, 52, 255)
+        } else {
+            Color::rgba(222, 234, 248, 255)
+        };
         paint_panel(
             ctx,
             &Panel {
@@ -165,6 +170,10 @@ impl Demo for SetupDemo {
         )?;
         let rows = self.rows();
         let mut scene = setup_wizard(&self.theme, left, top, &self.props(&rows));
+        if site_is_dark() {
+            // El cristal claro de la ventana aclararía el fondo oscuro de la app.
+            scene.panel.border.alpha = 0;
+        }
         let mut lenses = Vec::new();
         if self.screen == Screen::Options {
             for (index, lens) in self.switches.iter().enumerate() {
@@ -254,7 +263,7 @@ impl Demo for SetupDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(SetupDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         screen: Screen::Welcome,
         switches: [Lens::at(true), Lens::at(false)],
         last_frame: None,

@@ -276,6 +276,7 @@ fn window_root(compositor: &Compositor, surface: SurfaceHandle, scale: f32) -> R
         Z: 1.0,
     })?;
     target.SetRoot(&root)?;
+    crate::lens::register_root(&root, surface.raw());
     Ok(WindowRoot {
         root,
         _target: target,

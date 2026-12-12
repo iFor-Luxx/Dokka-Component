@@ -244,6 +244,7 @@ impl InstallerRenderer {
             Z: 1.0,
         })?;
         target.SetRoot(&root)?;
+        crate::lens::register_root(&root, window);
         let content = compositor.CreateContainerVisual()?;
         root.Children()?.InsertAtTop(&content)?;
         // Encima del contenido: así el cristal tiene algo debajo que desenfocar.

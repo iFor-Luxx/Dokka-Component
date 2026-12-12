@@ -33,6 +33,9 @@ fn paint_liquid(
     mut overlay: Overlay,
     necks: &[Neck],
 ) -> Result<(), JsValue> {
+    // La sombra del panel entero es para el pintor de Windows; aquí cada pieza lleva la suya y
+    // una segunda sombra la oscurecería.
+    overlay.panel_shadow = None;
     let shadow = overlay.tile_shadow.take();
     paint_fused(ctx, &overlay.tiles, necks, shadow.as_ref())?;
     overlay.tiles.clear();

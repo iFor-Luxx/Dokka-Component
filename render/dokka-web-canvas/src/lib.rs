@@ -4,10 +4,13 @@
 //! de `dokka-scene` y los pinta. No decide qué dibujar ni conoce ningún componente.
 
 mod css_color;
+mod dark_theme;
 mod demo;
 mod device_scale;
 mod embedded;
 mod fonts;
+mod lens;
+mod liquid_glass;
 mod load_image;
 mod paint_backdrop;
 mod paint_drawing;
@@ -31,9 +34,11 @@ mod site_theme;
 mod stage;
 
 pub use css_color::css_color;
+pub use dark_theme::{SiteTheme, darken, site_theme};
 pub use demo::{Demo, Input, Response, centered, contains};
 pub use embedded::set_embedded;
 pub use fonts::load_icon_font;
+pub use liquid_glass::paint_liquid_glass;
 pub use load_image::load_bitmap;
 pub use paint_backdrop::{backdrop_color, paint_backdrop};
 pub use paint_drawing::{paint_drawing, paint_icon};

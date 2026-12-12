@@ -4,7 +4,7 @@ use dokka_storage_bar::{
     StorageCard, StorageCardProps, StorageCategory, StorageSegment, storage_card,
     storage_card_height, storage_color,
 };
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{
     Demo, Input, Response, paint_backdrop, paint_glass, paint_panel, paint_text, run,
 };
@@ -21,7 +21,7 @@ const CATEGORIES: [(&str, &str, f32, usize); 5] = [
 ];
 
 struct StorageDemo {
-    theme: Theme,
+    theme: SiteTheme,
     hovered: Option<usize>,
 }
 
@@ -60,6 +60,7 @@ impl Demo for StorageDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         paint_backdrop(ctx, size.0, size.1);
         let card = self.card(size);
         paint_glass(ctx, &card.panel)?;
@@ -90,7 +91,7 @@ impl Demo for StorageDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(StorageDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         hovered: None,
     })
 }

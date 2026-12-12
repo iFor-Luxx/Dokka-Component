@@ -7,7 +7,7 @@ mod layout;
 
 use dokka_settings_group::{group_labels, group_panel};
 use dokka_switch::{Lens, switch_knob_bounds, switch_liquid};
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 
 use dokka_scene::{Color, Shadow};
 use dokka_web_canvas::{
@@ -18,7 +18,7 @@ use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
 
 struct SwitchDemo {
-    theme: Theme,
+    theme: SiteTheme,
     lens: Lens,
     last_frame: Option<f64>,
 }
@@ -42,6 +42,7 @@ impl SwitchDemo {
 
 impl Demo for SwitchDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         dokka_web_canvas::paint_backdrop(ctx, size.0, size.1);
         let (x, y) = layout::origin(size.0, size.1);
         ctx.translate(f64::from(x), f64::from(y))?;
@@ -105,7 +106,7 @@ impl Demo for SwitchDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(SwitchDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         lens: Lens::at(false),
         last_frame: None,
     })

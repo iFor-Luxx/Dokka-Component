@@ -24,8 +24,8 @@ export const conexion: Record<string, Conexion> = {
     pintor: [NORMAL, "Dibuja las piezas de `AlertParts` en orden: el velo, el cristal y encima iconos, textos y botones.", CRISTAL],
   },
   app_grid: {
-    conecta: ["Pasa solo las apps de la página actual (`page_capacity`).", MOVER, `${SOLTAR} \`app_at\` qué app se pulsó y ábrela tú.`, RUEDA, TECLADO],
-    pintor: [NORMAL, "Los nombres son blancos: necesita un fondo oscuro o de escritorio."],
+    conecta: ["Launchpad: pasa solo las apps de la página actual (`page_capacity`).", "Apps: guarda la categoría, la búsqueda, la vista y el desplazamiento, y llama a `apps_window`; coloca `frame` y luego `content` (`scene.overlay` y `scene.submenu`).", MOVER, `${SOLTAR} \`app_at\` (Launchpad) o \`apps_hit\` (Apps) qué se pulsó y ábrelo tú.`, "El botón ⋯ es el del Dropdown Menu compacto: ponlo en `apps_more_bounds` (con `draw_more: false`) y se convierte en el menú con Por categoría, Cuadrícula y Lista.", "`AppsProps::dark` cambia el velo, el texto y las líneas; el cristal siempre deja ver lo de detrás.", RUEDA, TECLADO],
+    pintor: [NORMAL, "Los nombres del Launchpad son blancos: necesita un fondo oscuro o de escritorio.", "La ventana Apps pide el cristal compartido (`presets::WINDOW`) y recorta las apps con `Overlay::content_clip`."],
   },
   app_tile: {
     conecta: ["Nada que pulsar ni animar: llama a `app_tile` una vez por icono y guarda el resultado."],
@@ -168,7 +168,7 @@ export const conexion: Record<string, Conexion> = {
     pintor: [NORMAL, "El tirador cambia de sitio, tamaño y color en cada fotograma.", LENTE],
   },
   spotlight: {
-    conecta: ["Tu app busca y le pasa los resultados (`filter_spotlight_items`).", `${SOLTAR} \`spotlight_hit\`; Escape cierra.`, "Los accesos que brotan usan un `Bud`.", TIEMPO, TECLADO],
+    conecta: ["Tu app busca y le pasa los resultados (`filter_spotlight_items`).", `${SOLTAR} \`spotlight_hit\`; Escape cierra.`, "Los accesos que brotan usan un `Bud`.", "La presentación (qué es Spotlight y para qué sirve, sin atajos) sale con `intro: true`: la tarjeta crece a su alto (`spotlight_size`) y `spotlight_hit` devuelve `Continue` sobre el botón; al pulsarlo, pon `intro: false` y la tarjeta se encoge a la barra. Muéstrala la primera vez.", TIEMPO, TECLADO],
     pintor: [CAPA, "Los cuellos que unen las gotas (`spotlight_necks`) aún no los dibuja el pintor de Windows."],
   },
   stepper: {
@@ -249,7 +249,11 @@ export const soloDemo: Record<string, string[]> = {
   "app_grid": [
     "El parpadeo del cursor, cada 530 ms.",
     "El deslizamiento entre páginas y su empujón en el extremo: media onda con las medidas del tema (`lib.rs`).",
-    "El velo sobre el fondo (`paint_veil`)."
+    "El velo sobre el fondo (`paint_veil`).",
+    "Estilo Apps: el escritorio de colores (`paint_wallpaper`), el cristal de la ventana (`paint_window_glass`: desenfoque 12 y colores avivados) y el recorte de las apps al contorno (`apps.rs`).",
+    "Estilo Apps: la categoría de cada app de muestra y el menú ⋯ con la gota compacta de Dropdown Menu (Por categoría, Cuadrícula, Lista y «Mostrar apps del iPhone»).",
+    "Estilo Apps: abrir y cerrar. La ventana se cierra con Esc (tras limpiar búsqueda y categoría) o pulsando fuera, y vuelve con el icono Apps del Dock, ⌘1 o F4; aparece con un `Glide` (crece de 0,94 a 1 y se aclara). La app decide cuándo está abierta (`apps.rs`).",
+    "Estilo Apps: seis apps del iPhone de muestra (cuadrados de color dibujados por código) que se mezclan en orden alfabético al activar la opción. La librería solo recibe la lista ya armada."
   ],
   "app_tile": [
     "Nada propio: la demo solo pone el fondo y los datos de muestra."
@@ -419,7 +423,8 @@ export const soloDemo: Record<string, string[]> = {
   "spotlight": [
     "La fusión de las gotas con sus cuellos y su cristal (`style.rs`).",
     "El alto de los resultados: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).",
-    "El parpadeo del cursor, cada 530 ms."
+    "El parpadeo del cursor, cada 530 ms.",
+    "La presentación: arranca a la vista, y «Continuar», Enter, Escape o empezar a escribir la quitan; la tarjeta se encoge con su `Glide` y el estado `leaving_intro` evita que salgan las etiquetas mientras tanto (`state.rs`)."
   ],
   "stepper": [
     "La cápsula en cristal (`paint.rs`).",

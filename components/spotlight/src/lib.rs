@@ -1,6 +1,6 @@
 //! Spotlight, el buscador del sistema, en tres momentos: la barra sola; la barra con sus
 //! accesos redondos (apps, archivos, personas y acciones) cuando aún no se ha
-//! escrito; y los resultados, con etiquetas para filtrar y la propuesta de
+//! escrito; la presentación (qué es y para qué sirve, con «Continuar»); y los resultados, con etiquetas para filtrar y la propuesta de
 //! autocompletar.
 //!
 //! No guarda estado ni mide texto: la app le pasa qué hay escrito, los
@@ -8,6 +8,7 @@
 
 mod filter;
 mod icons;
+mod intro;
 mod layout;
 mod props;
 mod results;

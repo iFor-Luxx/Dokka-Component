@@ -14,6 +14,8 @@ pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
         cursor_visible: true,
         query_width: 0.0,
         completion_width: 0.0,
+        intro: false,
+        intro_hovered: false,
     };
     let size = spotlight_size(&props);
     let bounds = Rect {

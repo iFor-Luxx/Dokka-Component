@@ -3107,9 +3107,9 @@ pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
 
 ### App Grid
 
-Cuadrícula de apps a pantalla completa.
+Cuadrícula de apps: a pantalla completa o en la ventana de cristal de Apps, con categorías, búsqueda y vista de lista.
 
-App Grid es una cuadrícula de apps a pantalla completa, como la vista para abrir aplicaciones de un escritorio. Reparte los iconos en siete columnas con el nombre debajo, resalta el que está bajo el cursor y calcula cuántos caben en cada página según la pantalla. Cuando una búsqueda no encuentra nada, muestra un mensaje en el centro.
+App Grid muestra las apps de un escritorio en dos estilos. Launchpad es la cuadrícula a pantalla completa: siete columnas con el nombre debajo, resaltado bajo el cursor y páginas según la pantalla. Apps es la ventana de cristal de macOS Tahoe: título con búsqueda, píldoras de categoría (las de Tag) que llenan el ancho, una fila de sugeridas y las apps por categoría, de la A a la Z o en lista, con una barra fina al desplazarse.
 
 #### Dónde usarlo
 
@@ -3128,11 +3128,17 @@ App Grid es una cuadrícula de apps a pantalla completa, como la vista para abri
 - Calcula con `page_capacity` cuántas apps caben en la pantalla y pasa solo las de la página actual.
 - Dibuja con `app_highlight`, `app_icons` y `app_texts`; `app_at` dice qué app hay bajo el cursor.
 - Combínalo con Page Dots para las páginas y con Search Field para filtrar; si el filtro no encuentra nada, muestra `empty_label`.
+- Para el estilo Apps, pasa todas las apps ya ordenadas en `AppsProps` (cada una con su categoría y si es sugerida; `view` elige Categories, Grid o List) y dibuja con `apps_window`: `frame` (el cristal con la cabecera) y `content` (las apps, ya recortadas); `apps_hit` dice si se pulsó una app, una píldora, la ficha, el botón ⋯ o el campo, y `apps_max_scroll` limita el desplazamiento.
 
 #### Referencia
 
-Cuadrícula de apps sin saber qué es el Launchpad.
+Cuadrícula de apps: el Launchpad a pantalla completa y la ventana Apps de macOS Tahoe.
 
+La ventana Apps ([`apps_window`]) es de cristal, con título y búsqueda, píldoras de categoría y
+las apps en cuadrícula o lista. No guarda estado: la app le da las apps (ya ordenadas), la
+categoría, la búsqueda y el desplazamiento, y con [`apps_hit`] sabe qué hay bajo el cursor.
+
+- Estilos: Launchpad, Apps
 - Instalar: `dokka add app_grid`. Módulo: `crate::components::ui::app_grid`
 - Página con demo: /catalogo/app_grid
 - Código: https://github.com/iFor-Luxx/Dokka-Component/tree/main/components/app_grid/src
@@ -3140,32 +3146,43 @@ Cuadrícula de apps sin saber qué es el Launchpad.
 
 #### Para dejarlo funcionando
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-tag, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
-- Pasa solo las apps de la página actual (`page_capacity`).
+- Launchpad: pasa solo las apps de la página actual (`page_capacity`).
+- Apps: guarda la categoría, la búsqueda, la vista y el desplazamiento, y llama a `apps_window`; coloca `frame` y luego `content` (`scene.overlay` y `scene.submenu`).
 - Al mover el cursor, guarda lo que hay debajo y pásalo en las props para el resaltado.
-- Al soltar (`Clicked`), comprueba con `app_at` qué app se pulsó y ábrela tú.
+- Al soltar (`Clicked`), comprueba con `app_at` (Launchpad) o `apps_hit` (Apps) qué se pulsó y ábrelo tú.
+- El botón ⋯ es el del Dropdown Menu compacto: ponlo en `apps_more_bounds` (con `draw_more: false`) y se convierte en el menú con Por categoría, Cuadrícula y Lista.
+- `AppsProps::dark` cambia el velo, el texto y las líneas; el cristal siempre deja ver lo de detrás.
 - La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
 - La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
 
 El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
-- Los nombres son blancos: necesita un fondo oscuro o de escritorio.
+- Los nombres del Launchpad son blancos: necesita un fondo oscuro o de escritorio.
+- La ventana Apps pide el cristal compartido (`presets::WINDOW`) y recorta las apps con `Overlay::content_clip`.
 
 Solo está en su demo web (demos/app_grid/src):
 
 - El parpadeo del cursor, cada 530 ms.
 - El deslizamiento entre páginas y su empujón en el extremo: media onda con las medidas del tema (`lib.rs`).
 - El velo sobre el fondo (`paint_veil`).
+- Estilo Apps: el escritorio de colores (`paint_wallpaper`), el cristal de la ventana (`paint_window_glass`: desenfoque 12 y colores avivados) y el recorte de las apps al contorno (`apps.rs`).
+- Estilo Apps: la categoría de cada app de muestra y el menú ⋯ con la gota compacta de Dropdown Menu (Por categoría, Cuadrícula, Lista y «Mostrar apps del iPhone»).
+- Estilo Apps: abrir y cerrar. La ventana se cierra con Esc (tras limpiar búsqueda y categoría) o pulsando fuera, y vuelve con el icono Apps del Dock, ⌘1 o F4; aparece con un `Glide` (crece de 0,94 a 1 y se aclara). La app decide cuándo está abierta (`apps.rs`).
+- Estilo Apps: seis apps del iPhone de muestra (cuadrados de color dibujados por código) que se mezclan en orden alfabético al activar la opción. La librería solo recibe la lista ya armada.
 
 #### Ejemplo que compila
 
 ```rust
-use crate::components::ui::app_grid::{AppGridItem, AppGridProps, app_highlight, app_icons, app_texts};
-use dokka_scene::{Scene, Size};
+use crate::components::ui::app_grid::{
+    AppGridItem, AppGridProps, AppsItem, AppsProps, AppsView, app_highlight, app_icons, app_texts,
+    apps_window,
+};
+use dokka_scene::{Rect, Scene, Size};
 use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
@@ -3185,12 +3202,128 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     scene.flat_panels.push(app_highlight(theme, &props));
     scene.icons.extend(app_icons(theme, &props));
     scene.texts.extend(app_texts(theme, &props));
+    ejemplo_apps(theme, scene);
+}
+
+/// La ventana Apps (estilo Tahoe): cristal con título, categorías y las apps ordenadas.
+pub(crate) fn ejemplo_apps(theme: &Theme, scene: &mut Scene) {
+    let categories = ["Utilidades", "Productividad", "Ocio"];
+    let apps: Vec<AppsItem> = [
+        ("Calculadora", 0),
+        ("Correo", 1),
+        ("Música", 2),
+        ("Notas", 1),
+        ("Reloj", 0),
+    ]
+    .map(|(name, category)| AppsItem {
+        name: name.to_owned(),
+        image: None,
+        category,
+        suggested: category == 1,
+    })
+    .to_vec();
+    let props = AppsProps {
+        apps: &apps,
+        categories: &categories,
+        category: None,
+        query: "",
+        caret_visible: false,
+        view: AppsView::Categories,
+        dark: false,
+        draw_more: true,
+        highlighted: Some(1),
+        hovered_chip: None,
+        scroll: 0.0,
+        bounds: Rect {
+            x: 20.0,
+            y: 160.0,
+            width: 760.0,
+            height: 420.0,
+        },
+    };
+    let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
+    let parts = apps_window(theme, &props, &measure);
+    scene.overlay = Some(parts.frame);
+    scene.submenu = Some(parts.content);
 }
 ```
 
 #### Firmas
 
 ```rust
+/// Cómo se reparten las apps en la ventana.
+pub enum AppsView {
+    /// Mosaico por categorías, con una fila de sugeridas arriba y un título por categoría (la vista
+    /// de Tahoe por defecto).
+    Categories,
+    /// Mosaico de 7 columnas de la A a la Z, con el nombre bajo cada icono.
+    Grid,
+    /// Una fila por app, con el icono a la izquierda.
+    List,
+}
+
+/// Una app de la ventana Apps.
+pub struct AppsItem {
+    pub name: String,
+    /// Imagen ya resuelta; sin ella se ve un cuadro del color del resaltado.
+    pub image: Option<IconImage>,
+    /// Posición de su categoría en [`AppsProps::categories`].
+    pub category: usize,
+    /// Si sale en la fila de sugeridas de la vista por categorías (caben 7).
+    pub suggested: bool,
+}
+
+/// Lo que necesita la ventana Apps. Las apps llegan ya ordenadas (de la A a la Z): la ventana
+/// solo filtra por categoría y búsqueda, y las reparte.
+pub struct AppsProps<'a> {
+    /// Todas las apps, en el orden en que se muestran.
+    pub apps: &'a [AppsItem],
+    /// Nombres de las categorías, en el orden de las píldoras.
+    pub categories: &'a [&'a str],
+    /// La categoría elegida: sus píldoras se esconden y queda como ficha en el campo.
+    pub category: Option<usize>,
+    /// Lo escrito en el campo de búsqueda.
+    pub query: &'a str,
+    /// Si el cursor de texto está visible en este instante (parpadeo).
+    pub caret_visible: bool,
+    pub view: AppsView,
+    /// Tema oscuro: tinte, texto y líneas cambian (el cristal sigue enseñando lo de detrás).
+    pub dark: bool,
+    /// Si la ventana dibuja el glifo ⋯. La app lo apaga cuando pone en `apps_more_bounds` el botón
+    /// del Dropdown Menu compacto, que es el que abre Cuadrícula y Lista.
+    pub draw_more: bool,
+    /// La app bajo el cursor, como posición en las visibles (ver [`crate::apps_visible`]).
+    pub highlighted: Option<usize>,
+    /// La píldora bajo el cursor.
+    pub hovered_chip: Option<usize>,
+    /// Cuánto se ha desplazado el contenido, en píxeles de la ventana.
+    pub scroll: f32,
+    /// Dónde va la ventana.
+    pub bounds: Rect,
+}
+
+/// Qué hay bajo el cursor en la ventana Apps.
+pub enum AppsHit {
+    /// Una app, como posición en las visibles.
+    App(usize),
+    /// Una píldora de categoría.
+    Chip(usize),
+    /// La ficha de la categoría elegida (pulsarla la quita).
+    Token,
+    /// El botón ⋯ de la cabecera.
+    More,
+    /// El campo de búsqueda.
+    Search,
+}
+
+/// Lo que hay que pintar. Primero `frame` (el cristal con la cabecera) y encima `content` (las
+/// apps), que va recortado a la ventana para que al desplazarse no asome por la cabecera ni por
+/// las esquinas.
+pub struct AppsParts {
+    pub frame: Overlay,
+    pub content: Overlay,
+}
+
 /// Una app para dibujar: nombre e imagen ya resuelta.
 pub struct AppGridItem {
     pub name: String,
@@ -3203,6 +3336,24 @@ pub struct AppGridProps {
     pub highlighted: Option<usize>,
     pub screen: Size,
 }
+
+/// Posiciones (en `props.apps`) de lo que se ve, en el orden en que se muestra. En la vista por
+/// categorías una app sugerida sale dos veces: arriba y en su categoría.
+pub fn apps_visible(props: &AppsProps) -> Vec<usize>
+
+/// Cuánto se puede desplazar el contenido como máximo.
+pub fn apps_max_scroll(props: &AppsProps) -> f32
+
+/// Dónde va el botón ⋯ (esquina superior derecha), para que la app ponga ahí el botón del
+/// Dropdown Menu compacto.
+pub fn apps_more_bounds(props: &AppsProps) -> Rect
+
+/// Qué hay bajo el punto, o `None` si es la ventana vacía o queda fuera de ella.
+pub fn apps_hit(props: &AppsProps, measure: Measure, x: f32, y: f32) -> Option<AppsHit>
+
+/// La ventana Apps: cabecera con título y búsqueda, píldoras de categoría y las apps en
+/// cuadrícula, por categorías o en lista. `measure` mide los textos.
+pub fn apps_window(theme: &Theme, props: &AppsProps, measure: Measure) -> AppsParts
 
 /// Celdas de la página: 7 columnas fijas que empiezan arriba y se llenan de
 /// izquierda a derecha. La cuadrícula entera queda centrada, pero las apps que
@@ -5321,7 +5472,7 @@ Tag reúne tres etiquetas pequeñas como las de macOS. El Aviso es una cápsula 
 
 Tres etiquetas pequeñas como las de macOS: el aviso con su punto de color
 (`notice`), la ficha de un campo de destinatarios (`token`, `TokenList`) y el
-contador rojo sobre un icono (`badge`).
+contador rojo sobre un icono (`badge`). Además, la píldora de categoría de Apps (`chip`).
 
 - Estilos: Aviso, Ficha, Contador
 - Instalar: `dokka add tag`. Módulo: `crate::components::ui::tag`
@@ -5382,6 +5533,12 @@ pub struct Badge {
     pub text: Text,
 }
 
+/// Una píldora dibujada.
+pub struct Chip {
+    pub panel: Panel,
+    pub text: Text,
+}
+
 pub enum NoticeKind {
     /// Algo en pruebas.
     Test,
@@ -5423,6 +5580,19 @@ impl TokenList {
 /// El contador de `count` avisos sobre `icon`; sin avisos no hay contador.
 /// `pop` lo agranda (0 es su tamaño normal) para el saltito al subir.
 pub fn badge(count: u32, icon: Rect, pop: f32) -> Option<Badge>
+
+/// Ancho de una píldora cuyo texto (a 15 × `scale`) mide `text_width`.
+pub fn chip_width(text_width: f32, scale: f32) -> f32
+
+/// La píldora en `bounds`. `scale` lleva las medidas de referencia al tamaño real; `selected` es la
+/// categoría elegida y `hovered`, la que tiene el cursor encima. `dark` es el tema.
+pub fn chip(bounds: Rect, label: &str, selected: bool, hovered: bool, dark: bool, scale: f32) -> Chip
+
+/// Alto de la píldora a la escala de referencia.
+pub const CHIP_HEIGHT: f32;
+
+/// Hueco entre dos píldoras a la escala de referencia.
+pub const CHIP_GAP: f32;
 
 /// Ancho de un aviso cuyo texto (en negrita, a 12) mide `text_width`.
 pub fn notice_width(text_width: f32) -> f32
@@ -7738,7 +7908,7 @@ pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
 
 Buscador del sistema: barra, accesos rápidos y resultados con filtros.
 
-Spotlight es el buscador del sistema, como el de macOS: una barra de cristal que flota sobre todo lo demás. Si se deja vacía, de ella brotan accesos redondos a apps, archivos, personas y acciones; al escribir muestra los resultados, con etiquetas para filtrarlos y una propuesta de autocompletado.
+Spotlight es el buscador del sistema, como el de macOS: una barra de cristal que flota sobre todo lo demás. Si se deja vacía, de ella brotan accesos redondos a apps, archivos, personas y acciones; al escribir muestra los resultados, con etiquetas para filtrarlos y una propuesta de autocompletado. La primera vez puede mostrar una breve presentación bajo la barra, con qué es y para qué sirve, y un botón Continuar.
 
 #### Dónde usarlo
 
@@ -7761,7 +7931,7 @@ Spotlight es el buscador del sistema, como el de macOS: una barra de cristal que
 
 Spotlight, el buscador del sistema, en tres momentos: la barra sola; la barra con sus
 accesos redondos (apps, archivos, personas y acciones) cuando aún no se ha
-escrito; y los resultados, con etiquetas para filtrar y la propuesta de
+escrito; la presentación (qué es y para qué sirve, con «Continuar»); y los resultados, con etiquetas para filtrar y la propuesta de
 autocompletar.
 
 No guarda estado ni mide texto: la app le pasa qué hay escrito, los
@@ -7781,6 +7951,7 @@ Tu app conecta:
 - Tu app busca y le pasa los resultados (`filter_spotlight_items`).
 - Al soltar (`Clicked`), comprueba con `spotlight_hit`; Escape cierra.
 - Los accesos que brotan usan un `Bud`.
+- La presentación (qué es Spotlight y para qué sirve, sin atajos) sale con `intro: true`: la tarjeta crece a su alto (`spotlight_size`) y `spotlight_hit` devuelve `Continue` sobre el botón; al pulsarlo, pon `intro: false` y la tarjeta se encoge a la barra. Muéstrala la primera vez.
 - En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
 - La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
 
@@ -7794,6 +7965,7 @@ Solo está en su demo web (demos/spotlight/src):
 - La fusión de las gotas con sus cuellos y su cristal (`style.rs`).
 - El alto de los resultados: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 - El parpadeo del cursor, cada 530 ms.
+- La presentación: arranca a la vista, y «Continuar», Enter, Escape o empezar a escribir la quitan; la tarjeta se encoge con su `Glide` y el estado `leaving_intro` evita que salgan las etiquetas mientras tanto (`state.rs`).
 
 #### Ejemplo que compila
 
@@ -7814,6 +7986,8 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
         cursor_visible: true,
         query_width: 0.0,
         completion_width: 0.0,
+        intro: false,
+        intro_hovered: false,
     };
     let size = spotlight_size(&props);
     let bounds = Rect {
@@ -7880,6 +8054,11 @@ pub struct SpotlightProps {
     pub cursor_visible: bool,
     /// Ancho de `query` con el tamaño del campo, medido por tu renderizador.
     pub query_width: f32,
+    /// Muestra la presentación bajo la barra (qué es Spotlight y para qué sirve) con su botón
+    /// «Continuar»; la app la quita al pulsarlo.
+    pub intro: bool,
+    /// El cursor está sobre «Continuar».
+    pub intro_hovered: bool,
     /// Ancho de lo que devuelve `spotlight_completion`, medido igual.
     pub completion_width: f32,
 }
@@ -7892,6 +8071,8 @@ pub enum SpotlightHit {
     Category(SpotlightCategory),
     /// Una fila de resultados.
     Result(usize),
+    /// El botón «Continuar» de la presentación.
+    Continue,
 }
 
 impl SpotlightIcons {

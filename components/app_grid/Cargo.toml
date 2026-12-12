@@ -5,7 +5,9 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+dokka-glass.workspace = true
 dokka-scene.workspace = true
+dokka-tag = { path = "../tag" }
 dokka-theme.workspace = true
 
 [lints]

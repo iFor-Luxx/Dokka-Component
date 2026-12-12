@@ -73,7 +73,7 @@ export const componentes: Componente[] = [
   { slug: "update_card", nombre: "Update Card", descripcion: "Aviso de una nueva versión, para instalar o dejar para luego.", disponible: true, demo: demo("update_card"), estilos: [{ id: "estable", nombre: "Estable" }, { id: "prueba", nombre: "Prueba" }] },
   { slug: "background_panel", nombre: "Background Panel", descripcion: "Apps abiertas en segundo plano, para abrirlas o salir de ellas.", disponible: true, demo: demo("background_panel") },
   { slug: "app_tile", nombre: "App Tile", descripcion: "Convierte cualquier icono en una baldosa cuadrada.", disponible: true, demo: demo("app_tile"), estilos: [{ id: "silueta", nombre: "Silueta" }, { id: "cuadrado", nombre: "Cuadrado" }] },
-  { slug: "app_grid", nombre: "App Grid", descripcion: "Cuadrícula de apps a pantalla completa.", disponible: true, demo: demo("app_grid") },
+  { slug: "app_grid", nombre: "App Grid", descripcion: "Cuadrícula de apps: a pantalla completa o en la ventana de cristal de Apps, con categorías, búsqueda y vista de lista.", disponible: true, nuevo: true, demo: demo("app_grid"), estilos: [{ id: "launchpad", nombre: "Launchpad" }, { id: "apps", nombre: "Apps" }] },
   { slug: "control_center_panel", nombre: "Control Center Panel", descripcion: "Centro de control con red, música, brillo y sonido.", disponible: true, demo: demo("control_center_panel") },
   { slug: "control_gallery", nombre: "Control Gallery", descripcion: "Ventana para elegir los controles del centro de control.", disponible: true, demo: demo("control_gallery") },
   { slug: "gradual_blur", nombre: "Gradual Blur", descripcion: "Desenfoque progresivo en el borde de una lista o cabecera.", disponible: true, demo: demo("gradual_blur") },

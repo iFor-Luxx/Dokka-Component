@@ -4,10 +4,10 @@
 
 use dokka_date_picker::{ROW_HEIGHT, date_picker_card, date_picker_row, time_label};
 use dokka_scene::{Divider, Rect};
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{
-    Demo, Input, Response, paint_backdrop, paint_divider, paint_panel, paint_text,
-    paint_text_squashed, run,
+    Demo, Input, Response, paint_backdrop, paint_divider, paint_liquid_glass, paint_panel,
+    paint_text, paint_text_squashed, run, site_is_dark,
 };
 use dokka_wheel_picker::{
     WHEEL_HEIGHT, Wheel, WheelColumn, wheel_column_at, wheel_columns, wheel_offset,
@@ -28,7 +28,7 @@ const CARD_TOP: f32 = 24.0;
 const CARD_HEIGHT: f32 = ROW_HEIGHT + WHEEL_HEIGHT + 10.0;
 
 struct WheelDemo {
-    theme: Theme,
+    theme: SiteTheme,
     time_items: [Vec<String>; 3],
     time: [Wheel; 3],
     date_items: [Vec<String>; 5],
@@ -127,9 +127,10 @@ impl Demo for WheelDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         paint_backdrop(ctx, size.0, size.1);
         let card = card(size);
-        paint_panel(ctx, &date_picker_card(&self.theme, card))?;
+        paint_liquid_glass(ctx, &date_picker_card(&self.theme, card), site_is_dark())?;
         let row = Rect {
             height: ROW_HEIGHT,
             ..card
@@ -249,7 +250,7 @@ impl Demo for WheelDemo {
 pub fn start() -> Result<(), JsValue> {
     let numbers = |from: u16, to: u16| (from..=to).map(|n| format!("{n:02}")).collect();
     run(WheelDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         time_items: [
             (1..=12).map(|hour: u16| hour.to_string()).collect(),
             numbers(0, 59),

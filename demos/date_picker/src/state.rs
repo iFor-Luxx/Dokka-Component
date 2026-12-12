@@ -2,13 +2,13 @@
 
 use dokka_date_picker::{
     CalendarHit, CalendarProps, DATE_PICKER_WIDTH, Date, Glide, Lens, Liquid, MONTH_WIDTHS,
-    NavHalf, NavPillIcons, ROW_HEIGHT, Unfold, WHEEL_HEIGHT, Wheel, calendar_height, calendar_hit,
-    calendar_hovered, calendar_nav_pill, calendar_wheels_center, date_add, date_picker_pill,
-    month_shift, switch_touch, wheel_column_at, wheel_offset,
+    MonthSlide, NavHalf, NavPillIcons, ROW_HEIGHT, Unfold, WHEEL_HEIGHT, Wheel, calendar_height,
+    calendar_hit, calendar_hovered, calendar_nav_pill, calendar_wheels_center, date_add,
+    date_picker_pill, month_shift, switch_touch, wheel_column_at, wheel_offset,
 };
 use dokka_date_picker::{date_label, time_label};
 use dokka_scene::Rect;
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{Input, Response, contains};
 
 use crate::field::Field;
@@ -31,11 +31,14 @@ const FIRST_YEAR: u16 = 2000;
 type Shown<'a> = (&'a mut [Wheel], (f32, f32), &'static [f32]);
 
 pub(crate) struct PickerDemo {
-    pub(crate) theme: Theme,
+    pub(crate) theme: SiteTheme,
     pub(crate) icons: NavPillIcons,
     /// Píldora de mes: la mitad señalada y su movimiento.
     hovered: Option<NavHalf>,
     nav: Liquid,
+    /// Mes que se va y sentido, mientras dura el cambio de mes.
+    slide_from: Option<((u16, u16), bool)>,
+    slide: Glide,
     pub(crate) today: Date,
     pub(crate) selected: Date,
     pub(crate) shown: (u16, u16),
@@ -58,12 +61,14 @@ pub(crate) struct PickerDemo {
 
 impl PickerDemo {
     pub(crate) fn new(today: Date) -> Self {
-        let theme = dokka_theme::light();
+        let theme = SiteTheme::new();
         let mut demo = Self {
             icons: NavPillIcons::new(&theme),
             theme,
             hovered: None,
             nav: Liquid::default(),
+            slide_from: None,
+            slide: Glide::default(),
             today,
             // Empieza elegido otro día que hoy, para ver las dos marcas.
             selected: (today.0, today.1, if today.2 == 1 { 2 } else { 1 }),
@@ -150,6 +155,11 @@ impl PickerDemo {
             opacity,
             hovered: self.hovered,
             liquid: self.nav,
+            slide: self.slide_from.map(|(from, forward)| MonthSlide {
+                from,
+                progress: self.slide.value() / 100.0,
+                forward,
+            }),
         }
     }
 
@@ -188,10 +198,18 @@ impl PickerDemo {
                     ];
                 }
             }
-            CalendarHit::Previous => self.shown = month_shift(self.shown, -1),
-            CalendarHit::Next => self.shown = month_shift(self.shown, 1),
+            CalendarHit::Previous => self.turn_month(-1),
+            CalendarHit::Next => self.turn_month(1),
             CalendarHit::Day(day) => self.selected = (self.shown.0, self.shown.1, day),
         }
+    }
+
+    /// Pasa al mes de al lado: el que se va sale deslizándose y el nuevo llega.
+    fn turn_month(&mut self, step: i32) {
+        self.slide_from = Some((self.shown, step > 0));
+        self.slide = Glide::at(0.0);
+        self.slide.set_target(100.0);
+        self.shown = month_shift(self.shown, step);
     }
 
     /// Las ruedas a la vista, su centro y sus anchos.
@@ -393,6 +411,13 @@ impl PickerDemo {
         let mut moving = self.popover.tick(seconds);
         moving |= self.field.tick(seconds);
         moving |= self.nav.tick(seconds);
+        if self.slide_from.is_some() {
+            if self.slide.tick(seconds) {
+                moving = true;
+            } else {
+                self.slide_from = None;
+            }
+        }
         moving |= self.switch.tick(seconds);
         // El alto sigue a las semanas del mes que se ve.
         let open = if self.switch.is_on() {

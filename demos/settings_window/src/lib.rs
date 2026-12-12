@@ -10,7 +10,8 @@ use dokka_settings_window::{
     settings_window, settings_window_size, switch_animate,
 };
 use dokka_slider::{slider_knob_bounds, slider_track_bounds, slider_value_at};
-use dokka_theme::{Theme, settings};
+use dokka_theme::settings;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{Demo, Input, Response, paint_backdrop, paint_lifted, paint_scene, run};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -31,7 +32,7 @@ struct Segment {
 struct SettingsDemo {
     /// General con su cabecera grande, hasta que se cierre con la X.
     header: bool,
-    theme: Theme,
+    theme: SiteTheme,
     values: SettingsValues,
     page: SettingsPage,
     back: Vec<SettingsPage>,
@@ -397,6 +398,7 @@ impl Demo for SettingsDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         paint_backdrop(ctx, size.0, size.1);
         let k = f64::from(Self::scale(size.0));
         let window = self.window(size);
@@ -614,7 +616,7 @@ fn sample() -> SettingsValues {
 pub fn start() -> Result<(), JsValue> {
     run(SettingsDemo {
         header: true,
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         values: sample(),
         page: SettingsPage::General,
         back: Vec::new(),

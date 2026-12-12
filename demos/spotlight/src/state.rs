@@ -34,6 +34,11 @@ pub(crate) struct SearchDemo {
     height: Glide,
     /// Lo último que se vio, para que se encoja con su contenido.
     last_results: Vec<SpotlightItem>,
+    /// La presentación está a la vista hasta que se pulsa «Continuar».
+    intro: bool,
+    /// Se acaba de quitar y la tarjeta aún se está encogiendo.
+    leaving_intro: bool,
+    intro_hovered: bool,
     cursor_visible: bool,
     last_blink: f64,
     last_frame: Option<f64>,
@@ -41,7 +46,7 @@ pub(crate) struct SearchDemo {
 
 impl SearchDemo {
     pub(crate) fn new(images: Rc<RefCell<Vec<Option<Arc<Bitmap>>>>>) -> Self {
-        Self {
+        let mut demo = Self {
             images,
             query: String::new(),
             category: None,
@@ -51,9 +56,23 @@ impl SearchDemo {
             buttons: Bud::default(),
             height: Glide::at(measures::SEARCH_HEIGHT),
             last_results: Vec::new(),
+            intro: true,
+            leaving_intro: false,
+            intro_hovered: false,
             cursor_visible: true,
             last_blink: 0.0,
             last_frame: None,
+        };
+        demo.height = Glide::at(spotlight_size(&demo.props()).height);
+        demo
+    }
+
+    /// Quita la presentación: la tarjeta se encoge hasta la barra.
+    fn dismiss_intro(&mut self) {
+        if self.intro {
+            self.intro = false;
+            self.leaving_intro = true;
+            self.intro_hovered = false;
         }
     }
 
@@ -87,6 +106,8 @@ impl SearchDemo {
             buttons: self.buttons,
             height: self.height.value(),
             cursor_visible: self.cursor_visible,
+            intro: self.intro || self.leaving_intro,
+            intro_hovered: self.intro_hovered,
             ..SpotlightProps::default()
         }
     }
@@ -110,10 +131,17 @@ impl SearchDemo {
         let height = if self.buttons.taken() > 0.06 {
             measures::SEARCH_HEIGHT
         } else {
-            spotlight_size(&props).height
+            let target = SpotlightProps {
+                intro: self.intro,
+                ..props.clone()
+            };
+            spotlight_size(&target).height
         };
         self.height.set_target(height);
         self.height.tick(seconds);
+        if self.leaving_intro && self.height.value() <= measures::SEARCH_HEIGHT + 1.0 {
+            self.leaving_intro = false;
+        }
         if searching {
             self.last_results = props.results;
         } else if self.height.value() <= measures::SEARCH_HEIGHT {
@@ -139,7 +167,8 @@ impl SearchDemo {
         match input {
             Input::Move { x, y } => {
                 let under = hit(x, y);
-                let before = (self.hovered, self.highlighted);
+                let before = (self.hovered, self.highlighted, self.intro_hovered);
+                self.intro_hovered = under == Some(SpotlightHit::Continue);
                 self.hovered = match under {
                     Some(SpotlightHit::Category(category)) => Some(category),
                     _ => None,
@@ -148,17 +177,19 @@ impl SearchDemo {
                     self.highlighted = index;
                 }
                 Response {
-                    redraw: before != (self.hovered, self.highlighted),
+                    redraw: before != (self.hovered, self.highlighted, self.intro_hovered),
                     pointer: under.is_some_and(|h| h != SpotlightHit::Field),
                 }
             }
             Input::Down { x, y } => {
                 match hit(x, y) {
-                    Some(SpotlightHit::Field) => self.expanded = true,
+                    Some(SpotlightHit::Continue) => self.dismiss_intro(),
+                    Some(SpotlightHit::Field) => self.expanded = !self.intro,
                     Some(SpotlightHit::Category(category)) => self.choose(category),
                     Some(SpotlightHit::Result(index)) => self.highlighted = index,
                     // Fuera: vuelve a ser solo la barra.
                     None => {
+                        self.dismiss_intro();
                         self.query.clear();
                         self.category = None;
                         self.expanded = false;
@@ -179,6 +210,17 @@ impl SearchDemo {
     }
 
     fn key(&mut self, key: &str, rows: usize) -> Response {
+        if self.intro {
+            // Con la presentación a la vista solo cierra: Enter, Escape o empezar a escribir.
+            if key == "Enter" || key == "Escape" {
+                self.dismiss_intro();
+                return Response {
+                    redraw: true,
+                    pointer: false,
+                };
+            }
+            self.dismiss_intro();
+        }
         let searching = self.searching();
         let mut chars = key.chars();
         match (key, chars.next(), chars.next()) {

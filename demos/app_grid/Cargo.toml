@@ -9,12 +9,15 @@ crate-type = ["cdylib"]
 
 [dependencies]
 dokka-scene.workspace = true
+dokka-liquid.workspace = true
 dokka-theme.workspace = true
 dokka-web-canvas.workspace = true
 dokka-app-grid = { path = "../../components/app_grid" }
 dokka-icons.workspace = true
 dokka-app-tile = { path = "../../components/app_tile" }
 dokka-page-dots = { path = "../../components/page_dots" }
+dokka-dropdown-menu = { path = "../../components/dropdown_menu" }
+dokka-demo-dropdown-menu = { path = "../dropdown_menu", features = ["embedded"] }
 dokka-search-field = { path = "../../components/search_field" }
 wasm-bindgen.workspace = true
 web-sys = { workspace = true, features = ["CanvasRenderingContext2d"] }

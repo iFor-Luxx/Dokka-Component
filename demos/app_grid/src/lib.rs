@@ -7,6 +7,8 @@
 //! Todo es proporcional a la pantalla, así que se compone sobre una pantalla virtual de 1920 px
 //! de ancho y se escala al marco.
 
+mod apps;
+
 use std::cell::RefCell;
 use std::f32::consts::PI;
 use std::rc::Rc;
@@ -112,6 +114,9 @@ enum Motion {
 }
 
 struct LaunchpadDemo {
+    /// Si se muestra la ventana Apps en vez del Launchpad.
+    apps_style: bool,
+    apps: apps::AppsDemo,
     /// Tema del sitio con el que se armaron `theme` y `magnifier`.
     dark: bool,
     theme: Theme,
@@ -288,6 +293,9 @@ impl Demo for LaunchpadDemo {
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
         let dark = backdrop_color().red < 128;
+        if self.apps_style {
+            return self.apps.draw(ctx, size, dark, &self.loaded.borrow());
+        }
         if dark != self.dark {
             self.dark = dark;
             self.theme = demo_theme(dark);
@@ -351,6 +359,14 @@ impl Demo for LaunchpadDemo {
     }
 
     fn input(&mut self, input: Input, size: (f32, f32)) -> Response {
+        if self.apps_style {
+            return self.apps.input(
+                input,
+                size,
+                backdrop_color().red < 128,
+                &self.loaded.borrow(),
+            );
+        }
         let (scale, screen) = Self::view(size);
         match input {
             Input::Move { x, y } => {
@@ -445,8 +461,23 @@ impl Demo for LaunchpadDemo {
         }
     }
 
+    fn set_variant(&mut self, id: &str) -> bool {
+        match id {
+            "launchpad" => self.apps_style = false,
+            "apps" => {
+                self.apps_style = true;
+                self.apps.reset();
+            }
+            _ => return false,
+        }
+        true
+    }
+
     fn tick(&mut self, now_ms: f64) -> bool {
         self.now = now_ms;
+        if self.apps_style {
+            return self.apps.tick(now_ms) || self.loaded.borrow().iter().any(Option::is_none);
+        }
         if self.is_moving() {
             let start = *self.motion_start.get_or_insert(now_ms);
             if now_ms - start >= SLIDE_MS {
@@ -479,6 +510,8 @@ pub fn start() -> Result<(), JsValue> {
     let dark = backdrop_color().red < 128;
     let theme = demo_theme(dark);
     run(LaunchpadDemo {
+        apps_style: false,
+        apps: apps::AppsDemo::new(),
         dark,
         magnifier: Arc::new(search_field_icon(theme.launchpad.search_text)),
         theme,

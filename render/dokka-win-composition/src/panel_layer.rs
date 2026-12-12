@@ -10,6 +10,7 @@ use windows_numerics::{Vector2, Vector3};
 use std::cell::Cell;
 
 use crate::glass_brush::{backdrop_brush, body_brush, rim_shape};
+use crate::lens::{self, LensHandle, Material};
 use crate::windows_color::windows_color;
 
 /// Cristal desenfocado con tinte y borde, que puede cambiar de tamaño.
@@ -21,6 +22,8 @@ use crate::windows_color::windows_color;
 pub(crate) const CLIP_INSET: f32 = 0.75;
 
 pub(crate) struct PanelLayer {
+    /// La lente del cristal, mientras viva la capa.
+    pub(crate) _lens: Option<LensHandle>,
     pub(crate) glass: Option<SpriteVisual>,
     pub(crate) glass_clip: Option<RectangleClip>,
     pub(crate) tint: ShapeVisual,
@@ -68,6 +71,12 @@ impl PanelLayer {
         children.InsertAtTop(&glass)?;
         children.InsertAtTop(&tint)?;
         Ok(Self {
+            _lens: lens::attach(
+                compositor,
+                &glass,
+                &glass_clip,
+                lens_material(panel, material),
+            )?,
             glass: Some(glass),
             glass_clip: Some(glass_clip),
             tint,
@@ -100,6 +109,7 @@ impl PanelLayer {
         children.InsertAtTop(&glass)?;
         children.InsertAtTop(&tint)?;
         Ok(Self {
+            _lens: lens::attach(compositor, &glass, &glass_clip, lens_material(panel, None))?,
             glass: Some(glass),
             glass_clip: Some(glass_clip),
             tint,
@@ -123,6 +133,7 @@ impl PanelLayer {
         let (tint, tint_outline) = tint_visual(compositor, panel)?;
         parent.Children()?.InsertAtTop(&tint)?;
         Ok(Self {
+            _lens: None,
             glass: None,
             glass_clip: None,
             tint,
@@ -181,6 +192,17 @@ impl PanelLayer {
         })?;
         self.last_outline.set(outline);
         Ok(())
+    }
+}
+
+/// Los números de la lente para un panel: los de su cristal o, sin él, los de una pieza suelta.
+pub(crate) fn lens_material(panel: &Panel, glass: Option<&Glass>) -> Material {
+    let tint = panel.tint;
+    let brightness = u16::from(tint.red) + u16::from(tint.green) + u16::from(tint.blue);
+    Material {
+        blur: glass.map_or(6.0, |glass| glass.blur),
+        saturation: glass.map_or(1.3, |glass| glass.saturation),
+        dark: tint.alpha > 0 && brightness < 384,
     }
 }
 

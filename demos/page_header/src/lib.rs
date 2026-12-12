@@ -8,6 +8,7 @@ use dokka_page_header::{
 };
 use dokka_scene::{Color, Panel, Rect, Shadow, Text, TextAlign};
 use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{
     Demo, Input, Response, paint_backdrop, paint_drop, paint_icon, paint_panel, paint_shadow,
     paint_text, run,
@@ -65,7 +66,7 @@ fn stage(
 }
 
 struct HeaderDemo {
-    theme: Theme,
+    theme: SiteTheme,
     closed: bool,
     over_close: bool,
     motion: Liquid,
@@ -117,6 +118,7 @@ impl HeaderDemo {
 
 impl Demo for HeaderDemo {
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         if !self.closed {
             return self.paint_header(ctx, size);
         }
@@ -185,7 +187,7 @@ impl Demo for HeaderDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(HeaderDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         closed: false,
         over_close: false,
         motion: Liquid::default(),

@@ -26,6 +26,8 @@ pub(crate) fn theme(dark: bool) -> Theme {
         colors.card_border = white(36);
         colors.divider = white(30);
         colors.selection = Color::rgba(10, 112, 235, 255);
+        // El texto de las casillas lo da el instalador: sin esto sale oscuro sobre la ventana oscura.
+        theme.installer.text = white(235);
     } else {
         colors.card = Color::rgba(255, 255, 255, 215);
         colors.card_border = Color::rgba(0, 0, 0, 22);

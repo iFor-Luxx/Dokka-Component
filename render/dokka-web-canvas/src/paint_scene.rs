@@ -98,7 +98,13 @@ pub fn paint_overlay(ctx: &CanvasRenderingContext2d, overlay: &Overlay) -> Resul
     ctx.scale(f64::from(overlay.scale), f64::from(overlay.scale))?;
     ctx.translate(-ox, -oy)?;
 
-    if let Some(shadow) = &overlay.panel_shadow {
+    // Con `glass` la sombra de todo el panel es del pintor de Windows; aquí cada pieza lleva la
+    // suya y una segunda sombra oscurecería las demos.
+    if let Some(shadow) = overlay
+        .panel_shadow
+        .as_ref()
+        .filter(|_| overlay.glass.is_none())
+    {
         paint_shadow(ctx, &overlay.panel, shadow)?;
     }
     if has_glass(&overlay.panel) {

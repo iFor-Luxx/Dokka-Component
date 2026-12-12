@@ -2,11 +2,11 @@
 //! recorren el proceso.
 
 use dokka_model::NoteLine;
-use dokka_theme::Theme;
 use dokka_update_window::{FooterControl, window_footer_hit};
 use dokka_update_window::{
     UpdateState, UpdateWindowProps, update_window, update_window_footer, update_window_size,
 };
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{Demo, Input, Response, paint_backdrop, paint_scene, run};
 use wasm_bindgen::prelude::*;
 use web_sys::CanvasRenderingContext2d;
@@ -49,7 +49,7 @@ enum Screen {
 }
 
 struct UpdateDemo {
-    theme: Theme,
+    theme: SiteTheme,
     notes: Vec<NoteLine>,
     screen: Screen,
     hovered: Option<FooterControl>,
@@ -135,6 +135,7 @@ impl Demo for UpdateDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         paint_backdrop(ctx, size.0, size.1);
         let (left, top) = Self::origin(size);
         let k = f64::from(Self::scale(size.0));
@@ -203,7 +204,7 @@ impl Demo for UpdateDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(UpdateDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         notes: notes(),
         screen: Screen::Available,
         hovered: None,

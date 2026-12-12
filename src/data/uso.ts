@@ -35,7 +35,7 @@ export const uso: Record<string, Uso> = {
     ],
   },
   app_grid: {
-    texto: "App Grid es una cuadrícula de apps a pantalla completa, como la vista para abrir aplicaciones de un escritorio. Reparte los iconos en siete columnas con el nombre debajo, resalta el que está bajo el cursor y calcula cuántos caben en cada página según la pantalla. Cuando una búsqueda no encuentra nada, muestra un mensaje en el centro.",
+    texto: "App Grid muestra las apps de un escritorio en dos estilos. Launchpad es la cuadrícula a pantalla completa: siete columnas con el nombre debajo, resaltado bajo el cursor y páginas según la pantalla. Apps es la ventana de cristal de macOS Tahoe: título con búsqueda, píldoras de categoría (las de Tag) que llenan el ancho, una fila de sugeridas y las apps por categoría, de la A a la Z o en lista, con una barra fina al desplazarse.",
     donde: [
       "El lanzador de apps de un escritorio propio.",
       "Una biblioteca de juegos o de proyectos que se reconocen por su imagen.",
@@ -50,6 +50,7 @@ export const uso: Record<string, Uso> = {
       "Calcula con `page_capacity` cuántas apps caben en la pantalla y pasa solo las de la página actual.",
       "Dibuja con `app_highlight`, `app_icons` y `app_texts`; `app_at` dice qué app hay bajo el cursor.",
       "Combínalo con Page Dots para las páginas y con Search Field para filtrar; si el filtro no encuentra nada, muestra `empty_label`.",
+      "Para el estilo Apps, pasa todas las apps ya ordenadas en `AppsProps` (cada una con su categoría y si es sugerida; `view` elige Categories, Grid o List) y dibuja con `apps_window`: `frame` (el cristal con la cabecera) y `content` (las apps, ya recortadas); `apps_hit` dice si se pulsó una app, una píldora, la ficha, el botón ⋯ o el campo, y `apps_max_scroll` limita el desplazamiento.",
     ],
   },
   app_tile: {
@@ -656,7 +657,7 @@ export const uso: Record<string, Uso> = {
     ],
   },
   spotlight: {
-    texto: "Spotlight es el buscador del sistema, como el de macOS: una barra de cristal que flota sobre todo lo demás. Si se deja vacía, de ella brotan accesos redondos a apps, archivos, personas y acciones; al escribir muestra los resultados, con etiquetas para filtrarlos y una propuesta de autocompletado.",
+    texto: "Spotlight es el buscador del sistema, como el de macOS: una barra de cristal que flota sobre todo lo demás. Si se deja vacía, de ella brotan accesos redondos a apps, archivos, personas y acciones; al escribir muestra los resultados, con etiquetas para filtrarlos y una propuesta de autocompletado. La primera vez puede mostrar una breve presentación bajo la barra, con qué es y para qué sirve, y un botón Continuar.",
     donde: [
       "El lanzador de un escritorio, abierto con un atajo.",
       "La paleta de comandos de una app grande.",

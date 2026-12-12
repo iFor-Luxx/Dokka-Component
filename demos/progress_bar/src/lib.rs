@@ -5,7 +5,7 @@ use dokka_progress_bar::{
     progress_bar_busy, progress_bar_size, progress_circle_busy, progress_spinner,
 };
 use dokka_scene::{Rect, Size};
-use dokka_theme::Theme;
+use dokka_web_canvas::SiteTheme;
 use dokka_web_canvas::{
     Demo, Input, Response, centered, paint_backdrop, paint_icon, paint_panel, run,
 };
@@ -24,7 +24,7 @@ enum View {
 }
 
 struct ProgressDemo {
-    theme: Theme,
+    theme: SiteTheme,
     view: View,
     /// Segundos que lleva moviéndose.
     seconds: f32,
@@ -46,6 +46,7 @@ impl Demo for ProgressDemo {
     }
 
     fn draw(&mut self, ctx: &CanvasRenderingContext2d, size: (f32, f32)) -> Result<(), JsValue> {
+        self.theme.sync();
         paint_backdrop(ctx, size.0, size.1);
         match self.view {
             View::Bar => {
@@ -89,7 +90,7 @@ impl Demo for ProgressDemo {
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     run(ProgressDemo {
-        theme: dokka_theme::light(),
+        theme: SiteTheme::new(),
         view: View::Bar,
         seconds: 0.0,
     })
