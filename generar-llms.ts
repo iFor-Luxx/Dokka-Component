@@ -230,6 +230,12 @@ ${bloque("text", a.reglasDeCodigoEjemplo)}
 
 ${a.cristal.resumen}
 
+${a.cristal.instalacion}
+
+${bloque("powershell", a.cristal.comando)}
+
+${a.cristal.lente}
+
 ${bloque("rust", a.cristal.ejemplo)}
 
 ${lista(a.cristal.parametros)}
@@ -465,6 +471,18 @@ Cada componente trae abajo un ejemplo que compila, con una función \`ejemplo(th
 ## La ventana y el pintor
 
 ${bloque("rust", sinDoc(unir(ventana)))}
+
+## Cristal
+
+${a.cristal.resumen}
+
+${a.cristal.instalacion}
+
+${bloque("powershell", a.cristal.comando)}
+
+${a.cristal.lente}
+
+${bloque("rust", a.cristal.ejemplo)}
 
 ## Tipos base
 

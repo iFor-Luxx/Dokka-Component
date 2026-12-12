@@ -34,3 +34,22 @@ pub(crate) fn resolve(names: &[String]) -> Result<Vec<&'static Component>, Strin
     }
     Ok(found)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{COMPONENTS, resolve};
+
+    /// Una base nueva que falte en `build.rs` se tomaría por un componente que no existe.
+    #[test]
+    fn every_component_can_be_resolved() {
+        for component in COMPONENTS {
+            let names = [component.name.to_owned()];
+            assert!(
+                resolve(&names).is_ok(),
+                "{}: {:?}",
+                component.name,
+                component.uses
+            );
+        }
+    }
+}

@@ -2,14 +2,33 @@
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cristal } from "@/data/arquitectura"
+import glassRs from "/core/dokka-glass/src/glass.rs?raw"
+import libRs from "/core/dokka-glass/src/lib.rs?raw"
+import presetsRs from "/core/dokka-glass/src/presets.rs?raw"
 
+const instalar = [{ id: "cargo", label: "Terminal", cmd: cristal.comando }]
 const codigo = [{ id: "cristal", label: "cristal.rs", cmd: cristal.ejemplo }]
+// El código real del crate, leído de sus archivos.
+const fuente = [
+  { id: "glass", label: "glass.rs", cmd: glassRs },
+  { id: "presets", label: "presets.rs", cmd: presetsRs },
+  { id: "lib", label: "lib.rs", cmd: libRs },
+]
 ---
 
 <section id="cristal" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Cristal</h2>
   <p class="text-muted-foreground">{cristal.resumen}</p>
+
+  <h3 class="mt-4 text-base font-semibold">Instalación</h3>
+  <p class="text-muted-foreground">{cristal.instalacion}</p>
+  <InstallCommand client:load comandos={instalar} />
+
+  <h3 class="mt-4 text-base font-semibold">Uso</h3>
   <InstallCommand client:load comandos={codigo} language="rust" />
+
+  <h3 class="mt-4 text-base font-semibold">La lente</h3>
+  <p class="text-muted-foreground">{cristal.lente}</p>
 
   <h3 class="mt-4 text-base font-semibold">Parámetros</h3>
   <Table>
@@ -46,6 +65,9 @@ const codigo = [{ id: "cristal", label: "cristal.rs", cmd: cristal.ejemplo }]
       ))}
     </TableBody>
   </Table>
+
+  <h3 class="mt-4 text-base font-semibold">Código</h3>
+  <InstallCommand client:load comandos={fuente} language="rust" />
 
   <h3 class="mt-4 text-base font-semibold">En otros proyectos</h3>
   <p class="text-muted-foreground">{cristal.reutilizar}</p>

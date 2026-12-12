@@ -130,8 +130,13 @@ export const reglasDeCodigoEjemplo = ascii(`src/
    └─ switch/`)
 
 export const cristal = {
+  instalacion:
+    "Llega solo: dokka init y dokka add lo añaden al Cargo.toml junto al resto de la base. Para usarlo en otro proyecto, sin componentes, basta con esta línea.",
+  comando: "cargo add --git https://github.com/iFor-Luxx/Dokka-Component dokka-glass",
+  lente:
+    "En Windows, el pintor curva en el borde de cada pieza de cristal lo que hay detrás de la ventana. Para no verse a sí misma, una ventana con cristal no sale en capturas, grabaciones ni al compartir pantalla; con la variable de entorno DOKKA_LENS=0 se apaga y queda el desenfoque del sistema.",
   resumen:
-    "El cristal es un crate independiente, dokka_glass, que viene con la base. Describe cómo se ve un cristal con unos pocos números; el motor lo dibuja. Solo existe un cristal: todos los componentes lo usan con sus ajustes.",
+    "dokka-glass es el cristal de la librería: un crate independiente, dokka_glass en el código, que viene con la base. Describe cómo se ve un cristal con unos pocos números; el motor lo dibuja. Solo existe un cristal: todos los componentes lo usan con sus ajustes.",
   parametros: [
     { nombre: "blur", descripcion: "Radio del desenfoque de lo que hay detrás, en píxeles lógicos." },
     { nombre: "saturation", descripcion: "Intensidad del color del fondo a través del cristal. 1 lo deja igual." },
@@ -178,5 +183,5 @@ fn tarjeta(scene: &mut Scene) {
     });
 }`,
   reutilizar:
-    "dokka_glass no depende de ningún componente ni de Windows: lo puedes usar en otros proyectos para describir cristal, y dokka_win_composition lo dibuja (hoy: desenfoque, tinte en degradado y filo de luz). Los paneles flotantes (los que se dibujan con un Overlay) piden cristal con Overlay::glass, que es el material del panel, y Overlay::tile_glass, que es el de sus piezas y fundidos; con None se pintan planos. La sombra del panel va en Overlay::panel_shadow, y dokka_scene::DROP_SHADOW es la de las gotas.",
+    "dokka_glass no depende de ningún componente ni de Windows: lo puedes usar en otros proyectos para describir cristal, y dokka_win_composition lo dibuja (desenfoque, color avivado, curva en el borde, tinte en degradado y filo de luz). Los paneles flotantes (los que se dibujan con un Overlay) piden cristal con Overlay::glass, que es el material del panel, y Overlay::tile_glass, que es el de sus piezas y fundidos; con None se pintan planos. La sombra del panel va en Overlay::panel_shadow, y dokka_scene::DROP_SHADOW es la de las gotas.",
 }
