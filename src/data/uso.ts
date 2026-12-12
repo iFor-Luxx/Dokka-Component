@@ -671,6 +671,7 @@ export const uso: Record<string, Uso> = {
       "Filtra con `filter_spotlight_items`, mide con `spotlight_size` y dibuja con `spotlight_panel`.",
       "`spotlight_hit` resuelve el ratón y `spotlight_completion` da el texto sugerido.",
       "Tu aplicación busca y le pasa los resultados; ábrelo centrado y ciérralo con Escape.",
+      "La presentación de la primera vez se pide con `SpotlightProps::intro`; tu aplicación recuerda que ya se vio.",
     ],
   },
   stepper: {

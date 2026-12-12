@@ -1,18 +1,21 @@
 //! Descripción de lo que se dibuja, independiente de la plataforma.
 
 mod bitmap;
+mod clipped_pieces;
 mod color;
 mod control_dismiss;
 mod cursor;
 mod divider;
 mod dot;
 mod drawing;
+mod dropdown_drop;
 mod fused_glass;
 mod glass_panel;
 mod gradual_blur;
 mod header_veil;
 mod icon;
 mod label;
+mod lifted_piece;
 mod liquid_piece;
 mod overlay;
 mod panel;
@@ -26,6 +29,7 @@ mod text;
 mod thumbnail;
 
 pub use bitmap::Bitmap;
+pub use clipped_pieces::ClippedPieces;
 pub use color::Color;
 pub use control_dismiss::ControlDismiss;
 pub use cursor::TextCursor;
@@ -33,12 +37,14 @@ pub use divider::Divider;
 pub use dokka_glass::Glass;
 pub use dot::Dot;
 pub use drawing::{DRAWING_SIDE, Drawing, Shape};
+pub use dropdown_drop::{DropdownDropFrame, DropdownDropMenu};
 pub use fused_glass::FusedGlass;
 pub use glass_panel::GlassPanel;
 pub use gradual_blur::{BlurEdge, GradualBlur};
 pub use header_veil::HeaderVeil;
 pub use icon::{Icon, IconImage};
 pub use label::{Label, LabelSide};
+pub use lifted_piece::LiftedPiece;
 pub use liquid_piece::{GlassSource, LiquidPiece};
 pub use overlay::{Controls, Overlay};
 pub use panel::Panel;

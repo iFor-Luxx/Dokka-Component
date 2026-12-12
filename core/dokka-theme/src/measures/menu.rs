@@ -36,3 +36,12 @@ pub const DIVIDER_HEIGHT: f32 = 1.0;
 pub const POINTER_HEIGHT: f32 = 12.0;
 /// Medio ancho de su base, donde se une en curva con el borde.
 pub const POINTER_HALF_WIDTH: f32 = 15.0;
+/// Sombra del menú compacto.
+pub const DROPDOWN_SHADOW_BLUR: f32 = 30.0;
+/// Desplazamiento de la sombra del menú compacto.
+pub const DROPDOWN_SHADOW_OFFSET: (f32, f32) = (0.0, 12.0);
+/// Lado del icono de tres puntos del botón compacto.
+pub const DROPDOWN_DOTS_SIDE: f32 = 20.0;
+/// Aire para que la sombra de la gota no se corte: desenfoque más
+/// desplazamiento más el margen con el que la plataforma la recorta.
+pub const DROPDOWN_SHADOW_ROOM: f32 = 46.0;

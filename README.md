@@ -39,9 +39,10 @@ La Skill está en https://dokkaui.pages.dev/skill/dokka-ui/SKILL.md.
 ## Características
 
 - **Un comando por componente.** `dokka add <nombre>` lo copia a `src/components/ui/<nombre>/`, con los componentes de los que depende.
-- **Sin dependencias pesadas.** Un componente solo conoce el núcleo (`dokka-scene`, `dokka-theme`, `dokka-model`, `dokka-icons`) y, si lo necesita, otro componente declarado en su `Cargo.toml`.
+- **Sin dependencias pesadas.** Un componente solo conoce el núcleo (`dokka-scene`, `dokka-theme`, `dokka-model`, `dokka-icons`, `dokka-liquid`, `dokka-glass`) y, si lo necesita, otro componente declarado en su `Cargo.toml`.
 - **Teclado y foco incluidos.** Varios componentes traen funciones de ayuda (`table_step`, `sidebar_step`, `alert_key`, `sheet_key`…); el foco y los lectores los pone tu aplicación.
 - **Motor líquido.** `dokka-liquid` da movimiento elástico y aspecto de cristal a cualquier pieza (`Liquid`, `Glide`, `Lens`, `Swell`…), reutilizable fuera de los componentes.
+- **Un solo cristal.** `dokka-glass` describe el Liquid Glass de todos los componentes. En Windows, además, curva lo que hay detrás de la ventana; por eso una ventana con cristal no sale en capturas ni al compartir pantalla (`DOKKA_LENS=0` lo apaga).
 - **Solo lo que necesitas.** Instalas solo lo que usas, del interruptor suelto a las ventanas completas.
 
 ## Componentes
@@ -67,7 +68,7 @@ Requiere Rust 1.88 o superior (edición 2024). Cada componente se instala por se
 cargo install --git https://github.com/iFor-Luxx/Dokka-Component.git dokka
 ```
 
-**2. Prepara tu proyecto.** En la carpeta del proyecto, crea `src/components/ui/`, añade la base al `Cargo.toml` (escena, tema, iconos, modelos, motor líquido y el pintor de Windows) y deja un `AGENTS.md` con las reglas de uso.
+**2. Prepara tu proyecto.** En la carpeta del proyecto, crea `src/components/ui/`, añade la base al `Cargo.toml` (escena, tema, iconos, modelos, motor líquido, cristal y el pintor de Windows) y deja un `AGENTS.md` con las reglas de uso.
 
 ```bash
 dokka init
@@ -79,7 +80,7 @@ dokka init
 dokka add switch
 ```
 
-Cada componente queda como un módulo de tu proyecto (`crate::components::ui::switch`). La base se importa de sus crates (`dokka_scene`, `dokka_theme`, `dokka_icons`, `dokka_model`, `dokka_liquid`) y el pintor, de `dokka_win_composition`, `dokka_win_surface` y `dokka_win_text`.
+Cada componente queda como un módulo de tu proyecto (`crate::components::ui::switch`). La base se importa de sus crates (`dokka_scene`, `dokka_theme`, `dokka_icons`, `dokka_model`, `dokka_liquid`, `dokka_glass`) y el pintor, de `dokka_win_composition`, `dokka_win_surface` y `dokka_win_text`.
 
 ## Reglas
 
@@ -112,12 +113,12 @@ El programa completo, que abre una ventana con un interruptor, está en [`dokka-
 cargo run -p dokka-ui --example ventana
 ```
 
-**No repitas la base.** No crees en tu app crates propios llamados `dokka-scene`, `dokka-theme`, `dokka-icons`, `dokka-model`, `dokka-liquid`, `dokka-win-composition`, `dokka-win-surface` o `dokka-win-text`, ni copias de ellos: el pintor solo entiende los tipos de la librería. Lo que tu app necesite en la escena o en el pintor se añade aquí.
+**No repitas la base.** No crees en tu app crates propios llamados `dokka-scene`, `dokka-theme`, `dokka-icons`, `dokka-model`, `dokka-liquid`, `dokka-glass`, `dokka-win-composition`, `dokka-win-surface` o `dokka-win-text`, ni copias de ellos: el pintor solo entiende los tipos de la librería. Lo que tu app necesite en la escena o en el pintor se añade aquí.
 
 ## Estructura
 
 ```text
-core/                base compartida: scene, model, theme, icons, liquid
+core/                base compartida: scene, model, theme, icons, liquid, glass
 components/<nombre>/ un crate por componente, con su Cargo.toml
 cli/                 el comando dokka: init, add y list
 mcp/                 el servidor MCP para asistentes de IA

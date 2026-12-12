@@ -3,12 +3,14 @@
 
 mod blur_effect;
 mod blur_stage;
+mod clipped_layers;
 mod composition_error;
 mod controls_layer;
 mod cursor_layer;
 mod divider_layer;
 mod dot_layer;
 mod drop_layer;
+mod dropdown_drop;
 mod fill_triangle;
 mod fit_thumbnail;
 mod fluid_layer;
@@ -32,6 +34,7 @@ mod label_pointer;
 mod large_preview;
 mod layer_sync;
 mod lens;
+mod lifted_layer;
 mod liquid_layer;
 mod menubar_entrance;
 mod overlay_dismiss;

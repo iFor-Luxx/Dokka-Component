@@ -246,3 +246,16 @@ pub(crate) const UPDATE_TEST_FG: Color = Color::rgba(122, 61, 0, 255);
 pub(crate) const LIQUID_TINT_REST: Color = white(40);
 /// Borde luminoso de la gota.
 pub(crate) const LIQUID_BORDER: Color = white(220);
+
+/// Cristal del menú compacto.
+pub(crate) const DROPDOWN_LIGHT_BACKGROUND: Color = Color::rgba(255, 255, 255, 150);
+/// Borde del menú compacto.
+pub(crate) const DROPDOWN_LIGHT_BORDER: Color = Color::rgba(0, 0, 0, 26);
+/// Sombra del menú compacto.
+pub(crate) const DROPDOWN_SHADOW: Color = Color::rgba(0, 0, 0, 70);
+/// Sombra negra bajo el tirador en lente, a plena hinchazón.
+pub(crate) const SETTINGS_SWITCH_LIFT_SHADOW: Color = Color::rgba(0, 0, 0, 60);
+/// Panel de batería: azul del modo elegido y los dos tonos de su número.
+pub(crate) const BATTERY_MODE_BLUE: Color = Color::rgba(10, 132, 255, 255);
+pub(crate) const BATTERY_NUMBER_LIGHT: Color = white(255);
+pub(crate) const BATTERY_NUMBER_DARK: Color = Color::rgba(20, 20, 24, 255);

@@ -7,14 +7,15 @@
 //! capas que se ocultan sin reconstruir (`layer_sync`); si crecen, se
 //! reconstruye una vez y la reserva ya cubre las vueltas.
 
-use dokka_scene::Scene;
-use windows::UI::Composition::Compositor;
+use dokka_scene::{LiftedPiece, Scene};
+use windows::UI::Composition::{Compositor, ContainerVisual};
 use windows::core::Result;
 
 use crate::header_veil_layer::veil_matches;
 use crate::layer_sync::{
     sync_cursors, sync_dividers, sync_dots, sync_icons, sync_labels, sync_texts,
 };
+use crate::lifted_layer::LiftedLayer;
 use crate::painter::Painter;
 use crate::scene_layers::{SceneLayers, highlight_style_of, panel_style_of};
 
@@ -37,8 +38,21 @@ impl SceneLayers {
             (None, None) => true,
             _ => false,
         };
+        // La lista recortada y la gota se mueven con `update`: solo su forma reconstruye.
+        let same_clipped = match (&self.clipped, &scene.clipped) {
+            (Some(layers), Some(clipped)) => layers.matches(clipped),
+            (None, None) => true,
+            _ => false,
+        };
+        let same_drop = match (&self.menu_drop, &scene.menu_drop) {
+            (Some(layers), Some(drop)) => layers.matches(drop),
+            (None, None) => true,
+            _ => false,
+        };
         same_overlay
             && same_submenu
+            && same_clipped
+            && same_drop
             && self.panel_style == panel_style_of(&scene.panel)
             && self.panel_shadow_spec == scene.panel_shadow
             && veil_matches(&self.veil, &scene.header_veil)
@@ -115,11 +129,50 @@ impl SceneLayers {
         if let (Some(layers), Some(submenu)) = (&mut self.submenu, &scene.submenu) {
             layers.update(compositor, painter, submenu)?;
         }
+        if let (Some(layers), Some(drop)) = (&mut self.menu_drop, &scene.menu_drop) {
+            layers.update(compositor, painter, drop)?;
+        }
+        if let (Some(layers), Some(clipped)) = (&mut self.clipped, &scene.clipped) {
+            // Si falla, solo ella se pierde.
+            let _ = layers.update(compositor, painter, clipped);
+        }
+        sync_lifted(
+            compositor,
+            &self.content_root(),
+            &mut self.lifted,
+            &scene.lifted,
+        );
         sync_labels(&mut self.labels, compositor, painter, &scene.labels)?;
         if let (Some(layer), Some(veil)) = (&mut self.veil, &scene.header_veil) {
             layer.update(compositor, painter, &scene.panel, veil)?;
         }
         self.apply_stage(compositor, scene)?;
         Ok(())
+    }
+}
+
+/// Crea o quita piezas levantadas según cambie su número, sin reconstruir el resto.
+fn sync_lifted(
+    compositor: &Compositor,
+    parent: &ContainerVisual,
+    layers: &mut Vec<LiftedLayer>,
+    pieces: &[LiftedPiece],
+) {
+    while layers.len() > pieces.len() {
+        let Some(old) = layers.pop() else {
+            break;
+        };
+        if let Ok(children) = parent.Children() {
+            let _ = children.Remove(&old.container);
+        }
+    }
+    for piece in pieces.iter().skip(layers.len()) {
+        match LiftedLayer::add(compositor, parent, piece) {
+            Ok(layer) => layers.push(layer),
+            Err(_) => break,
+        }
+    }
+    for (layer, piece) in layers.iter_mut().zip(pieces) {
+        let _ = layer.update(compositor, piece);
     }
 }

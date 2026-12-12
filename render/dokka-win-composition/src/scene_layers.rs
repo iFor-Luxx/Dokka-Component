@@ -3,12 +3,15 @@ use windows::UI::Composition::{Compositor, ContainerVisual};
 use windows::core::Result;
 
 use crate::blur_stage::BlurStage;
+use crate::clipped_layers::ClippedLayers;
 use crate::cursor_layer::CursorLayer;
 use crate::divider_layer::DividerLayer;
 use crate::dot_layer::DotLayer;
+use crate::dropdown_drop::DropLayers;
 use crate::header_veil_layer::HeaderVeilLayer;
 use crate::icon_layer::IconLayer;
 use crate::label_layer::LabelLayer;
+use crate::lifted_layer::LiftedLayer;
 use crate::overlay_layers::OverlayLayers;
 use crate::painter::Painter;
 use crate::panel_layer::PanelLayer;
@@ -54,6 +57,12 @@ pub(crate) struct SceneLayers {
     pub(crate) labels: Vec<LabelLayer>,
     pub(crate) overlay: Option<OverlayLayers>,
     pub(crate) submenu: Option<OverlayLayers>,
+    /// Gota del menú compacto a medio abrir. Falla sola.
+    pub(crate) menu_drop: Option<DropLayers>,
+    /// Lista recortada sobre el `overlay`. Falla sola.
+    pub(crate) clipped: Option<ClippedLayers>,
+    /// Piezas levantadas sobre el contenido y bajo la franja. Fallan solas.
+    pub(crate) lifted: Vec<LiftedLayer>,
     /// Franja difuminada bajo la cabecera, solo Preferencias. Falla sola.
     pub(crate) veil: Option<HeaderVeilLayer>,
 }
@@ -170,18 +179,32 @@ impl SceneLayers {
             .as_ref()
             .map(|overlay| OverlayLayers::add(compositor, painter, &content, overlay))
             .transpose()?;
+        // La lista recortada va sobre el `overlay` y debajo del submenú y de la gota.
+        let clipped = scene
+            .clipped
+            .as_ref()
+            .and_then(|clipped| ClippedLayers::add(compositor, painter, &content, clipped).ok());
         // El submenú reutiliza las mismas capas y va encima del menú.
         let submenu = scene
             .submenu
             .as_ref()
             .map(|submenu| OverlayLayers::add(compositor, painter, &content, submenu))
             .transpose()?;
+        let menu_drop = scene
+            .menu_drop
+            .as_ref()
+            .and_then(|drop| DropLayers::add(compositor, painter, &content, drop).ok());
         // Van al final para quedar por encima de los iconos.
         let labels = scene
             .labels
             .iter()
             .map(|_| LabelLayer::add(compositor, &content))
             .collect::<Result<_>>()?;
+        let lifted = scene
+            .lifted
+            .iter()
+            .filter_map(|piece| LiftedLayer::add(compositor, &content, piece).ok())
+            .collect();
         // La franja va entre el contenido y la cabecera: su contenedor se
         // inserta arriba del contenido y el suyo propio aún más arriba.
         let veil = scene
@@ -221,6 +244,9 @@ impl SceneLayers {
             labels,
             overlay,
             submenu,
+            menu_drop,
+            clipped,
+            lifted,
             veil,
         };
         layers.apply_stage(compositor, scene)?;

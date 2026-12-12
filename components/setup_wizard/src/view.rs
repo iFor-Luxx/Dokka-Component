@@ -162,6 +162,9 @@ fn base(theme: &Theme, window: Rect) -> Scene {
         header_veil: None,
         overlay: None,
         submenu: None,
+        lifted: Vec::new(),
+        clipped: None,
+        menu_drop: None,
     }
 }
 

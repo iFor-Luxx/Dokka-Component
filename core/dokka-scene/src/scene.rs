@@ -1,6 +1,6 @@
 use crate::{
-    Divider, Dot, GlassPanel, HeaderVeil, Icon, Label, Overlay, Panel, Shadow, Text, TextCursor,
-    Thumbnail,
+    ClippedPieces, Divider, Dot, DropdownDropMenu, GlassPanel, HeaderVeil, Icon, Label,
+    LiftedPiece, Overlay, Panel, Shadow, Text, TextCursor, Thumbnail,
 };
 
 /// Todo lo que muestra una superficie.
@@ -20,6 +20,11 @@ pub struct Scene {
     /// cristal muestrearía el fondo de pantalla e ignoraría lo que hay debajo
     /// dentro de la ventana. El dock, el Launchpad y los paneles no los usan.
     pub flat_panels: Vec<Panel>,
+    /// Piezas levantadas sobre todo el contenido: cristal con su sombra, que desenfoca lo que
+    /// tiene debajo dentro de la ventana. Van y vienen por fotogramas sin reconstruir el resto.
+    pub lifted: Vec<LiftedPiece>,
+    /// Lista recortada sobre el `overlay`, como la que se despliega dentro de un panel.
+    pub clipped: Option<ClippedPieces>,
     pub icons: Vec<Icon>,
     pub dots: Vec<Dot>,
     pub dividers: Vec<Divider>,
@@ -34,6 +39,8 @@ pub struct Scene {
     pub overlay: Option<Overlay>,
     /// Segundo panel del menú (submenú), sobre el principal y sin punta.
     pub submenu: Option<Overlay>,
+    /// Gota del menú compacto a medio camino, sobre el `overlay` y la lista recortada.
+    pub menu_drop: Option<DropdownDropMenu>,
     /// Cuánto se ve toda la escena, de 0 (oculta) a 1 (reposo). El dock siempre vale 1.
     pub opacity: f32,
     /// Escala del contenido sobre el fondo, con origen en el centro del fondo.
@@ -58,6 +65,8 @@ impl Scene {
             panels: Vec::new(),
             glass: Vec::new(),
             flat_panels: Vec::new(),
+            lifted: Vec::new(),
+            clipped: None,
             icons: Vec::new(),
             dots: Vec::new(),
             dividers: Vec::new(),
@@ -68,6 +77,7 @@ impl Scene {
             highlight: None,
             overlay: None,
             submenu: None,
+            menu_drop: None,
             opacity: 1.0,
             scale: 1.0,
             blur: 0.0,

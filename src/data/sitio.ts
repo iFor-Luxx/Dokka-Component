@@ -133,6 +133,8 @@ export const usoCorrecto = [
       "Los colores y medidas salen del tema de la librería, dokka_theme::light().",
       "El cristal curva lo que hay detrás de la ventana. Por eso una ventana con cristal no sale en capturas, grabaciones ni al compartir pantalla; con la variable de entorno DOKKA_LENS=0 se apaga y vuelve el desenfoque del sistema.",
       "Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería (dokka_scene, dokka_theme) para la interfaz. Dos tipos con el mismo nombre no son el mismo.",
+      "Si tu app ya pinta con su propio pintor, cambiar o reinstalar componentes no le da el cristal: el cristal lo dibuja dokka_win_composition. Cambia sus dokka-scene, dokka-theme, dokka-icons, dokka-model, dokka-liquid y pintores propios por los de la librería, todos en la misma revisión, borra las copias y ajusta solo el código de la app. Lo que sea de tu app (sus datos, su marca, sus iconos propios) se queda en un crate tuyo con otro nombre.",
+      "La escena trae además Scene::lifted (una pieza de cristal levantada sobre el contenido), Scene::clipped (una lista recortada sobre un panel) y Scene::menu_drop (la gota del menú compacto cuando scene.overlay ya está ocupado).",
     ],
   },
   {

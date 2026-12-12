@@ -80,6 +80,11 @@ pub struct MenuColors {
     pub highlighted_text: Color,
     pub highlight: Color,
     pub separator: Color,
+    /// Cristal y borde del menú compacto.
+    pub dropdown_background: Color,
+    pub dropdown_border: Color,
+    /// Sombra de la gota del menú compacto.
+    pub dropdown_shadow: Color,
 }
 
 /// Colores del Launchpad a pantalla completa.
@@ -144,6 +149,12 @@ pub struct TrayColors {
     pub separator: Color,
     /// Número del volumen sobre el relleno blanco.
     pub percent: Color,
+    /// Azul del modo de energía elegido en el panel de batería.
+    pub battery_mode_chosen: Color,
+    /// Blanco del número de la batería y del icono del modo elegido.
+    pub battery_number_light: Color,
+    /// Número de la batería sobre el relleno claro.
+    pub battery_number_dark: Color,
     /// Relleno del anillo y de la batería con carga o por encima del 20%.
     pub battery_ok: Color,
     /// Relleno con 20% o menos sin cargar: el mismo rojo del instalador.
@@ -181,6 +192,8 @@ pub struct SettingsColors {
     pub switch_off: Color,
     /// Tirador del interruptor.
     pub switch_knob: Color,
+    /// Sombra bajo el tirador en lente, a plena hinchazón.
+    pub switch_lift_shadow: Color,
     /// Texto rojo del botón de desinstalar en Preferencias.
     pub danger: Color,
     /// Barra del deslizador.

@@ -441,6 +441,9 @@ pub fn settings_window(
         header_veil: Some(veil),
         overlay: None,
         submenu: None,
+        lifted: Vec::new(),
+        clipped: None,
+        menu_drop: None,
     };
     SettingsWindow {
         scene,
