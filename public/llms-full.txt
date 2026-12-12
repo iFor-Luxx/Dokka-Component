@@ -336,6 +336,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - dokka init prepara el proyecto una vez; dokka add <nombre> copia el componente a src/components/ui/<nombre>/ y añade las bases que necesite al Cargo.toml.
 - No edites los archivos copiados. Para recibir una versión nueva: dokka add <nombre> --overwrite.
 - Los colores y medidas salen del tema de la librería, dokka_theme::light().
+- El cristal curva lo que hay detrás de la ventana. Por eso una ventana con cristal no sale en capturas, grabaciones ni al compartir pantalla; con la variable de entorno DOKKA_LENS=0 se apaga y vuelve el desenfoque del sistema.
 - Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería (dokka_scene, dokka_theme) para la interfaz. Dos tipos con el mismo nombre no son el mismo.
 
 **2. Quién hace qué**. El componente calcula qué se ve. Que funcione lo conecta tu app.
@@ -432,12 +433,13 @@ Un componente no pinta: devuelve una Scene, una lista de lo que hay que dibujar 
 2. La app guarda el estado y, en cada fotograma, pide al componente su Scene.
 3. dokka_win_composition convierte la Scene en capas del compositor: formas, texto, cristal y fundidos, en el orden correcto.
 4. Las capas se crean una vez y, en cada fotograma, solo se actualiza lo que cambió: lo quieto no se repinta.
-5. El cristal toma el desenfoque y el tinte de dokka_glass; el compositor desenfoca el escritorio de detrás de la ventana.
+5. El cristal toma el desenfoque y el tinte de dokka_glass. La lente del pintor copia el monitor y, en cada pieza de cristal, desenfoca y curva en el borde lo que hay detrás de la ventana; si no puede, queda el desenfoque del compositor.
 6. El resultado se ve en una ventana de Windows con esquinas redondeadas y transparencia reales.
 
 - Un efecto no existe hasta que está en dokka_win_composition. Ninguna app ni componente pinta por su cuenta ni lleva su propio cristal.
 - El pintado no depende de un navegador ni de WebGL: es Rust nativo sobre el compositor de Windows.
-- El cristal del escritorio solo se ve con la ventana activa: es cómo lo entrega Windows.
+- Una ventana con lente no sale en capturas, grabaciones ni al compartir pantalla: se excluye para no verse a sí misma. Con la variable de entorno DOKKA_LENS=0 se apaga la lente y vuelve el desenfoque del sistema.
+- Sin la lente, el cristal del escritorio solo se ve con la ventana activa: es cómo lo entrega Windows.
 
 ## Arquitectura
 
@@ -4565,7 +4567,7 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - El cursor del texto va en `scene.cursors`.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/search_field/src):
 
@@ -7460,7 +7462,7 @@ Tu app conecta:
 El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/background_panel/src):
 
@@ -8176,7 +8178,7 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Dibuja las piezas de `AlertParts` en orden: el velo, el cristal y encima iconos, textos y botones.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/alert/src):
 
@@ -8403,7 +8405,7 @@ Tu app conecta:
 El pintor necesita:
 
 - Dibuja las piezas de `SheetParts` en orden: velo, cristal y contenido.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 - La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web.
 
 Solo está en su demo web (demos/sheet/src):
@@ -8718,7 +8720,7 @@ El pintor necesita:
 
 - Dibuja las piezas de `NotificationParts`; las acciones y la X solo vienen con el cursor encima.
 - Un texto no tiene opacidad propia: aplica `row_opacity` a su color.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/notification/src):
 
@@ -10116,6 +10118,7 @@ Tu app conecta:
 - Guarda la fecha y cambia de día o mes con `date_add` y `month_shift`.
 - Al soltar sobre la cápsula, abre el calendario o las ruedas.
 - Las ruedas y el interruptor llevan su propio `Wheel` y `Lens`: pulsar, arrastrar, soltar.
+- Para animar el paso de mes pasa `slide` (`MonthSlide`) en las props, con el avance de 0 a 1 de un `Glide`; con `None` cambia de golpe.
 - En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
 - El despliegue (`Unfold`) lo guarda tu app.
 - La ventana de la librería no avisa de la rueda del ratón: tu app la lee por su cuenta.
@@ -10128,8 +10131,8 @@ El pintor necesita:
 
 Solo está en su demo web (demos/date_picker/src):
 
-- Sombra: negra con alfa 48, desenfoque 44 y caída 10.
-- El calendario y las flechas, en cristal y recortados (`draw.rs`, `field.rs`).
+- Las tarjetas, en cristal por capas con su sombra (`paint_liquid_glass`). En Windows van en `scene.glass` o en el panel flotante para tener cristal; como paneles planos salen opacas.
+- El calendario y las flechas, recortados (`draw.rs`, `field.rs`).
 - Las filas aplastadas de las ruedas (`paint_text_squashed`).
 - Los despliegues del calendario y de las ruedas: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`).
 
@@ -10547,7 +10550,7 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - Trae `clip`: la escena no recorta, así que no dibujes lo que quede fuera.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/sidebar/src):
 
@@ -11290,7 +11293,7 @@ El pintor necesita:
 
 - Pinta en orden las capas que devuelve.
 - La rueda es una imagen calculada: píntala como un icono.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/color_well/src):
 
@@ -11528,7 +11531,7 @@ El pintor necesita:
 
 - Paneles, textos e iconos: el pintor de la librería los dibuja.
 - La escena no tiene recorte: pasa solo las filas que caben a la vista.
-- En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web.
+- En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen.
 
 Solo está en su demo web (demos/combo_box/src):
 

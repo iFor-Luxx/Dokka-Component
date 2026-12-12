@@ -131,6 +131,7 @@ export const usoCorrecto = [
       "dokka init prepara el proyecto una vez; dokka add <nombre> copia el componente a src/components/ui/<nombre>/ y añade las bases que necesite al Cargo.toml.",
       "No edites los archivos copiados. Para recibir una versión nueva: dokka add <nombre> --overwrite.",
       "Los colores y medidas salen del tema de la librería, dokka_theme::light().",
+      "El cristal curva lo que hay detrás de la ventana. Por eso una ventana con cristal no sale en capturas, grabaciones ni al compartir pantalla; con la variable de entorno DOKKA_LENS=0 se apaga y vuelve el desenfoque del sistema.",
       "Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería (dokka_scene, dokka_theme) para la interfaz. Dos tipos con el mismo nombre no son el mismo.",
     ],
   },

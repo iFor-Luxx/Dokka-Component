@@ -14,7 +14,7 @@ const QUIETO = "La librería lo dibuja en reposo: el movimiento que se ve en la 
 const NORMAL = "Paneles, textos e iconos: el pintor de la librería los dibuja."
 const CAPA = "Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú)."
 const RECORTE = "La escena no tiene recorte: pasa solo las filas que caben a la vista."
-const CRISTAL = "En Windows dentro de la ventana no se ve el cristal que curva ni desenfoca lo de detrás: es de la demo web."
+const CRISTAL = "En Windows el cristal desenfoca y curva lo que hay detrás de la ventana, no lo que la propia ventana pinta debajo. Las capas propias de la demo web no se reproducen."
 const LENTE = "La lente levantada se ve translúcida, sin la sombra ni el cristal de la gota que pinta la demo web."
 const CONTORNO = "El pintor de Windows aún no dibuja este contorno propio."
 
@@ -44,7 +44,7 @@ export const conexion: Record<string, Conexion> = {
     pintor: [NORMAL, "Con `Liquid`, el plano cambia de tamaño y color en cada fotograma."],
   },
   calendar_panel: {
-    conecta: ["`calendar_hit` dice qué día o flecha se pulsó; guarda tú la fecha y el mes.", "Al pulsar la cápsula de flechas, `calendar_step` da el mes nuevo; se conecta como Nav Pill.", "Date Picker lo usa como su estilo Calendario."],
+    conecta: ["Para animar el paso de mes pasa `slide` (`MonthSlide`): el mes anterior, el avance de 0 a 1 y el sentido.", "`calendar_hit` dice qué día o flecha se pulsó; guarda tú la fecha y el mes.", "Al pulsar la cápsula de flechas, `calendar_step` da el mes nuevo; se conecta como Nav Pill.", "Date Picker lo usa como su estilo Calendario."],
     pintor: [NORMAL],
   },
   checkbox: {
@@ -68,7 +68,7 @@ export const conexion: Record<string, Conexion> = {
     pintor: [NORMAL, RECORTE],
   },
   date_picker: {
-    conecta: ["Guarda la fecha y cambia de día o mes con `date_add` y `month_shift`.", "Al soltar sobre la cápsula, abre el calendario o las ruedas.", "Las ruedas y el interruptor llevan su propio `Wheel` y `Lens`: pulsar, arrastrar, soltar.", TIEMPO, "El despliegue (`Unfold`) lo guarda tu app.", RUEDA],
+    conecta: ["Guarda la fecha y cambia de día o mes con `date_add` y `month_shift`.", "Al soltar sobre la cápsula, abre el calendario o las ruedas.", "Las ruedas y el interruptor llevan su propio `Wheel` y `Lens`: pulsar, arrastrar, soltar.", "Para animar el paso de mes pasa `slide` (`MonthSlide`) en las props, con el avance de 0 a 1 de un `Glide`; con `None` cambia de golpe.", TIEMPO, "El despliegue (`Unfold`) lo guarda tu app.", RUEDA],
     pintor: [NORMAL, RECORTE, LENTE],
   },
   disclosure: {
@@ -299,8 +299,8 @@ export const soloDemo: Record<string, string[]> = {
     "El parpadeo del cursor, cada 530 ms."
   ],
   "date_picker": [
-    "Sombra: negra con alfa 48, desenfoque 44 y caída 10.",
-    "El calendario y las flechas, en cristal y recortados (`draw.rs`, `field.rs`).",
+    "Las tarjetas, en cristal por capas con su sombra (`paint_liquid_glass`). En Windows van en `scene.glass` o en el panel flotante para tener cristal; como paneles planos salen opacas.",
+    "El calendario y las flechas, recortados (`draw.rs`, `field.rs`).",
     "Las filas aplastadas de las ruedas (`paint_text_squashed`).",
     "Los despliegues del calendario y de las ruedas: usa el `Glide` de la librería; quien lo conecta es la demo (`state.rs`)."
   ],

@@ -33,13 +33,14 @@ export const pintado = {
     "La app guarda el estado y, en cada fotograma, pide al componente su Scene.",
     "dokka_win_composition convierte la Scene en capas del compositor: formas, texto, cristal y fundidos, en el orden correcto.",
     "Las capas se crean una vez y, en cada fotograma, solo se actualiza lo que cambió: lo quieto no se repinta.",
-    "El cristal toma el desenfoque y el tinte de dokka_glass; el compositor desenfoca el escritorio de detrás de la ventana.",
+    "El cristal toma el desenfoque y el tinte de dokka_glass. La lente del pintor copia el monitor y, en cada pieza de cristal, desenfoca y curva en el borde lo que hay detrás de la ventana; si no puede, queda el desenfoque del compositor.",
     "El resultado se ve en una ventana de Windows con esquinas redondeadas y transparencia reales.",
   ],
   reglas: [
     "Un efecto no existe hasta que está en dokka_win_composition. Ninguna app ni componente pinta por su cuenta ni lleva su propio cristal.",
     "El pintado no depende de un navegador ni de WebGL: es Rust nativo sobre el compositor de Windows.",
-    "El cristal del escritorio solo se ve con la ventana activa: es cómo lo entrega Windows.",
+    "Una ventana con lente no sale en capturas, grabaciones ni al compartir pantalla: se excluye para no verse a sí misma. Con la variable de entorno DOKKA_LENS=0 se apaga la lente y vuelve el desenfoque del sistema.",
+    "Sin la lente, el cristal del escritorio solo se ve con la ventana activa: es cómo lo entrega Windows.",
   ],
 }
 
