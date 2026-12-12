@@ -173,6 +173,7 @@ pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene {
         },
         panel_shadow: None,
         panels: Vec::new(),
+        glass: Vec::new(),
         flat_panels,
         icons,
         dots,

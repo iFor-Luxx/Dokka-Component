@@ -47,9 +47,11 @@ pub fn volume_panel(
     let mut overlay = Overlay {
         panel: glass(theme, bounds),
         tiles: Vec::new(),
-        panel_shadow: None,
+        panel_shadow: Some(dokka_scene::DROP_SHADOW),
         tile_shadow: None,
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: None,
         pill: None,
         highlight: Some(highlight_panel(
             theme, bounds, outputs, mute, settings, props,
@@ -78,6 +80,7 @@ pub fn volume_panel(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     };
     if let Some(mixer) = mixer {
         let (title, _) = mixer_texts(theme, bounds, mixer, outputs);

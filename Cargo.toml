@@ -16,6 +16,7 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
+dokka-glass = { path = "core/dokka-glass" }
 dokka-icons = { path = "core/dokka-icons" }
 dokka-liquid = { path = "core/dokka-liquid" }
 dokka-model = { path = "core/dokka-model" }

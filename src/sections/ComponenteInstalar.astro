@@ -1,21 +1,21 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
-import { importar, lineaPara } from "@/data/instalacion"
+import { agregar, importar } from "@/data/instalacion"
 
 interface Props {
   slug: string
 }
 
 const { slug } = Astro.props
-const linea = [{ id: "cargo", label: "Cargo.toml", cmd: lineaPara(slug) }]
-const uso = [{ id: "uso", label: "main.rs", cmd: importar(slug) }]
+const linea = [{ id: "add", label: "Terminal", cmd: agregar(slug) }]
+const uso = [{ id: "uso", label: "ui.rs", cmd: importar(slug) }]
 ---
 
 <section class="flex flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
-  <InstallCommand client:load comandos={linea} language="toml" />
+  <InstallCommand client:load comandos={linea} language="bash" />
   <InstallCommand client:load comandos={uso} language="rust" />
   <p class="text-sm text-muted-foreground">
-    La línea se añade una sola vez y sirve para todos los componentes. <a href="/#instalacion" class="underline underline-offset-4">Cómo abrir una ventana</a>.
+    Copia el componente a <code class="font-mono text-sm">src/components/ui/{slug}/</code> y se usa tal cual: no se edita. Si necesita otros, se instalan solos. <a href="/#instalacion" class="underline underline-offset-4">Cómo prepararlo y abrir una ventana</a>.
   </p>
 </section>

@@ -119,9 +119,11 @@ pub fn dropdown_menu(
         ),
         highlight: chosen,
         tiles: Vec::new(),
-        panel_shadow: None,
+        panel_shadow: Some(dokka_scene::DROP_SHADOW),
         tile_shadow: None,
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: None,
         pill: None,
         flat_panels: Vec::new(),
         dividers,
@@ -138,5 +140,6 @@ pub fn dropdown_menu(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }

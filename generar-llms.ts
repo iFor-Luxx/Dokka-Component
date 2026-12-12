@@ -10,6 +10,7 @@ const { componentes } = await import(`${root}/src/data/componentes.ts`)
 const d = await import(`${root}/src/data/sitio.ts`)
 const { uso } = await import(`${root}/src/data/uso.ts`)
 const i = await import(`${root}/src/data/instalacion.ts`)
+const a = await import(`${root}/src/data/arquitectura.ts`)
 const { conexion, dependeDe, soloDemo } = await import(`${root}/src/data/conexion.ts`)
 const repo = "https://github.com/iFor-Luxx/Dokka-Component"
 const read = (f: string) => readFileSync(join(root, f), "utf8").replace(/\r/g, "")
@@ -159,16 +160,18 @@ const intro = `# Dokka Components UI
 
 > Librería de componentes de interfaz escritos en Rust, con un aspecto inspirado en macOS: ${componentes.length} componentes, desde interruptores, deslizadores y selectores de color hasta ventanas, tablas, barras laterales, alertas, notificaciones, centro de control y buscador. Incluye Liquid Glass y movimiento. Licencia MIT.
 
-Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.`
+Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
+
+**Reglas esenciales.** Cada componente se instala con \`dokka add <nombre>\` en \`src/components/ui/\` y se usa tal cual: no se edita, no se crea otro y no se borra. La interfaz no conoce la lógica ni el núcleo de tu proyecto: recibe datos y devuelve acciones. Todos los proyectos usan los mismos componentes.`
 
 const reglas = `## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
-- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se usa tal cual y se le pasan datos por sus props.
-- Un componente se importa como \`dokka_ui::switch\`. La base está en \`dokka_ui::scene\`, \`theme\`, \`icons\`, \`model\` y \`liquid\`; el pintor y las ventanas, en \`dokka_ui::win\`. En las firmas, \`dokka_scene::X\` es \`dokka_ui::scene::X\`.
-- No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
+- Cada componente se instala por separado con \`dokka add <nombre>\`, que lo copia a \`src/components/ui/<nombre>/\`. Un componente no se edita, no se crea otro ni se borra: se usa tal cual y se le pasan datos por sus props. Las reglas completas están en «Reglas».
+- Un componente se importa como \`crate::components::ui::switch\`. La base está en los crates \`dokka_scene\`, \`dokka_theme\`, \`dokka_icons\`, \`dokka_model\`, \`dokka_liquid\` y \`dokka_glass\`; el pintor, en \`dokka_win_composition\`; las ventanas, en \`dokka_win_surface\`. \`dokka init\` y \`dokka add\` los añaden al Cargo.toml.
+- No hace falta añadir ninguna otra dependencia a mano, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, \`dokka_ui::theme::light()\`; úsalo tal cual.
+- Solo existe el tema claro, \`dokka_theme::light()\`; úsalo tal cual.
 - La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como \`table_step\` o \`alert_key\`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (\`Liquid\`, \`Glide\`, \`AlertMotion\`…), llama a \`tick\` en cada \`InstallerEvent::Frame\` y vuelve a dibujar mientras devuelva \`true\`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un \`enum\` o una función aparte.
@@ -187,13 +190,56 @@ La librería pone la interfaz y tu aplicación pone la lógica. Se importa y se 
 
 ${d.reparto.map((f: any) => `- **${f.que}**. La librería: ${f.libreria} Tu app: ${f.app}`).join("\n")}
 
-Reglas:
+Reglas (valen para toda persona y toda IA):
 
 ${d.reglasDeUso.map((r: string) => `- ${r}`).join("\n")}
 
-Estructura recomendada: la lógica en \`app_core.rs\`, sin nada de \`dokka_ui\`; la interfaz en \`ui.rs\`, sin nada de la lógica; y \`main.rs\` las conecta. Este ejemplo compila:
+Estructura recomendada: la lógica en \`app_core.rs\`, sin nada de \`components::ui\`; la interfaz en \`ui.rs\`, sin nada de la lógica; y \`main.rs\` las conecta. Este ejemplo compila:
 
-${["app_core", "ui", "main"].map((n) => `\`src/${n}.rs\`:\n\n${bloque("rust", read(`dokka-ui/examples/separado/${n}.rs`).trim())}`).join("\n\n")}`
+${["app_core", "ui", "main"].map((n) => `\`src/${n}.rs\`:\n\n${bloque("rust", i.aProyecto(read(`dokka-ui/examples/separado/${n}.rs`).trim()))}`).join("\n\n")}`
+
+const baseYPintado = `## Base y pintado
+
+${a.pintado.resumen}
+
+${bloque("text", a.pintado.diagrama)}
+
+${a.pintado.pasos.map((x: string, n: number) => `${n + 1}. ${x}`).join("\n")}
+
+${a.pintado.reglas.map((x: string) => `- ${x}`).join("\n")}
+
+## Arquitectura
+
+${a.arquitectura.resumen}
+
+${bloque("text", a.arquitectura.diagrama)}
+
+${a.arquitectura.capas.map((c: any) => `- **${c.nombre}**. Conoce: ${c.conoce} No sabe nada de: ${c.ignora}`).join("\n")}
+
+${a.arquitectura.sentido.map((x: string) => `- ${x}`).join("\n")}
+
+## Reglas de código
+
+Para el código del proyecto, no para los componentes.
+
+${a.reglasDeCodigo.map((x: string) => `- ${x}`).join("\n")}
+
+${bloque("text", a.reglasDeCodigoEjemplo)}
+
+## Cristal
+
+${a.cristal.resumen}
+
+${bloque("rust", a.cristal.ejemplo)}
+
+${lista(a.cristal.parametros)}
+
+Ajustes ya medidos (dokka_glass::presets):
+
+${lista(a.cristal.presets)}
+
+${a.cristal.reutilizar}
+`
 
 const usoGeneral = `## Cómo usar un componente correctamente
 
@@ -210,16 +256,26 @@ function funciona(slug: string) {
   if (!soloDemo[slug]) throw new Error(`Falta lo de la demo de ${slug} en src/data/conexion.ts`)
   const depende = dependeDe(read(`components/${slug}/Cargo.toml`).replace(/\r/g, ""))
   const lista = (puntos: string[]) => puntos.map((x) => `- ${x}`).join("\n")
-  return `Para dejarlo funcionando. Depende de: ${depende.join(", ")} (todo llega con dokka-ui).\n\nTu app conecta:\n\n${lista(datos.conecta)}\n\nEl pintor necesita:\n\n${lista(datos.pintor)}${soloDemo[slug] ? `\n\nSolo está en su demo web (demos/${slug}/src):\n\n${lista(soloDemo[slug])}` : ""}`
+  return `Para dejarlo funcionando. Depende de: ${depende.join(", ")} (se instalan solos con dokka add).\n\nTu app conecta:\n\n${lista(datos.conecta)}\n\nEl pintor necesita:\n\n${lista(datos.pintor)}${soloDemo[slug] ? `\n\nSolo está en su demo web (demos/${slug}/src):\n\n${lista(soloDemo[slug])}` : ""}`
 }
 
 const instalacion = `## Instalación
 
-${i.dependencia.linea}
+${i.dependencia.intro}
 
-${bloque("toml", i.lineaDependencia)}
+1. ${i.dependencia.cli}
 
-Para las pantallas \`dock\` y \`menubar\`, la línea lleva además \`features = ["screens"]\`.
+${bloque("bash", i.instalarCli)}
+
+2. ${i.dependencia.iniciar}
+
+${bloque("bash", i.iniciar)}
+
+3. ${i.dependencia.agregar}
+
+${bloque("bash", i.agregar("switch"))}
+
+${i.dependencia.importar}
 
 ## Programa completo
 
@@ -227,7 +283,7 @@ ${i.dependencia.pintar}
 
 Va entero en \`src/main.rs\`, sin nada más:
 
-${bloque("rust", read("dokka-ui/examples/ventana.rs").trim())}`
+${bloque("rust", i.aProyecto(read("dokka-ui/examples/ventana.rs").trim()))}`
 
 const moduloDe = (slug: string) =>
   comentario(read(`components/${slug}/src/lib.rs`).split("\n").filter((l) => l.startsWith("//!")), "//!")
@@ -271,7 +327,7 @@ const guia = (slug: string) => {
 }
 
 // Ejemplo de cada componente, el mismo archivo que se compila y se prueba.
-const ejemploDe = (slug: string) => read(`dokka-ui/examples/componentes/${slug}.rs`).replace("pub(crate) fn", "pub fn").trim()
+const ejemploDe = (slug: string) => i.aProyecto(read(`dokka-ui/examples/componentes/${slug}.rs`).replace("pub(crate) fn", "pub fn").trim())
 
 const referencia = (slug: string) => {
   const c = porSlug(slug)
@@ -282,7 +338,7 @@ ${c.descripcion}
 
 ${guia(slug)}${moduloDe(slug)}
 
-${variantes(c).map((v) => `- ${v}\n`).join("")}- Módulo: \`dokka_ui::${slug}\`
+${variantes(c).map((v) => `- ${v}\n`).join("")}- Instalar: \`dokka add ${slug}\`. Módulo: \`crate::components::ui::${slug}\`
 - Página con demo: /catalogo/${slug}
 - Código: ${repo}/tree/main/components/${slug}/src${demo ? `\n- Ejemplo completo de uso (estado, dibujo y pulsaciones): ${repo}/tree/main/demos/${slug}/src` : ""}
 
@@ -330,13 +386,15 @@ ${lineas(d.piezas.map((p: any) => `- **${p.nombre}**. Conoce: ${p.conoce} No sab
 
 ${lista(d.nucleo)}
 
+${baseYPintado}
+
 ## Motor líquido
 
 Movimiento elástico y aspecto de cristal para cualquier pieza flotante (botones redondos, controles). No es para botones de texto ni de avisos. La app guarda un \`Liquid\` por pieza.
 
 ${lista(d.motorLiquido)}
 
-${bloque("rust", read("core/dokka-liquid/examples/uso.rs").trim().replaceAll("dokka_liquid", "dokka_ui::liquid").replaceAll("dokka_scene", "dokka_ui::scene").replaceAll("dokka_theme", "dokka_ui::theme"))}
+${bloque("rust", i.aProyecto(read("core/dokka-liquid/examples/uso.rs").trim().replaceAll("dokka_liquid", "dokka_ui::liquid").replaceAll("dokka_scene", "dokka_ui::scene").replaceAll("dokka_theme", "dokka_ui::theme")))}
 
 ${bloque("rust", unir(piezasDe("dokka-liquid")))}
 
@@ -372,7 +430,9 @@ const corta = (slug: string) => {
 
 ${c.descripcion}${variantes(c).map((v) => ` ${v}.`).join("")}
 
-\`use dokka_ui::${slug};\`
+Instalar: \`dokka add ${slug}\`
+
+\`use crate::components::ui::${slug};\`
 
 ${funciona(slug)}\n\nEjemplo, para \`src/${slug}.rs\`:
 
@@ -421,7 +481,7 @@ ${lineas(d.familias.map((f: any) => `## ${f.nombre}\n\n${lineas(f.slugs.map(cort
 // La Skill que se instala en un asistente: las mismas reglas, en corto.
 const skill = `---
 name: dokka-ui
-description: Interfaz de apps de Windows en Rust con Dokka Components UI. Úsala siempre que haya que crear o cambiar una pantalla, ventana, panel o control en una app que use dokka-ui, o cuando se pida una interfaz de escritorio en Rust.
+description: Interfaz de apps de Windows en Rust con Dokka Components UI. Úsala siempre que haya que crear o cambiar una pantalla, ventana, panel o control en una app que use los componentes de Dokka Components UI (src/components/ui/), o cuando se pida una interfaz de escritorio en Rust.
 ---
 
 # Dokka Components UI
@@ -431,6 +491,7 @@ La interfaz ya está hecha. Tú solo la colocas y la conectas con la lógica.
 ## Reglas
 
 ${d.reglasDeUso.map((r: string) => `- ${r}`).join("\n")}
+${a.reglasDeCodigo.map((r: string) => `- ${r}`).join("\n")}
 - No inventes funciones, props ni componentes: usa solo los que aparecen en la documentación.
 
 ## Pasos
@@ -440,15 +501,42 @@ Con el MCP \`dokka\` conectado:
 1. Si la app no existe, \`crear_proyecto\` con una carpeta nueva.
 2. \`listar_componentes\` y elige.
 3. \`ver_componente\` de cada uno antes de escribir código.
-4. \`cargo build\` y corrige hasta que compile.
+4. Instala cada uno con \`dokka add <nombre>\` en la carpeta del proyecto (la primera vez, \`dokka init\`).
+5. \`cargo build\` y corrige hasta que compile.
 
 Sin el MCP, lee https://dokkaui.pages.dev/llms.txt: trae la instalación, un programa completo y un ejemplo de cada componente.
 
 ## Archivos
 
-La lógica en \`src/app_core.rs\`, sin importar \`dokka_ui\`. La interfaz en \`src/ui.rs\`, sin nada de la lógica. \`src/main.rs\` las conecta.
+La lógica en \`src/app_core.rs\`, sin importar \`components::ui\`. La interfaz en \`src/ui.rs\`, sin nada de la lógica. \`src/main.rs\` las conecta.
 `
 mkdirSync("public/skill/dokka-ui", { recursive: true })
 writeFileSync("public/skill/dokka-ui/SKILL.md", skill)
 
 console.log(componentes.length, "componentes")
+
+// Las reglas para el AGENTS.md que deja `dokka init` en cada proyecto. El CLI las incluye con include_str!.
+writeFileSync(
+  join(root, "cli/reglas.md"),
+  `# Reglas de la interfaz (Dokka Components UI)
+
+Este proyecto usa **Dokka Components UI**. Sus componentes están en \`src/components/ui/\`. Esa carpeta es de la librería, no del proyecto.
+
+## Reglas
+
+${d.reglasDeUso.map((r: string) => `- ${r}`).join("\n")}
+
+## Reglas de código
+
+${a.reglasDeCodigo.map((r: string) => `- ${r}`).join("\n")}
+
+## Cómo usarlos
+
+- Instalar: \`dokka add <nombre>\` (la primera vez, \`dokka init\`). La lista: \`dokka list\`.
+- Importar: \`use crate::components::ui::<nombre>;\`. La base está en los crates \`dokka_scene\`, \`dokka_theme\`, \`dokka_icons\`, \`dokka_model\`, \`dokka_liquid\` y \`dokka_glass\`; el pintor, en \`dokka_win_composition\`; las ventanas, en \`dokka_win_surface\`.
+- Estructura: la lógica en \`app_core.rs\`, sin nada de \`components::ui\`; la interfaz en \`ui.rs\`, sin nada de la lógica; \`main.rs\` las conecta.
+- Cómo se conecta cada componente, con un ejemplo que compila: https://dokkaui.pages.dev/llms.txt
+
+${d.reparto.map((f: any) => `- **${f.que}**. La librería: ${f.libreria} Tu app: ${f.app}`).join("\n")}
+`,
+)

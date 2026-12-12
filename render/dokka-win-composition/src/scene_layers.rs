@@ -41,6 +41,9 @@ pub(crate) struct SceneLayers {
     pub(crate) panel_styles: Vec<PanelStyle>,
     pub(crate) flats: Vec<PanelLayer>,
     pub(crate) flat_styles: Vec<PanelStyle>,
+    /// Paneles de cristal de la escena (`Scene::glass`) con su sombra, en orden.
+    pub(crate) glass_panels: Vec<(PanelLayer, Option<ShadowLayer>)>,
+    pub(crate) glass_styles: Vec<(PanelStyle, dokka_glass::Glass)>,
     pub(crate) highlight: Option<PanelLayer>,
     pub(crate) highlight_style: Option<(dokka_scene::Color, f32)>,
     pub(crate) dividers: Vec<DividerLayer>,
@@ -104,7 +107,7 @@ impl SceneLayers {
             }
             None => None,
         };
-        let panel = PanelLayer::add(compositor, &backdrop, &scene.panel)?;
+        let panel = PanelLayer::add(compositor, &backdrop, &scene.panel, None)?;
         // Cada capa se inserta arriba: los paneles quedan sobre el fondo y
         // bajo el resaltado, las líneas, los iconos, los puntos y los textos.
         // Los planos van encima de los paneles: son tinte sin cristal sobre el
@@ -113,7 +116,19 @@ impl SceneLayers {
         let panels = scene
             .panels
             .iter()
-            .map(|panel| PanelLayer::add(compositor, &content, panel))
+            .map(|panel| PanelLayer::add(compositor, &content, panel, None))
+            .collect::<Result<_>>()?;
+        let glass_panels = scene
+            .glass
+            .iter()
+            .map(|entry| {
+                // La sombra va debajo del cristal: se crea antes. Si falla, se ve sin ella.
+                let shadow = entry.shadow.and_then(|shadow| {
+                    ShadowLayer::add(compositor, &content, &entry.panel, &shadow, &[]).ok()
+                });
+                PanelLayer::add(compositor, &content, &entry.panel, Some(&entry.glass))
+                    .map(|layer| (layer, shadow))
+            })
             .collect::<Result<_>>()?;
         let flats = scene
             .flat_panels
@@ -123,7 +138,7 @@ impl SceneLayers {
         let highlight = scene
             .highlight
             .as_ref()
-            .map(|panel| PanelLayer::add(compositor, &content, panel))
+            .map(|panel| PanelLayer::add(compositor, &content, panel, None))
             .transpose()?;
         let dividers = scene
             .dividers
@@ -190,6 +205,12 @@ impl SceneLayers {
             panel_styles: scene.panels.iter().map(panel_style_of).collect(),
             flats,
             flat_styles: scene.flat_panels.iter().map(panel_style_of).collect(),
+            glass_panels,
+            glass_styles: scene
+                .glass
+                .iter()
+                .map(|entry| (panel_style_of(&entry.panel), entry.glass))
+                .collect(),
             highlight,
             highlight_style: scene.highlight.map(highlight_style_of),
             dividers,

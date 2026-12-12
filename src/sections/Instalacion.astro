@@ -1,25 +1,33 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
-import { dependencia, lineaDependencia } from "@/data/instalacion"
+import { agregar, aProyecto, dependencia, iniciar, instalarCli } from "@/data/instalacion"
 import { alInstalar, reglasDeUso } from "@/data/sitio"
 import ejemplo from "/dokka-ui/examples/ventana.rs?raw"
 
-const linea = [{ id: "cargo", label: "Cargo.toml", cmd: lineaDependencia }]
-const codigo = [{ id: "ventana", label: "main.rs", cmd: ejemplo.trim() }]
+const cli = [{ id: "cli", label: "Terminal", cmd: instalarCli }]
+const init = [{ id: "init", label: "Terminal", cmd: iniciar }]
+const add = [{ id: "add", label: "Terminal", cmd: agregar("switch") }]
+const codigo = [{ id: "ventana", label: "main.rs", cmd: aProyecto(ejemplo.trim()) }]
 ---
 
 <section id="instalacion" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Instalación</h2>
   <p class="text-muted-foreground">{dependencia.intro}</p>
 
-  <h3 class="mt-4 text-base font-semibold">1. Añade la línea</h3>
-  <p class="text-muted-foreground">{dependencia.linea}</p>
-  <InstallCommand client:load comandos={linea} language="toml" />
+  <h3 class="mt-4 text-base font-semibold">1. Instala el comando</h3>
+  <p class="text-muted-foreground">{dependencia.cli}</p>
+  <InstallCommand client:load comandos={cli} language="bash" />
 
-  <h3 class="mt-4 text-base font-semibold">2. Importa lo que uses</h3>
+  <h3 class="mt-4 text-base font-semibold">2. Prepara tu proyecto</h3>
+  <p class="text-muted-foreground">{dependencia.iniciar}</p>
+  <InstallCommand client:load comandos={init} language="bash" />
+
+  <h3 class="mt-4 text-base font-semibold">3. Añade los componentes</h3>
+  <p class="text-muted-foreground">{dependencia.agregar}</p>
+  <InstallCommand client:load comandos={add} language="bash" />
   <p class="text-muted-foreground">{dependencia.importar}</p>
 
-  <h3 class="mt-4 text-base font-semibold">3. Píntalo en Windows</h3>
+  <h3 class="mt-4 text-base font-semibold">4. Píntalo en Windows</h3>
   <p class="text-muted-foreground">{dependencia.pintar}</p>
   <InstallCommand client:load comandos={codigo} language="rust" />
   <p class="text-muted-foreground">{dependencia.alcance}</p>
@@ -31,7 +39,6 @@ const codigo = [{ id: "ventana", label: "main.rs", cmd: ejemplo.trim() }]
       {bloque.puntos.map((punto) => <li>{punto}</li>)}
     </ul>
   ))}
-  <p class="text-muted-foreground">{reglasDeUso.at(-1)}</p>
 
   <h3 class="mt-4 text-base font-semibold">No repitas la base</h3>
   <p class="text-muted-foreground">{dependencia.nombres}</p>

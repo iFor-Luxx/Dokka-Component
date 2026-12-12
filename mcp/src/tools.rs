@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use serde_json::{Value, json};
 
@@ -12,7 +13,7 @@ pub(crate) fn list() -> Value {
         {
             "name": "crear_proyecto",
             "description": "Paso 1. Crea una app de Windows nueva que ya compila, con la \
-                            librería puesta. Úsala en vez de escribir el proyecto a mano.",
+                            componente de ejemplo instalado en src/components/ui/. Úsala en vez de escribir el proyecto a mano.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -31,7 +32,7 @@ pub(crate) fn list() -> Value {
         },
         {
             "name": "ver_componente",
-            "description": "Paso 3. Da el ejemplo que compila y las firmas de un componente. \
+            "description": "Paso 3. Da el comando de instalación, el ejemplo que compila y las firmas de un componente. \
                             Llámala antes de usarlo: no inventes funciones.",
             "inputSchema": {
                 "type": "object",
@@ -92,9 +93,11 @@ fn show_component(wanted: &str) -> Result<String, String> {
         });
     };
     Ok(format!(
-        "Cómo ponerlo:\n1. Guarda el ejemplo en `src/{slug}.rs`.\n2. Añade `mod {slug};` en \
-         `src/main.rs`.\n3. En `src/ui.rs`, dentro de `scene`, llama a \
-         `crate::{slug}::ejemplo(theme, &mut scene);`.\n4. Ejecuta `cargo build`.\n\n{}",
+        "Cómo ponerlo:\n1. Instálalo: `dokka add {slug}`.\n2. Guarda el ejemplo en \
+         `src/{slug}.rs`.\n3. Añade `mod {slug};` en `src/main.rs`.\n4. En `src/ui.rs`, dentro de \
+         `scene`, llama a `crate::{slug}::ejemplo(theme, &mut scene);`.\n5. Ejecuta `cargo \
+         build`.\n\nEl componente queda en `src/components/ui/{slug}/`: no lo edites, no lo \
+         copies ni lo borres.\n\n{}",
         found.text
     ))
 }
@@ -129,18 +132,34 @@ fn create_project(folder: &Path) -> Result<String, String> {
             folder.display()
         ));
     }
-    let files = docs::base_project(&package_name(folder))
-        .ok_or_else(|| "No se encontró la línea de la dependencia.".to_owned())?;
+    let files = docs::base_project(&package_name(folder));
     let fail = |error: std::io::Error| format!("No se pudo escribir: {error}");
     fs::create_dir_all(folder.join("src")).map_err(fail)?;
     for (path, text) in files {
         fs::write(folder.join(path), text).map_err(fail)?;
     }
+    // El componente del ejemplo lo instala el comando `dokka`, si está en el equipo.
+    let dokka = |args: &[&str]| {
+        Command::new("dokka")
+            .current_dir(folder)
+            .args(args)
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    let next = if dokka(&["init"]) && dokka(&["add", "switch"]) {
+        "Ya está instalado el componente `switch` en `src/components/ui/`.".to_owned()
+    } else {
+        "Falta instalar el comando `dokka` (`cargo install --git \
+         https://github.com/iFor-Luxx/Dokka-Component.git dokka`). Después, en esa carpeta: \
+         `dokka init` y `dokka add switch`."
+            .to_owned()
+    };
     Ok(format!(
-        "Proyecto creado en `{}`.\n\nEjecuta `cargo run` en esa carpeta: abre una ventana con un \
-         interruptor.\n\n- `src/app_core.rs`: la lógica. Aquí no se importa `dokka_ui`.\n- \
-         `src/ui.rs`: la interfaz, solo con componentes de la librería.\n- `src/main.rs`: las \
-         conecta.",
+        "Proyecto creado en `{}`.\n\n{next}\n\nEjecuta `cargo run` en esa carpeta: abre una \
+         ventana con un interruptor.\n\n- `src/app_core.rs`: la lógica. Aquí no se importa nada \
+         de `components::ui`.\n- `src/ui.rs`: la interfaz, solo con componentes de la librería.\n\
+         - `src/main.rs`: las conecta.\n- `src/components/ui/`: los componentes. No se editan, no \
+         se crean otros ni se borran; cada uno nuevo se instala con `dokka add <nombre>`.",
         folder.display()
     ))
 }

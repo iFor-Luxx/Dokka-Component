@@ -5,10 +5,14 @@ use crate::catalog::COMPONENTS;
 /// `crate::` pasa a ser la carpeta del componente y `dokka_otro::` la del otro componente.
 /// Los crates del núcleo no se tocan: siguen siendo dependencias.
 pub(crate) fn rewrite(source: &str, name: &str) -> String {
-    let mut text = replace_path(source, "crate::", &format!("crate::components::{name}::"));
+    let mut text = replace_path(
+        source,
+        "crate::",
+        &format!("crate::components::ui::{name}::"),
+    );
     for other in COMPONENTS {
         let from = format!("dokka_{}::", other.name);
-        let to = format!("crate::components::{}::", other.name);
+        let to = format!("crate::components::ui::{}::", other.name);
         text = replace_path(&text, &from, &to);
     }
     text
@@ -40,8 +44,8 @@ mod tests {
         let source = "use crate::props::A;\nuse dokka_slider::B;\nuse dokka_scene::C;";
         assert_eq!(
             rewrite(source, "volume_panel"),
-            "use crate::components::volume_panel::props::A;\n\
-             use crate::components::slider::B;\n\
+            "use crate::components::ui::volume_panel::props::A;\n\
+             use crate::components::ui::slider::B;\n\
              use dokka_scene::C;"
         );
     }

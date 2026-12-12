@@ -13,7 +13,7 @@ type Comando = { id: string; label: string; cmd: string }
 
 // Solo agrupa dos componentes sin modificarlos: el CodeBlock de ReUI muestra el
 // comando y las Tabs de shadcn eligen cuál. No define estilos propios.
-export function InstallCommand({ comandos, language = "bash" }: { comandos: Comando[]; language?: string }) {
+export function InstallCommand({ comandos, language = "bash", lines = 20 }: { comandos: Comando[]; language?: string; lines?: number }) {
   const [activo, setActivo] = React.useState(comandos[0].id)
   const [expandido, setExpandido] = React.useState(false)
   const actual = comandos.find((c) => c.id === activo) ?? comandos[0]
@@ -22,7 +22,7 @@ export function InstallCommand({ comandos, language = "bash" }: { comandos: Coma
     <CodeBlock
       className="[&_[data-slot=code-block-viewport]]:[scrollbar-width:none]"
       code={actual.cmd} language={language} wrap
-      maxLines={language !== "bash" ? 20 : undefined}
+      maxLines={language !== "bash" ? lines : undefined}
       expanded={expandido}
       onExpandedChange={setExpandido}
     >

@@ -1,3 +1,4 @@
+use dokka_glass::Glass;
 use dokka_scene::Panel;
 use windows::UI::Composition::{
     CompositionRoundedRectangleGeometry, Compositor, ContainerVisual, RectangleClip, ShapeVisual,
@@ -8,12 +9,17 @@ use windows_numerics::{Vector2, Vector3};
 
 use std::cell::Cell;
 
+use crate::glass_brush::{backdrop_brush, body_brush, rim_shape};
 use crate::windows_color::windows_color;
 
 /// Cristal desenfocado con tinte y borde, que puede cambiar de tamaño.
 /// El resaltado de un `Overlay` es plano (solo tinte, sin cristal):
 /// se crea con `add_flat` para que el `HostBackdropBrush` no muestree
 /// el fondo y tape el tinte.
+/// Cuánto se mete el recorte del cristal: no tiene suavizado y asomaba como un escalón bajo el
+/// borde. Así lo tapa el borde suave del tinte.
+pub(crate) const CLIP_INSET: f32 = 0.75;
+
 pub(crate) struct PanelLayer {
     pub(crate) glass: Option<SpriteVisual>,
     pub(crate) glass_clip: Option<RectangleClip>,
@@ -35,13 +41,29 @@ impl PanelLayer {
         compositor: &Compositor,
         parent: &ContainerVisual,
         panel: &Panel,
+        material: Option<&Glass>,
     ) -> Result<Self> {
         let glass_clip = glass_clip(compositor, panel)?;
         let glass = compositor.CreateSpriteVisual()?;
-        glass.SetBrush(&compositor.CreateHostBackdropBrush()?)?;
+        glass.SetBrush(&backdrop_brush(compositor, material)?)?;
         glass.SetClip(&glass_clip)?;
 
         let (tint, tint_outline) = tint_visual(compositor, panel)?;
+        if let Some(body) = material
+            .map(|glass| body_brush(compositor, glass))
+            .transpose()?
+            .flatten()
+        {
+            let shape = compositor.CreateSpriteShapeWithGeometry(&tint_outline)?;
+            shape.SetFillBrush(&body)?;
+            tint.Shapes()?.InsertAt(0, &shape)?;
+        }
+        if let Some(edge) = material
+            .and_then(|glass| rim_shape(compositor, glass, &tint_outline).transpose())
+            .transpose()?
+        {
+            tint.Shapes()?.Append(&edge)?;
+        }
         let children = parent.Children()?;
         children.InsertAtTop(&glass)?;
         children.InsertAtTop(&tint)?;
@@ -145,8 +167,8 @@ impl PanelLayer {
         if let (Some(glass), Some(clip)) = (&self.glass, &self.glass_clip) {
             glass.SetOffset(offset)?;
             glass.SetSize(size)?;
-            clip.SetRight(size.X)?;
-            clip.SetBottom(size.Y)?;
+            clip.SetRight((size.X - CLIP_INSET).max(0.0))?;
+            clip.SetBottom((size.Y - CLIP_INSET).max(0.0))?;
         }
         self.tint.SetOffset(offset)?;
         self.tint.SetSize(size)?;
@@ -237,7 +259,9 @@ pub(crate) fn glass_clip(compositor: &Compositor, panel: &Panel) -> Result<Recta
     clip.SetTopRightRadius(radius)?;
     clip.SetBottomLeftRadius(radius)?;
     clip.SetBottomRightRadius(radius)?;
-    clip.SetRight(panel.bounds.width)?;
-    clip.SetBottom(panel.bounds.height)?;
+    clip.SetLeft(CLIP_INSET)?;
+    clip.SetTop(CLIP_INSET)?;
+    clip.SetRight((panel.bounds.width - CLIP_INSET).max(0.0))?;
+    clip.SetBottom((panel.bounds.height - CLIP_INSET).max(0.0))?;
     Ok(clip)
 }

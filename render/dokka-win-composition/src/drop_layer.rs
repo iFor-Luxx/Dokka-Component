@@ -14,8 +14,8 @@ use crate::icon_layer::IconLayer;
 use crate::painter::Painter;
 use crate::windows_color::windows_color;
 
-/// Desenfoque del fondo visto a través de la gota.
-const BLUR: f32 = 7.0;
+/// Desenfoque del fondo visto a través de la gota: el del cristal compartido, no uno propio.
+const BLUR: f32 = dokka_glass::presets::DROP.blur;
 
 pub(crate) struct DropLayer {
     glass: SpriteVisual,

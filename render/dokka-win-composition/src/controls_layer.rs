@@ -35,7 +35,7 @@ impl ControlsLayer {
         root.Children()?.RemoveAll()?;
         let local = in_own_window(controls);
         Ok(Self {
-            panel: PanelLayer::add(compositor, root, &local.panel)?,
+            panel: PanelLayer::add(compositor, root, &local.panel, None)?,
             panel_style: panel_style_of(&controls.panel),
             icons: local
                 .icons

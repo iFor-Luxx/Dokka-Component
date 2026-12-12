@@ -75,7 +75,7 @@ impl HeaderVeilLayer {
         for panel in &veil.panels {
             layer
                 .panels
-                .push(PanelLayer::add(compositor, &header, panel)?);
+                .push(PanelLayer::add(compositor, &header, panel, None)?);
         }
         for panel in &veil.flats {
             layer

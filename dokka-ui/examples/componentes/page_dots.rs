@@ -1,4 +1,4 @@
-use dokka_ui::page_dots::{PageDotsProps, page_dots};
+use dokka_ui::page_dots::{PageDotsProps, dots_glass, page_dots};
 use dokka_ui::scene::{Scene, Size};
 use dokka_ui::theme::Theme;
 
@@ -12,5 +12,6 @@ pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
         total: 5,
         current: 1,
     };
+    scene.glass.push(dots_glass(&props, false));
     scene.dots.extend(page_dots(theme, &props));
 }

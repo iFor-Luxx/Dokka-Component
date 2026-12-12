@@ -2,6 +2,7 @@
 import { ArrowRightIcon } from "lucide-react"
 
 import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { aProyecto } from "@/data/instalacion"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { flujo, nucleo, piezas, reglasDeUso, reparto } from "@/data/sitio"
 import appCore from "/dokka-ui/examples/separado/app_core.rs?raw"
@@ -9,16 +10,16 @@ import main from "/dokka-ui/examples/separado/main.rs?raw"
 import ui from "/dokka-ui/examples/separado/ui.rs?raw"
 
 const codigo = [
-  { id: "core", label: "app_core.rs", cmd: appCore.trim() },
-  { id: "ui", label: "ui.rs", cmd: ui.trim() },
-  { id: "main", label: "main.rs", cmd: main.trim() },
+  { id: "core", label: "app_core.rs", cmd: aProyecto(appCore.trim()) },
+  { id: "ui", label: "ui.rs", cmd: aProyecto(ui.trim()) },
+  { id: "main", label: "main.rs", cmd: aProyecto(main.trim()) },
 ]
 ---
 
 <section id="como-funcionan" class="flex scroll-mt-24 flex-col gap-5">
   <h2 class="font-serif text-3xl tracking-tight">Cómo funcionan los componentes</h2>
   <p class="text-muted-foreground">
-    Se importan y se usan. La interfaz ya está hecha: diseño, medidas, movimiento y pintado vienen en la librería. Tu aplicación pone la lógica. La interfaz no conoce el núcleo de tu app ni su lógica: recibe datos, los muestra y dice qué se pulsó.
+    Se instalan con dokka add y se usan tal cual. La interfaz ya está hecha: diseño, medidas, movimiento y pintado vienen en la librería. Tu aplicación pone la lógica. La interfaz no conoce el núcleo de tu app ni su lógica: recibe datos, los muestra y dice qué se pulsó.
   </p>
 
   <div class="flex flex-wrap items-center gap-2 rounded-xl border p-4 text-sm">
@@ -57,13 +58,13 @@ const codigo = [
 
   <h3 class="mt-4 text-base font-semibold">En tu proyecto</h3>
   <p class="text-muted-foreground">
-    Tres archivos. La lógica no importa nada de la librería, la interfaz no sabe nada de la lógica y un tercero las conecta. Así queda con un interruptor:
+    Tres archivos fuera de src/components/ui/. La lógica no importa nada de los componentes, la interfaz no sabe nada de la lógica y un tercero las conecta. Así queda con un interruptor:
   </p>
   <InstallCommand client:load comandos={codigo} language="rust" />
 
   <h3 class="mt-4 text-base font-semibold">Cada pieza conoce solo lo necesario</h3>
   <p class="text-muted-foreground">
-    Las dependencias van en un solo sentido: tu aplicación usa la librería, y la librería nunca llama a tu aplicación.
+    Las dependencias van en un solo sentido: tu aplicación usa los componentes de src/components/ui/, y ellos nunca llaman a tu aplicación.
   </p>
   <Table>
     <TableHeader>

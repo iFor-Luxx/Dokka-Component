@@ -1,5 +1,6 @@
 use crate::{
-    Divider, Dot, HeaderVeil, Icon, Label, Overlay, Panel, Shadow, Text, TextCursor, Thumbnail,
+    Divider, Dot, GlassPanel, HeaderVeil, Icon, Label, Overlay, Panel, Shadow, Text, TextCursor,
+    Thumbnail,
 };
 
 /// Todo lo que muestra una superficie.
@@ -11,6 +12,9 @@ pub struct Scene {
     pub panel_shadow: Option<Shadow>,
     /// Paneles extra sobre el fondo y bajo el resaltado, como la casilla de búsqueda.
     pub panels: Vec<Panel>,
+    /// Paneles de cristal, sobre los `panels` y bajo los planos: el motor trata lo que hay
+    /// detrás con su `Glass`. Es la única forma de pedir cristal.
+    pub glass: Vec<GlassPanel>,
     /// Paneles planos (tinte y borde, sin cristal) sobre el cristal de la misma
     /// ventana, como el buscador, la selección y el hover de Preferencias: el
     /// cristal muestrearía el fondo de pantalla e ignoraría lo que hay debajo
@@ -52,6 +56,7 @@ impl Scene {
             panel,
             panel_shadow: None,
             panels: Vec::new(),
+            glass: Vec::new(),
             flat_panels: Vec::new(),
             icons: Vec::new(),
             dots: Vec::new(),

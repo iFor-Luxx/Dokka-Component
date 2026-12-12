@@ -84,8 +84,8 @@ export const conexion: Record<string, Conexion> = {
     pintor: [CAPA],
   },
   dropdown_menu: {
-    conecta: ["Al soltar sobre el botón, abre; `dropdown_menu_hit` da la fila y pulsar fuera cierra.", "Para la gota guarda un `DropdownDrop`: `set(true)` o `set(false)` y `frame` para colocarla.", TIEMPO, "Con las flechas, `dropdown_menu_next`.", TECLADO],
-    pintor: [CAPA, CONTORNO + " En Windows el menú se ve rectangular redondeado, sin la gota."],
+    conecta: ["Al soltar sobre el botón, abre; `dropdown_menu_hit` da la fila y pulsar fuera cierra.", "Para la gota guarda un `DropdownDrop`: `set(true)` o `set(false)`, `tick` en cada fotograma y `frame` para calcularla; `dropdown_morph(&menu, &frame)` la convierte en dos capas, el cristal (`scene.overlay`) y las acciones (`scene.submenu`). Ejemplo animado: `cargo run -p dokka-ui --example gota`.", TIEMPO, "Con las flechas, `dropdown_menu_next`.", TECLADO],
+    pintor: [CAPA, "El pintor de Windows dibuja la gota con su contorno fundido. Mientras brota, las acciones se recortan al contorno de la gota, pero no se inclinan ni se desenfocan."],
   },
   gradual_blur: {
     conecta: ["Nada que pulsar: descríbelo con `gradual_blur` sobre el borde que quieras."],
@@ -314,7 +314,7 @@ export const soloDemo: Record<string, string[]> = {
     "Sombra: negra con alfa 70, desenfoque 30 y caída 12."
   ],
   "dropdown_menu": [
-    "El pintado de la gota: recorte con su contorno, inclinación, escala, opacidad y desenfoque del contenido y del botón (`compact.rs`). El cálculo (`DropdownDrop`) sí está en la librería.",
+    "El recorte de las acciones al contorno de la gota, su inclinación y su desenfoque (`compact.rs`). El contorno, el cristal, la escala y la opacidad sí están en la librería (`DropdownDrop` y `dropdown_morph`).",
     "La flexión al pulsar: crece a 1,025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12.",
     "El resaltado que se desliza hasta la fila: suavizado de 0,025 s.",
     "El botón y lo que lleva, con colores para claro y oscuro (`paint.rs`).",

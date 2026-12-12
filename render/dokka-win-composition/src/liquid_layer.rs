@@ -18,8 +18,8 @@ use crate::panel_layer::PanelLayer;
 use crate::panel_layer::{glass_clip, outline_size, tile_visual};
 use crate::windows_color::windows_color;
 
-/// Radio del desenfoque propio dentro de la misma ventana.
-const LIQUID_BLUR_RADIUS: f32 = 7.0;
+/// Radio del desenfoque dentro de la misma ventana: el del cristal compartido (`presets::DROP`).
+const LIQUID_BLUR_RADIUS: f32 = dokka_glass::presets::DROP.blur;
 
 /// Pincel del cristal según su fondo: escritorio o dentro de la ventana.
 pub(crate) fn liquid_glass_brush(

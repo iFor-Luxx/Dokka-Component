@@ -1,0 +1,52 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { cristal } from "@/data/arquitectura"
+
+const codigo = [{ id: "cristal", label: "cristal.rs", cmd: cristal.ejemplo }]
+---
+
+<section id="cristal" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Cristal</h2>
+  <p class="text-muted-foreground">{cristal.resumen}</p>
+  <InstallCommand client:load comandos={codigo} language="rust" />
+
+  <h3 class="mt-4 text-base font-semibold">Parámetros</h3>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-40">Campo</TableHead>
+        <TableHead>Qué hace</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {cristal.parametros.map((p) => (
+        <TableRow>
+          <TableCell className="align-top font-mono text-sm">{p.nombre}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{p.descripcion}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+
+  <h3 class="mt-4 text-base font-semibold">Ajustes ya medidos</h3>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-40">presets::</TableHead>
+        <TableHead>Para qué</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {cristal.presets.map((p) => (
+        <TableRow>
+          <TableCell className="align-top font-mono text-sm">{p.nombre}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{p.descripcion}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+
+  <h3 class="mt-4 text-base font-semibold">En otros proyectos</h3>
+  <p class="text-muted-foreground">{cristal.reutilizar}</p>
+</section>

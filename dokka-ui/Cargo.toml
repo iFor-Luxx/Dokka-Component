@@ -14,6 +14,7 @@ screens = ["dep:dokka-dock", "dep:dokka-menubar"]
 dokka-icons.workspace = true
 dokka-liquid.workspace = true
 dokka-model.workspace = true
+dokka-glass.workspace = true
 dokka-scene.workspace = true
 dokka-theme.workspace = true
 dokka-alert = { path = "../components/alert" }

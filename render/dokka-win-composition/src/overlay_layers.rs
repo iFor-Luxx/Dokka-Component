@@ -9,7 +9,7 @@ use crate::fluid_layer::FluidLayer;
 use crate::fluid_sync::create_fluid_container;
 use crate::icon_layer::IconLayer;
 use crate::overlay_piece_groups::PieceGroups;
-use crate::overlay_style::{apply_scale, panel_layer};
+use crate::overlay_style::{apply_content_clip, apply_scale, panel_layer};
 use crate::painter::Painter;
 use crate::panel_layer::PanelLayer;
 use crate::pointer_layer::{PointerLayer, pointer_style_of};
@@ -60,6 +60,8 @@ pub(crate) struct OverlayLayers {
     pub(crate) dots: Vec<DotLayer>,
     pub(crate) texts: Vec<TextLayer>,
     pub(crate) icons: Vec<IconLayer>,
+    /// Si el contenedor lleva ahora un recorte de `content_clip`.
+    pub(crate) clipped: std::cell::Cell<bool>,
 }
 
 impl OverlayLayers {
@@ -73,7 +75,12 @@ impl OverlayLayers {
         parent.Children()?.InsertAtTop(&container)?;
         container.SetOpacity(overlay.opacity)?;
         apply_scale(&container, overlay)?;
-        let panel = panel_layer(compositor, &container, &overlay.panel)?;
+        let panel = panel_layer(
+            compositor,
+            &container,
+            &overlay.panel,
+            overlay.glass.as_ref(),
+        )?;
         // La sombra del fondo excluye las piezas; las de cada pieza excluyen a
         // las demás para no oscurecerlas. Si fallan, se ve sin ellas.
         let panel_shadow_spec = overlay.panel_shadow;
@@ -130,7 +137,7 @@ impl OverlayLayers {
         // Encima del panel: el fondo de la píldora tapa ese tramo de tinte.
         let mut pill = None;
         if let Some(pill_panel) = &overlay.pill {
-            pill = Some(PanelLayer::add(compositor, &container, pill_panel)?);
+            pill = Some(PanelLayer::add(compositor, &container, pill_panel, None)?);
         }
         // Encima de la píldora para que su cristal tape ese tramo de borde y de tinte.
         let mut pointer = None;
@@ -246,8 +253,10 @@ impl OverlayLayers {
             dots,
             texts,
             icons,
+            clipped: std::cell::Cell::new(false),
         };
         layers.sync_fluid(compositor, overlay);
+        apply_content_clip(compositor, &layers.container, overlay, &layers.clipped)?;
         Ok(layers)
     }
 

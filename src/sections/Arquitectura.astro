@@ -1,0 +1,37 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { arquitectura } from "@/data/arquitectura"
+
+const diagrama = [{ id: "capas", label: "Capas de un proyecto", cmd: arquitectura.diagrama }]
+---
+
+<section id="arquitectura" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Arquitectura</h2>
+  <p class="text-muted-foreground">{arquitectura.resumen}</p>
+  <InstallCommand client:load comandos={diagrama} language="text" lines={45} />
+
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className="w-36">Capa</TableHead>
+        <TableHead>Conoce</TableHead>
+        <TableHead>No sabe nada de</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      {arquitectura.capas.map((c) => (
+        <TableRow>
+          <TableCell className="align-top font-medium">{c.nombre}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{c.conoce}</TableCell>
+          <TableCell className="whitespace-normal align-top text-muted-foreground">{c.ignora}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  </Table>
+
+  <h3 class="mt-4 text-base font-semibold">El sentido de las dependencias</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {arquitectura.sentido.map((s) => <li>{s}</li>)}
+  </ul>
+</section>

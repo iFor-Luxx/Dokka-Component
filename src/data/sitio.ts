@@ -109,26 +109,29 @@ export const alInstalar = [
   },
 ]
 
+// Las reglas de la librería. Van al sitio, a los llms*.txt, a la Skill y al AGENTS.md que deja `dokka init`.
 export const reglasDeUso = [
-  "Usa los componentes tal cual: no los copies, no los redibujes ni cambies sus colores, formas o medidas.",
-  "No inventes una interfaz propia para algo que la librería ya tiene.",
-  "La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.",
-  "La lógica no importa nada de la librería.",
-  "Si a la interfaz le falta algo, no lo escribas en tu app ni copies las demos: avisa para que se añada en la librería.",
+  "No edites, crees ni borres componentes. Lo que hay en src/components/ui/ se usa tal cual: no cambies sus colores, formas, medidas ni movimiento, y no lo redibujes. Esa carpeta es de la librería.",
+  "No inventes una interfaz propia para algo que la librería ya tiene. Si hay un componente para eso, se usa.",
+  "Si falta un componente, o a uno le falta algo, no lo escribas en tu app ni copies una demo: avisa para que se añada a la librería y luego instálalo.",
+  "Cada componente se instala con dokka add <nombre>, nunca copiando archivos a mano. Para actualizarlo, dokka add <nombre> --overwrite.",
+  "La interfaz no conoce el núcleo de tu app: dentro de src/components/ui/ no se importa nada del proyecto. Recibe datos por sus props y devuelve acciones.",
+  "La lógica no importa nada de src/components/ui/. Solo la capa de interfaz los usa y la conecta con la lógica.",
+  "Todos los proyectos usan los mismos componentes: por eso no se personalizan para un proyecto.",
 ]
 
-export const ordenParaIA = "Usa la librería de https://dokkaui.pages.dev/llms.txt para toda la interfaz. No diseñes ni modifiques componentes; tú solo pones la lógica."
+export const ordenParaIA = "Usa la librería de https://dokkaui.pages.dev/llms.txt para toda la interfaz: instala cada componente con dokka add y úsalo tal cual. No crees, edites ni borres componentes de src/components/ui/; tú solo pones la lógica."
 
 // "Cómo usar un componente correctamente": la web y los llms*.txt.
 export const usoCorrecto = [
   {
     titulo: "1. Instalar e importar",
-    texto: "Una línea en Cargo.toml y un use. Con eso llega todo lo que el componente necesita.",
+    texto: "Un comando por componente y un use. Con eso llega todo lo que necesita, también los componentes de los que depende.",
     puntos: [
-      "No añadas aparte dokka-liquid, dokka-theme ni dokka-scene: vienen dentro de dokka-ui.",
-      "dock y menubar necesitan features = [\"screens\"].",
-      "Los colores y medidas salen del tema de la librería, dokka_ui::theme::light().",
-      "Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería para la interfaz. Dos tipos con el mismo nombre no son el mismo.",
+      "dokka init prepara el proyecto una vez; dokka add <nombre> copia el componente a src/components/ui/<nombre>/ y añade las bases que necesite al Cargo.toml.",
+      "No edites los archivos copiados. Para recibir una versión nueva: dokka add <nombre> --overwrite.",
+      "Los colores y medidas salen del tema de la librería, dokka_theme::light().",
+      "Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería (dokka_scene, dokka_theme) para la interfaz. Dos tipos con el mismo nombre no son el mismo.",
     ],
   },
   {
@@ -174,6 +177,7 @@ export const usoCorrecto = [
       "No termina de moverse o gasta sin parar: los fotogramas no siguen lo que devuelve tick.",
       "Un texto queda tapado: el pintor dibuja los iconos encima.",
       "Se espera un tipo y llega otro igual: la app tiene copias propias de la base.",
+      "Los archivos de un componente cambiaron o falta una carpeta: se editó o borró algo de src/components/ui/. Vuelve a instalarlo con dokka add <nombre> --overwrite y no lo toques.",
     ],
   },
 ]
@@ -203,9 +207,9 @@ export const comprobacion = [
 
 // Las funciones del servidor MCP, en el orden en que se usan.
 export const funcionesMcp = [
-  { nombre: "crear_proyecto", descripcion: "Crea una app de Windows nueva que ya compila, con la librería puesta." },
+  { nombre: "crear_proyecto", descripcion: "Crea una app de Windows nueva que ya compila, con el componente de ejemplo instalado en src/components/ui/." },
   { nombre: "listar_componentes", descripcion: "Los componentes que hay y para qué sirve cada uno." },
-  { nombre: "ver_componente", descripcion: "El ejemplo que compila y las firmas de un solo componente." },
+  { nombre: "ver_componente", descripcion: "El comando para instalar un componente, su ejemplo que compila y sus firmas." },
 ]
 
 export const piezas = [
@@ -217,11 +221,11 @@ export const piezas = [
 
 // Lo que permite adaptar la librería a un proyecto.
 export const adaptaciones = [
-  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se añade como una dependencia, sin reorganizar tu código." },
+  { nombre: "Proyectos nuevos o en marcha", descripcion: "Se instala componente a componente en src/components/ui/, sin reorganizar tu código." },
   { nombre: "Windows nativo", descripcion: "Los componentes se pintan en Windows nativo con el pintor de la librería: sin navegador ni webview." },
-  { nombre: "Un solo diseño", descripcion: "Todas las apps se ven igual de cuidadas: el aspecto lo mantiene la librería." },
+  { nombre: "Un solo diseño", descripcion: "Todos tus proyectos usan los mismos componentes y se ven igual de cuidados: el aspecto lo mantiene la librería." },
   { nombre: "Tu lógica, aparte", descripcion: "La interfaz no conoce el núcleo de tu app: puedes cambiar uno sin tocar el otro." },
-  { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: usas solo lo que importas." },
+  { nombre: "Solo lo que necesitas", descripcion: "Un interruptor suelto o los paneles completos: instalas solo lo que usas." },
 ]
 
 export const motorLiquido = [

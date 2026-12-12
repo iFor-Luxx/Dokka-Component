@@ -1,4 +1,4 @@
-use dokka_ui::alert::{AlertButton, AlertProps, AlertRole, alert};
+use dokka_ui::alert::{AlertButton, AlertProps, AlertRole, alert, alert_glass};
 use dokka_ui::scene::{Rect, Scene};
 use dokka_ui::theme::Theme;
 
@@ -31,8 +31,9 @@ pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // El ancho de cada texto lo sabe quien pinta; aquí va una estimación.
     let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
     let parts = alert(theme, &props, window, 0.0, &measure);
-    scene.flat_panels.push(parts.dim);
-    scene.flat_panels.push(parts.glass);
+    // El oscurecido va antes que el cristal; el cristal es del motor, no un panel plano.
+    scene.panels.push(parts.dim);
+    scene.glass.push(alert_glass(&parts, false));
     scene.icons.extend(parts.icons);
     scene.texts.extend(parts.texts);
     for (panel, text) in parts.buttons {

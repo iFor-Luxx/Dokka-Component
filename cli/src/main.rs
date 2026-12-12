@@ -10,11 +10,25 @@ use std::process::ExitCode;
 use catalog::COMPONENTS;
 use project::Project;
 
+/// La base que todo proyecto necesita: la escena, el tema, los iconos, los modelos, el motor
+/// líquido, el cristal y el pintor de Windows (compositor, ventana y texto).
+const BASE: [&str; 9] = [
+    "dokka-scene",
+    "dokka-theme",
+    "dokka-icons",
+    "dokka-model",
+    "dokka-liquid",
+    "dokka-glass",
+    "dokka-win-composition",
+    "dokka-win-surface",
+    "dokka-win-text",
+];
+
 const HELP: &str = "dokka: añade componentes de Dokka Components UI a tu proyecto
 
-  dokka add <componente>...   copia componentes y añade sus bases
+  dokka add <componente>...   copia componentes a src/components/ui/ y añade sus bases
   dokka add --all             copia todos
-  dokka init                  prepara el proyecto sin copiar nada
+  dokka init                  prepara el proyecto y deja AGENTS.md con las reglas
   dokka list                  muestra los componentes
 
   --overwrite                 reemplaza un componente que ya copiaste (pierdes tus cambios)";
@@ -54,7 +68,7 @@ fn run(args: &[String]) -> Result<(), String> {
 
 fn init() -> Result<(), String> {
     let project = Project::open()?;
-    project.add_crates(&["dokka-scene", "dokka-theme"])?;
+    project.add_crates(&BASE)?;
     project.prepare()?;
     println!("Listo. Ahora añade componentes: dokka add switch");
     Ok(())
@@ -76,19 +90,20 @@ fn add(args: &[String]) -> Result<(), String> {
 
     let components = catalog::resolve(&names)?;
     let project = Project::open()?;
-    let mut crates: Vec<&str> = components
-        .iter()
-        .flat_map(|c| c.core.iter().copied())
-        .collect();
+    let mut crates: Vec<&str> = BASE.to_vec();
+    crates.extend(components.iter().flat_map(|c| c.core.iter().copied()));
     crates.sort_unstable();
     crates.dedup();
     project.add_crates(&crates)?;
     project.prepare()?;
     for component in &components {
         if project.copy(component, overwrite)? {
-            println!("+ src/components/{}", component.name);
+            println!("+ src/components/ui/{}", component.name);
         } else {
-            println!("= src/components/{} ya existe, no lo toco", component.name);
+            println!(
+                "= src/components/ui/{} ya existe, no lo toco",
+                component.name
+            );
         }
     }
     Ok(())

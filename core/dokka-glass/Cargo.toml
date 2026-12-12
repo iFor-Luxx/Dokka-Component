@@ -1,0 +1,9 @@
+[package]
+name = "dokka-glass"
+description = "El cristal de Dokka Components UI: sus parámetros y el shader, definidos una sola vez."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

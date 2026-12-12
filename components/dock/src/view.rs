@@ -181,6 +181,7 @@ pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene 
         },
         panel_shadow: None,
         panels: Vec::new(),
+        glass: Vec::new(),
         flat_panels: Vec::new(),
         icons,
         dots,

@@ -125,6 +125,24 @@ impl IGraphicsEffectD2D1Interop_Impl for GaussianBlurEffect_Impl {
     }
 }
 
+/// Como `create_blur_factory`, con la saturación `saturation` aplicada tras el desenfoque. Con 1,0
+/// es el mismo desenfoque sin saturar.
+pub(crate) fn create_glass_factory(
+    compositor: &Compositor,
+    saturation: f32,
+) -> Result<CompositionEffectFactory> {
+    let parameter = CompositionEffectSourceParameter::Create(&HSTRING::from(SOURCE_NAME))?;
+    let graphics_source: IGraphicsEffectSource = parameter.cast()?;
+    let blur: IGraphicsEffect = GaussianBlurEffect {
+        amount: 0.0,
+        source: graphics_source,
+    }
+    .into();
+    let effect = crate::saturation_effect::saturate(blur.cast()?, saturation);
+    let animatable: IIterable<HSTRING> = vec![HSTRING::from(BLUR_ANIMATABLE)].into();
+    compositor.CreateEffectFactoryWithProperties(&effect, &animatable)
+}
+
 /// Crea la fábrica del desenfoque con `Blur.BlurAmount` como propiedad animable.
 pub(crate) fn create_blur_factory(compositor: &Compositor) -> Result<CompositionEffectFactory> {
     let parameter = CompositionEffectSourceParameter::Create(&HSTRING::from(SOURCE_NAME))?;

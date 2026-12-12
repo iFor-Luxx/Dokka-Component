@@ -26,12 +26,22 @@ pub struct Overlay {
     /// Grupos de piezas que se pintan como un solo cristal fundido, con sus
     /// contornos ya calculados. Vacío sin fusión.
     pub fused: Vec<FusedGlass>,
+    /// Contorno (puntos en coordenadas de escena) al que se recorta todo lo que pinta este panel:
+    /// la gota del menú compacto lo usa para que las acciones no asomen fuera de su cristal.
+    /// `None` no recorta.
+    pub content_clip: Option<Vec<(f32, f32)>>,
     /// Sombra suave bajo cada pieza (`tiles`), con su forma redondeada.
     /// La piden el buscador y el Centro de control; el resto vale `None`.
     pub tile_shadow: Option<Shadow>,
     /// Sombra distinta para la pieza levantada del Centro de control: solo
     /// vale para la pieza cuyo cristal tiene exactamente estos límites.
     pub lift_shadow: Option<LiftShadow>,
+    /// Si el panel es de cristal, su material: el motor desenfoca lo de detrás y pinta el tinte y
+    /// el borde de `panel` encima, con la sombra de `panel_shadow`. `None` lo deja como panel plano.
+    pub glass: Option<dokka_glass::Glass>,
+    /// El material de las piezas (`tiles`) y de los grupos fundidos. `None` pinta las piezas planas y
+    /// las gotas (`liquid`) con `presets::DROP`.
+    pub tile_glass: Option<dokka_glass::Glass>,
     /// Fondo de la píldora segmentada de navegación, sobre el panel.
     /// Su hover va en `highlight`.
     pub pill: Option<Panel>,

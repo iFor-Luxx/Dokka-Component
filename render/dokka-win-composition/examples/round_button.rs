@@ -212,6 +212,7 @@ fn empty_scene(theme: &Theme) -> Scene {
         },
         panel_shadow: None,
         panels: Vec::new(),
+        glass: Vec::new(),
         flat_panels: Vec::new(),
         icons: Vec::new(),
         dots: Vec::new(),

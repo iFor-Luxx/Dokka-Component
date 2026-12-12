@@ -12,6 +12,7 @@
 //! (`dock` y `menubar`) se activan con `features = ["screens"]`.
 
 // Base
+pub use dokka_glass as glass;
 pub use dokka_icons as icons;
 pub use dokka_liquid as liquid;
 pub use dokka_model as model;

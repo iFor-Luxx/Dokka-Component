@@ -42,9 +42,11 @@ pub fn update_card_panel(
     Overlay {
         panel: glass(theme, bounds),
         tiles: Vec::new(),
-        panel_shadow: None,
+        panel_shadow: Some(dokka_scene::DROP_SHADOW),
         tile_shadow: None,
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: None,
         pill: None,
         highlight: None,
         flat_panels: vec![badge_panel(theme, badge), later_pill, install_pill],
@@ -69,6 +71,7 @@ pub fn update_card_panel(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }
 

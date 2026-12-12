@@ -6,10 +6,16 @@
 //! que se muestra el icono (24); el color lo pone quien llama
 //! (texto normal o blanco de la fila resaltada).
 
+mod actions;
 mod media;
 mod settings;
 mod traffic;
 
+pub use actions::{
+    action_chevron_down_icon, action_delete_icon, action_duplicate_icon, action_more_icon,
+    action_rename_icon, action_share_icon, output_headphones_icon, output_monitor_icon,
+    output_speaker_icon,
+};
 pub use media::{
     media_next_icon, media_pause_icon, media_play_icon, media_previous_icon, preview_close_icon,
     preview_pin_icon, preview_pinned_icon,

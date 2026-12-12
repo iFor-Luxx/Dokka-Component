@@ -1,10 +1,14 @@
 //! Qué fija el aspecto de un panel flotante y cómo se escala.
 
 use dokka_scene::{Overlay, Panel};
-use windows::UI::Composition::{Compositor, ContainerVisual};
+use windows::UI::Composition::{CompositionClip, Compositor, ContainerVisual};
+use windows::Win32::Graphics::Direct2D::{
+    D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1CreateFactory, ID2D1Factory,
+};
 use windows::core::Result;
 use windows_numerics::Vector3;
 
+use crate::fluid_path::{build_contour, composition_path};
 use crate::panel_layer::PanelLayer;
 
 /// `true` si el fondo lleva cristal: tinte o borde con alfa visible.
@@ -18,9 +22,10 @@ pub(crate) fn panel_layer(
     compositor: &Compositor,
     parent: &ContainerVisual,
     panel: &Panel,
+    material: Option<&dokka_glass::Glass>,
 ) -> Result<Option<PanelLayer>> {
     if has_glass(panel) {
-        PanelLayer::add(compositor, parent, panel).map(Some)
+        PanelLayer::add(compositor, parent, panel, material).map(Some)
     } else {
         Ok(None)
     }
@@ -53,4 +58,36 @@ pub(crate) fn apply_scale(container: &ContainerVisual, overlay: &Overlay) -> Res
         Y: overlay.origin.1,
         Z: 0.0,
     })
+}
+
+/// Recorta el contenedor al contorno de `overlay.content_clip`, o quita el recorte que hubiera.
+/// El contorno viene en coordenadas de escena y el contenedor se escala desde `origin`, así que
+/// se pasa a las coordenadas propias del contenedor deshaciendo esa escala.
+/// `clipped` recuerda si ya hay recorte, para no tocar los contenedores que nunca lo usan.
+pub(crate) fn apply_content_clip(
+    compositor: &Compositor,
+    container: &ContainerVisual,
+    overlay: &Overlay,
+    clipped: &std::cell::Cell<bool>,
+) -> Result<()> {
+    let Some(outline) = &overlay.content_clip else {
+        if clipped.replace(false) {
+            container.SetClip(None::<&CompositionClip>)?;
+        }
+        return Ok(());
+    };
+    let scale = overlay.scale.max(0.05);
+    let (ox, oy) = overlay.origin;
+    let local: Vec<(f32, f32)> = outline
+        .iter()
+        .map(|&(x, y)| (ox + (x - ox) / scale, oy + (y - oy) / scale))
+        .collect();
+    // SAFETY: la factoría solo se usa en este hilo para armar la geometría 2D.
+    let factory: ID2D1Factory =
+        unsafe { D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)? };
+    let contour = build_contour(&factory, &[local])?;
+    let geometry = compositor.CreatePathGeometryWithPath(&composition_path(&contour)?)?;
+    container.SetClip(&compositor.CreateGeometricClipWithGeometry(&geometry)?)?;
+    clipped.set(true);
+    Ok(())
 }

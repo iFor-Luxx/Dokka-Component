@@ -10,12 +10,14 @@
 //! [`SheetDrawer`] la deja jalar de su barrita.
 
 mod drawer;
+mod glass;
 mod motion;
 mod props;
 mod view;
 mod wrap;
 
 pub use drawer::SheetDrawer;
+pub use glass::sheet_glass;
 pub use motion::SheetMotion;
 pub use props::{
     Measure, SheetButton, SheetHit, SheetItem, SheetPlace, SheetProps, SheetRole, sheet_key,

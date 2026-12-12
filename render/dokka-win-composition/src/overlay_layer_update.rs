@@ -12,7 +12,9 @@ use windows::UI::Composition::Compositor;
 use windows::core::Result;
 
 use crate::overlay_layers::OverlayLayers;
-use crate::overlay_style::{apply_scale, has_glass, highlight_style_of, pill_style_of};
+use crate::overlay_style::{
+    apply_content_clip, apply_scale, has_glass, highlight_style_of, pill_style_of,
+};
 use crate::painter::Painter;
 use crate::pointer_layer::pointer_style_of;
 use crate::shadow_layer::{others_of, shadow_for};
@@ -75,6 +77,7 @@ impl OverlayLayers {
     ) -> Result<()> {
         self.container.SetOpacity(overlay.opacity)?;
         apply_scale(&self.container, overlay)?;
+        apply_content_clip(compositor, &self.container, overlay, &self.clipped)?;
         if let Some(layer) = &self.panel {
             layer.update(&overlay.panel)?;
         }

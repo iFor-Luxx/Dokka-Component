@@ -83,9 +83,11 @@ pub fn music_panel(
                 ..card
             },
             tiles: Vec::new(),
-            panel_shadow: None,
+            panel_shadow: Some(dokka_scene::DROP_SHADOW),
             tile_shadow: None,
             lift_shadow: None,
+            glass: Some(dokka_glass::presets::DROP),
+            tile_glass: None,
             pill: None,
             highlight: None,
             flat_panels: flat,
@@ -103,6 +105,7 @@ pub fn music_panel(
             origin: (0.0, 0.0),
             liquid: Vec::new(),
             fused: Vec::new(),
+            content_clip: None,
         },
     }
 }

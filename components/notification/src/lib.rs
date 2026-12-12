@@ -6,6 +6,7 @@
 //! [`NotificationMotion`] la hace entrar, esperar e irse sin rebotar.
 
 mod bloom;
+mod glass;
 mod motion;
 mod props;
 mod ripple;
@@ -14,6 +15,7 @@ mod view;
 mod wrap;
 
 pub use bloom::NotificationBloom;
+pub use glass::notification_glass;
 pub use motion::NotificationMotion;
 pub use props::{Measure, NotificationHit, NotificationProps};
 pub use ripple::{

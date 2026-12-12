@@ -156,9 +156,11 @@ fn overlay_inner(
         },
         highlight: Some(highlight_panel(theme, bounds, rows, highlighted)),
         tiles: Vec::new(),
-        panel_shadow: None,
+        panel_shadow: Some(dokka_scene::DROP_SHADOW),
         tile_shadow: None,
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: None,
         pill: None,
         flat_panels: Vec::new(),
         dividers,
@@ -179,6 +181,7 @@ fn overlay_inner(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }
 

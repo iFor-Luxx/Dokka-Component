@@ -1,5 +1,7 @@
 use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::sheet::{SheetButton, SheetItem, SheetPlace, SheetProps, SheetRole, sheet};
+use dokka_ui::sheet::{
+    SheetButton, SheetItem, SheetPlace, SheetProps, SheetRole, sheet, sheet_glass,
+};
 use dokka_ui::theme::Theme;
 
 pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
@@ -31,8 +33,8 @@ pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
     };
     let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
     let parts = sheet(theme, &props, window, &measure);
-    scene.flat_panels.push(parts.dim);
-    scene.flat_panels.push(parts.glass);
+    scene.panels.push(parts.dim);
+    scene.glass.push(sheet_glass(&parts, false));
     scene.icons.extend(parts.icons);
     scene.texts.extend(parts.texts);
     for (panel, mark, text) in parts.marks {

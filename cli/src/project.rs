@@ -62,23 +62,35 @@ impl Project {
         }
     }
 
-    /// Crea `src/components/` y declara el módulo, si aún no está.
+    /// Crea `src/components/ui/` y declara los módulos, si aún no están.
     pub(crate) fn prepare(&self) -> Result<(), String> {
         let folder = self.root.join("src/components");
-        fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        let ui = folder.join("ui");
+        fs::create_dir_all(&ui).map_err(|e| e.to_string())?;
         let index = folder.join("mod.rs");
         if !index.exists() {
+            write(&index, "//! Carpeta de componentes del proyecto.\n")?;
+        }
+        let ui_index = ui.join("mod.rs");
+        if !ui_index.exists() {
             write(
-                &index,
-                "//! Componentes añadidos con `dokka`. Son tuyos: edítalos.\n",
+                &ui_index,
+                "//! Componentes de Dokka Components UI, añadidos con `dokka add`.\n\
+                 //! No se editan, no se crean otros aquí y no se borran: se usan tal cual.\n",
             )?;
         }
+        let rules = self.root.join("AGENTS.md");
+        if !rules.exists() {
+            write(&rules, include_str!("../reglas.md"))?;
+            println!("+ AGENTS.md (las reglas de uso, para tu asistente de IA)");
+        }
+        declare(&index, "ui", "pub mod ui;\n")?;
         declare(&self.entry, "components", "mod components;\n")
     }
 
     /// Copia un componente. Devuelve `false` si ya estaba y no se pidió reemplazarlo.
     pub(crate) fn copy(&self, component: &Component, overwrite: bool) -> Result<bool, String> {
-        let folder = self.root.join("src/components").join(component.name);
+        let folder = self.root.join("src/components/ui").join(component.name);
         let copied = overwrite || !folder.exists();
         if copied {
             for (path, source) in component.files {
@@ -96,7 +108,7 @@ impl Project {
             component.name
         );
         declare(
-            &self.root.join("src/components/mod.rs"),
+            &self.root.join("src/components/ui/mod.rs"),
             component.name,
             &line,
         )?;

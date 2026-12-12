@@ -425,6 +425,7 @@ pub fn settings_window(
             offset: (0.0, measures::SHADOW_OFFSET_Y),
         }),
         panels: vec![panel],
+        glass: Vec::new(),
         flat_panels: flats,
         highlight: None,
         dividers: page.dividers,

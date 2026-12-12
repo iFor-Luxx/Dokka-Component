@@ -52,6 +52,14 @@ impl SceneLayers {
                 .all(|(style, panel)| *style == panel_style_of(panel))
             // Lo plano y el cristal van en listas distintas: un cambio de un
             // lado al otro reconstruye en vez de reutilizar el cristal.
+            && self.glass_styles.len() == scene.glass.len()
+            && self
+                .glass_styles
+                .iter()
+                .zip(&scene.glass)
+                .all(|(style, entry)| {
+                    style.0 == panel_style_of(&entry.panel) && style.1 == entry.glass
+                })
             && self.flat_styles.len() == scene.flat_panels.len()
             && self
                 .flat_styles
@@ -83,6 +91,12 @@ impl SceneLayers {
         }
         for (layer, panel) in self.panels.iter().zip(&scene.panels) {
             layer.update(panel)?;
+        }
+        for ((layer, shadow), entry) in self.glass_panels.iter_mut().zip(&scene.glass) {
+            layer.update(&entry.panel)?;
+            if let (Some(layer), Some(spec)) = (shadow, &entry.shadow) {
+                let _ = layer.update(compositor, &entry.panel, spec, &[]);
+            }
         }
         for (layer, panel) in self.flats.iter().zip(&scene.flat_panels) {
             layer.update(panel)?;

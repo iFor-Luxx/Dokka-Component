@@ -1,0 +1,17 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { reglasDeCodigo, reglasDeCodigoEjemplo } from "@/data/arquitectura"
+
+const ejemplo = [{ id: "arbol", label: "Estructura de un proyecto", cmd: reglasDeCodigoEjemplo }]
+---
+
+<section id="reglas-de-codigo" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Reglas de código</h2>
+  <p class="text-muted-foreground">
+    Para el código de tu proyecto, no para los componentes. Mantienen el proyecto pequeño en cada archivo y con las capas separadas, para que una persona o una IA encuentre dónde está cada cosa.
+  </p>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {reglasDeCodigo.map((r) => <li>{r}</li>)}
+  </ul>
+  <InstallCommand client:load comandos={ejemplo} language="text" lines={45} />
+</section>

@@ -123,13 +123,15 @@ pub fn spotlight_panel(
             theme.tray.clear,
         ),
         tiles: parts.tiles,
-        panel_shadow: None,
+        panel_shadow: Some(dokka_scene::DROP_SHADOW),
         tile_shadow: Some(Shadow {
             color: theme.tray.shadow,
             blur: measures::SHADOW_BLUR,
             offset: (0.0, measures::SHADOW_OFFSET_Y),
         }),
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: Some(dokka_glass::presets::DROP),
         pill: None,
         highlight: None,
         flat_panels: parts.flat,
@@ -147,6 +149,7 @@ pub fn spotlight_panel(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }
 

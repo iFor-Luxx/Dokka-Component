@@ -5,10 +5,12 @@
 
 mod control;
 mod flow;
+mod glass;
 mod props;
 mod view;
 
 pub use control::{control_capsule, control_dots, control_page, window_first};
 pub use flow::{DotFlow, drop_outlines};
+pub use glass::dots_glass;
 pub use props::PageDotsProps;
 pub use view::{dot_at, dot_halo, page_dots};

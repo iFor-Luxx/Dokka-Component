@@ -4,6 +4,8 @@
 
 Cada componente describe qué dibujar (paneles, textos e iconos) y, si se puede pulsar, su zona. No guarda el estado ni dibuja por sí mismo. No es una librería web: no usa HTML, CSS, Leptos ni otro framework web.
 
+**Reglas esenciales.** Cada componente se instala con `dokka add <nombre>` en `src/components/ui/` y se usa tal cual: no se edita, no se crea otro y no se borra. La interfaz no conoce la lógica ni el núcleo de tu proyecto: recibe datos y devuelve acciones. Todos los proyectos usan los mismos componentes.
+
 ## Qué viene al instalar
 
 Llega con el componente:
@@ -28,21 +30,23 @@ La librería pone la interfaz y tu aplicación pone la lógica. Se importa y se 
 - **Datos**. La librería: Muestra lo que recibe en las props. Tu app: Guarda el estado y pasa los datos.
 - **Acciones**. La librería: Dice qué hay bajo el cursor. Tu app: Decide qué pasa al pulsar.
 
-Reglas:
+Reglas (valen para toda persona y toda IA):
 
-- Usa los componentes tal cual: no los copies, no los redibujes ni cambies sus colores, formas o medidas.
-- No inventes una interfaz propia para algo que la librería ya tiene.
-- La interfaz no conoce el núcleo de tu app: no lo importa ni lo llama. Recibe datos y devuelve acciones.
-- La lógica no importa nada de la librería.
-- Si a la interfaz le falta algo, no lo escribas en tu app ni copies las demos: avisa para que se añada en la librería.
+- No edites, crees ni borres componentes. Lo que hay en src/components/ui/ se usa tal cual: no cambies sus colores, formas, medidas ni movimiento, y no lo redibujes. Esa carpeta es de la librería.
+- No inventes una interfaz propia para algo que la librería ya tiene. Si hay un componente para eso, se usa.
+- Si falta un componente, o a uno le falta algo, no lo escribas en tu app ni copies una demo: avisa para que se añada a la librería y luego instálalo.
+- Cada componente se instala con dokka add <nombre>, nunca copiando archivos a mano. Para actualizarlo, dokka add <nombre> --overwrite.
+- La interfaz no conoce el núcleo de tu app: dentro de src/components/ui/ no se importa nada del proyecto. Recibe datos por sus props y devuelve acciones.
+- La lógica no importa nada de src/components/ui/. Solo la capa de interfaz los usa y la conecta con la lógica.
+- Todos los proyectos usan los mismos componentes: por eso no se personalizan para un proyecto.
 
-Estructura recomendada: la lógica en `app_core.rs`, sin nada de `dokka_ui`; la interfaz en `ui.rs`, sin nada de la lógica; y `main.rs` las conecta. Este ejemplo compila:
+Estructura recomendada: la lógica en `app_core.rs`, sin nada de `components::ui`; la interfaz en `ui.rs`, sin nada de la lógica; y `main.rs` las conecta. Este ejemplo compila:
 
 `src/app_core.rs`:
 
 ```rust
 //! La lógica de tu app. No sabe que existe una interfaz: aquí no se importa
-//! nada de `dokka_ui`.
+//! nada de `components::ui`.
 
 #[derive(Default)]
 pub(crate) struct Settings {
@@ -67,9 +71,9 @@ impl Settings {
 //! La interfaz: coloca componentes de la librería y dice qué se pulsó. No sabe
 //! nada de la lógica: recibe datos sueltos y devuelve acciones.
 
-use dokka_ui::scene::{Color, Panel, Rect, Scene};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Color, Panel, Rect, Scene};
+use crate::components::ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_theme::Theme;
 
 pub(crate) const WIDTH: f32 = 320.0;
 pub(crate) const HEIGHT: f32 = 120.0;
@@ -129,9 +133,9 @@ mod app_core;
 mod ui;
 
 use app_core::Settings;
-use dokka_ui::theme::typography;
-use dokka_ui::win::composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
-use dokka_ui::win::surface::{InstallerEvent, InstallerWindow};
+use dokka_theme::typography;
+use dokka_win_composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
+use dokka_win_surface::{InstallerEvent, InstallerWindow};
 use ui::{Action, View};
 
 /// De los datos de la lógica a lo que la pantalla muestra.
@@ -142,7 +146,7 @@ fn view(settings: &Settings) -> View {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let theme = dokka_ui::theme::light();
+    let theme = dokka_theme::light();
     let mut settings = Settings::default();
 
     let mut window = InstallerWindow::create()?;
@@ -153,7 +157,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         window.raw(),
         window.scale(),
         typography::FONT_FAMILY,
-        dokka_ui::icons::LUCIDE_FONT_BYTES,
+        dokka_icons::LUCIDE_FONT_BYTES,
         &InstallerPhoto::solid(ui::BACKGROUND, ui::WIDTH, ui::HEIGHT, ui::RADIUS),
         &InstallerEntryData::none(),
     )?;
@@ -184,11 +188,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ## Notas para generar código
 
 - Requiere Rust 1.88 o superior (edición 2024). Es una librería para apps de Windows.
-- Se usa solo como dependencia, con la línea de «Instalación». Un componente no se copia ni se modifica: se usa tal cual y se le pasan datos por sus props.
-- Un componente se importa como `dokka_ui::switch`. La base está en `dokka_ui::scene`, `theme`, `icons`, `model` y `liquid`; el pintor y las ventanas, en `dokka_ui::win`. En las firmas, `dokka_scene::X` es `dokka_ui::scene::X`.
-- No hace falta añadir ninguna otra dependencia, y no crees crates propios con los nombres de la base.
+- Cada componente se instala por separado con `dokka add <nombre>`, que lo copia a `src/components/ui/<nombre>/`. Un componente no se edita, no se crea otro ni se borra: se usa tal cual y se le pasan datos por sus props. Las reglas completas están en «Reglas».
+- Un componente se importa como `crate::components::ui::switch`. La base está en los crates `dokka_scene`, `dokka_theme`, `dokka_icons`, `dokka_model`, `dokka_liquid` y `dokka_glass`; el pintor, en `dokka_win_composition`; las ventanas, en `dokka_win_surface`. `dokka init` y `dokka add` los añaden al Cargo.toml.
+- No hace falta añadir ninguna otra dependencia a mano, y no crees crates propios con los nombres de la base.
 - El estado vive en la aplicación: pásalo en las props y vuelve a dibujar cuando cambie.
-- Solo existe el tema claro, `dokka_ui::theme::light()`; úsalo tal cual.
+- Solo existe el tema claro, `dokka_theme::light()`; úsalo tal cual.
 - La ventana de la librería avisa del cursor y de los clics, no del teclado ni de la rueda del ratón. Para eso hay funciones de apoyo, como `table_step` o `alert_key`, y los eventos los pone la aplicación. No hay soporte de lectores de pantalla.
 - El movimiento lo avanza la aplicación: guarda el valor (`Liquid`, `Glide`, `AlertMotion`…), llama a `tick` en cada `InstallerEvent::Frame` y vuelve a dibujar mientras devuelva `true`.
 - Los estilos que se nombran en cada componente son los de su demo; en el código suelen ser un `enum` o una función aparte.
@@ -197,14 +201,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Instalación
 
-Añádela a tu Cargo.toml. La etiqueta fija la versión: nada cambia hasta que la subas. Requiere Rust 1.88 o superior (edición 2024).
+Dokka Components UI se instala componente a componente, como shadcn: cada uno se copia a la carpeta src/components/ui/ de tu proyecto, con sus archivos, y tu app lo usa tal cual. Así todos tus proyectos tienen los mismos componentes.
 
-```toml
-[dependencies]
-dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }
+1. Instala el comando dokka una sola vez. Requiere Rust 1.88 o superior (edición 2024).
+
+```bash
+cargo install --git https://github.com/iFor-Luxx/Dokka-Component.git dokka
 ```
 
-Para las pantallas `dock` y `menubar`, la línea lleva además `features = ["screens"]`.
+2. En la carpeta de tu proyecto, prepara src/components/ui/ y las bases de la librería (escena, tema, iconos, modelos, motor líquido y el pintor de Windows). También deja un AGENTS.md con las reglas de uso para tu asistente de IA.
+
+```bash
+dokka init
+```
+
+3. Añade cada componente que uses. Si depende de otros, se instalan solos, cada uno en su carpeta. Para recibir una versión nueva de un componente se vuelve a instalar con --overwrite: reemplaza la carpeta entera, y por eso no se edita.
+
+```bash
+dokka add switch
+```
+
+Cada componente queda como un módulo de tu proyecto, como crate::components::ui::switch. La base se importa de sus crates: dokka_scene, dokka_theme, dokka_icons, dokka_model, dokka_liquid y dokka_glass; el pintor, de dokka_win_composition; las ventanas, de dokka_win_surface.
 
 ## Programa completo
 
@@ -216,11 +233,11 @@ Va entero en `src/main.rs`, sin nada más:
 //! Una ventana de Windows con un interruptor.
 //! El fondo arrastra la ventana y Alt+F4 la cierra.
 
-use dokka_ui::scene::{Color, Panel, Rect, Scene};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
-use dokka_ui::theme::{Theme, typography};
-use dokka_ui::win::composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
-use dokka_ui::win::surface::{InstallerEvent, InstallerWindow};
+use dokka_scene::{Color, Panel, Rect, Scene};
+use crate::components::ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_theme::{Theme, typography};
+use dokka_win_composition::{InstallerEntryData, InstallerPhoto, InstallerRenderer};
+use dokka_win_surface::{InstallerEvent, InstallerWindow};
 
 const WIDTH: f32 = 320.0;
 const HEIGHT: f32 = 120.0;
@@ -260,7 +277,7 @@ fn contains(area: Rect, x: f32, y: f32) -> bool {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let theme = dokka_ui::theme::light();
+    let theme = dokka_theme::light();
     let mut on = false;
 
     let mut window = InstallerWindow::create()?;
@@ -271,7 +288,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         window.raw(),
         window.scale(),
         typography::FONT_FAMILY,
-        dokka_ui::icons::LUCIDE_FONT_BYTES,
+        dokka_icons::LUCIDE_FONT_BYTES,
         &InstallerPhoto::solid(BACKGROUND, WIDTH, HEIGHT, RADIUS),
         &InstallerEntryData::none(),
     )?;
@@ -301,12 +318,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Cómo usar un componente correctamente
 
-**1. Instalar e importar**. Una línea en Cargo.toml y un use. Con eso llega todo lo que el componente necesita.
+**1. Instalar e importar**. Un comando por componente y un use. Con eso llega todo lo que necesita, también los componentes de los que depende.
 
-- No añadas aparte dokka-liquid, dokka-theme ni dokka-scene: vienen dentro de dokka-ui.
-- dock y menubar necesitan features = ["screens"].
-- Los colores y medidas salen del tema de la librería, dokka_ui::theme::light().
-- Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería para la interfaz. Dos tipos con el mismo nombre no son el mismo.
+- dokka init prepara el proyecto una vez; dokka add <nombre> copia el componente a src/components/ui/<nombre>/ y añade las bases que necesite al Cargo.toml.
+- No edites los archivos copiados. Para recibir una versión nueva: dokka add <nombre> --overwrite.
+- Los colores y medidas salen del tema de la librería, dokka_theme::light().
+- Si tu app ya tiene un tema o una escena propios, no los pases a los componentes ni copies los suyos: usa los tipos de la librería (dokka_scene, dokka_theme) para la interfaz. Dos tipos con el mismo nombre no son el mismo.
 
 **2. Quién hace qué**. El componente calcula qué se ve. Que funcione lo conecta tu app.
 
@@ -340,6 +357,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - No termina de moverse o gasta sin parar: los fotogramas no siguen lo que devuelve tick.
 - Un texto queda tapado: el pintor dibuja los iconos encima.
 - Se espera un tipo y llega otro igual: la app tiene copias propias de la base.
+- Los archivos de un componente cambiaron o falta una carpeta: se editó o borró algo de src/components/ui/. Vuelve a instalarlo con dokka add <nombre> --overwrite y no lo toques.
 
 **6. Lo que solo está en las demos web**. Estos efectos, movimientos e iconos no llegan a tu app al usar el componente. Cada página dice cuáles le tocan y en qué archivo del repositorio están. Las recetas que se repiten:
 
@@ -556,6 +574,13 @@ pub struct FusedGlass {
     pub source: GlassSource,
 }
 
+pub struct GlassPanel {
+    pub panel: Panel,
+    pub glass: Glass,
+    pub shadow: Option<Shadow>,
+    pub left_radius: Option<f32>,
+}
+
 pub enum BlurEdge {
     Top,
     Bottom,
@@ -637,8 +662,11 @@ pub struct Overlay {
     pub tiles: Vec<Panel>,
     pub liquid: Vec<LiquidPiece>,
     pub fused: Vec<FusedGlass>,
+    pub content_clip: Option<Vec<(f32, f32)>>,
     pub tile_shadow: Option<Shadow>,
     pub lift_shadow: Option<LiftShadow>,
+    pub glass: Option<dokka_glass::Glass>,
+    pub tile_glass: Option<dokka_glass::Glass>,
     pub pill: Option<Panel>,
     pub highlight: Option<Panel>,
     pub flat_panels: Vec<Panel>,
@@ -694,6 +722,7 @@ pub struct Scene {
     pub panel: Panel,
     pub panel_shadow: Option<Shadow>,
     pub panels: Vec<Panel>,
+    pub glass: Vec<GlassPanel>,
     pub flat_panels: Vec<Panel>,
     pub icons: Vec<Icon>,
     pub dots: Vec<Dot>,
@@ -1138,9 +1167,11 @@ pub fn light() -> Theme
 
 Ventana de ajustes completa: lista lateral, buscador y ocho páginas.
 
-`use dokka_ui::settings_window;`
+Instalar: `dokka add settings_window`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-page-header, dokka-date-stepper, dokka-button, dokka-storage-bar, dokka-settings-group, dokka-sidebar, dokka-search-field, dokka-window-controls, dokka-nav-pill, dokka-gradual-blur, dokka-switch, dokka-slider, dokka-segmented-control (todo llega con dokka-ui).
+`use crate::components::ui::settings_window;`
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-page-header, dokka-date-stepper, dokka-button, dokka-storage-bar, dokka-settings-group, dokka-sidebar, dokka-search-field, dokka-window-controls, dokka-nav-pill, dokka-gradual-blur, dokka-switch, dokka-slider, dokka-segmented-control (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -1163,11 +1194,11 @@ Solo está en su demo web (demos/settings_window/src):
 Ejemplo, para `src/settings_window.rs`:
 
 ```rust
-use dokka_ui::scene::Scene;
-use dokka_ui::settings_window::{
+use dokka_scene::Scene;
+use crate::components::ui::settings_window::{
     SettingsPage, SettingsValues, SettingsWindowProps, settings_window,
 };
-use dokka_ui::theme::Theme;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let values = SettingsValues {
@@ -1236,7 +1267,7 @@ Tipos y firmas:
 
 - Dibuja con `settings_window`, que devuelve un `SettingsWindow`; `hit` dice qué control hay en cada punto.
 - Guarda tú los valores y vuelve a dibujar al cambiarlos.
-- Al copiarla al proyecto puedes quitar o cambiar páginas.
+- Elige qué páginas muestra con los datos que le pasas; no se edita el componente.
 
 ```rust
 pub enum SettingsPage {
@@ -1387,9 +1418,11 @@ pub fn settings_window(theme: &Theme, x: f32, y: f32, props: &SettingsWindowProp
 
 Asistente de instalación: bienvenida, opciones, progreso y final. Estilos: Bienvenida, Opciones, Instalando, Listo, Error, Desinstalar.
 
-`use dokka_ui::setup_wizard;`
+Instalar: `dokka add setup_wizard`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-checkbox, dokka-switch, dokka-button, dokka-progress-bar (todo llega con dokka-ui).
+`use crate::components::ui::setup_wizard;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-checkbox, dokka-switch, dokka-button, dokka-progress-bar (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -1412,9 +1445,9 @@ Solo está en su demo web (demos/setup_wizard/src):
 Ejemplo, para `src/setup_wizard.rs`:
 
 ```rust
-use dokka_ui::scene::Scene;
-use dokka_ui::setup_wizard::{SetupScreen, SetupWizardProps, setup_wizard};
-use dokka_ui::theme::Theme;
+use dokka_scene::Scene;
+use crate::components::ui::setup_wizard::{SetupScreen, SetupWizardProps, setup_wizard};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = SetupWizardProps {
@@ -1487,9 +1520,11 @@ pub fn setup_wizard(theme: &Theme, x: f32, y: f32, props: &SetupWizardProps<'_>)
 
 Ventana de actualización: novedades, descarga, al día y error. Estilos: Novedades, Buscando, Descarga, Instalando, Al día, Error.
 
-`use dokka_ui::update_window;`
+Instalar: `dokka add update_window`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-button, dokka-progress-bar, dokka-tag (todo llega con dokka-ui).
+`use crate::components::ui::update_window;`
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-button, dokka-progress-bar, dokka-tag (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -1510,9 +1545,9 @@ Solo está en su demo web (demos/update_window/src):
 Ejemplo, para `src/update_window.rs`:
 
 ```rust
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
-use dokka_ui::update_window::{UpdateState, UpdateWindowProps, update_window};
+use dokka_scene::Scene;
+use dokka_theme::Theme;
+use crate::components::ui::update_window::{UpdateState, UpdateWindowProps, update_window};
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = UpdateWindowProps {
@@ -1596,9 +1631,11 @@ pub fn update_window(theme: &Theme, x: f32, y: f32, props: &UpdateWindowProps<'_
 
 Ventana para elegir los controles del centro de control.
 
-`use dokka_ui::control_gallery;`
+Instalar: `dokka add control_gallery`
 
-Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme, dokka-control-center-panel, dokka-search-field (todo llega con dokka-ui).
+`use crate::components::ui::control_gallery;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-model, dokka-scene, dokka-theme, dokka-control-center-panel, dokka-search-field (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -1621,13 +1658,13 @@ Ejemplo, para `src/control_gallery.rs`:
 ```rust
 use std::sync::Arc;
 
-use dokka_ui::control_center_panel::{ControlCenterIcons, ControlCenterProps, ControlMotionRects};
-use dokka_ui::control_gallery::{CATEGORY_COUNT, ControlGalleryProps, gallery_panel};
-use dokka_ui::model::{
+use crate::components::ui::control_center_panel::{ControlCenterIcons, ControlCenterProps, ControlMotionRects};
+use crate::components::ui::control_gallery::{CATEGORY_COUNT, ControlGalleryProps, gallery_panel};
+use dokka_model::{
     ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
 };
-use dokka_ui::scene::{Drawing, Rect, Scene};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Drawing, Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let center = ControlCenterProps {
@@ -1761,9 +1798,11 @@ pub fn gallery_panel(theme: &Theme, icons: &ControlCenterIcons, magnifier: &Arc<
 
 Barra superior con el menú de la app, los iconos de estado y la hora; cada uno abre su panel. Estilos: Difuminado, Bloque.
 
-`use dokka_ui::menubar;`
+Instalar: `dokka add menubar`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-battery-panel, dokka-calendar-panel, dokka-control-center-panel, dokka-gradual-blur, dokka-language-panel, dokka-menu-panel, dokka-music-panel, dokka-network-panel, dokka-spotlight, dokka-update-card, dokka-volume-panel (todo llega con dokka-ui).
+`use crate::components::ui::menubar;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-battery-panel, dokka-calendar-panel, dokka-control-center-panel, dokka-gradual-blur, dokka-language-panel, dokka-menu-panel, dokka-music-panel, dokka-network-panel, dokka-spotlight, dokka-update-card, dokka-volume-panel (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -1787,9 +1826,9 @@ Solo está en su demo web (demos/menubar/src):
 Ejemplo, para `src/menubar.rs`:
 
 ```rust
-use dokka_ui::menubar::{MenubarEntry, MenubarProps, menubar};
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
+use crate::components::ui::menubar::{MenubarEntry, MenubarProps, menubar};
+use dokka_scene::Scene;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let entries = [
@@ -1906,9 +1945,11 @@ pub fn menubar(theme: &Theme, width: f32, props: &MenubarProps<'_>) -> Scene
 
 Cuadrícula de apps a pantalla completa.
 
-`use dokka_ui::app_grid;`
+Instalar: `dokka add app_grid`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::app_grid;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -1932,9 +1973,9 @@ Solo está en su demo web (demos/app_grid/src):
 Ejemplo, para `src/app_grid.rs`:
 
 ```rust
-use dokka_ui::app_grid::{AppGridItem, AppGridProps, app_highlight, app_icons, app_texts};
-use dokka_ui::scene::{Scene, Size};
-use dokka_ui::theme::Theme;
+use crate::components::ui::app_grid::{AppGridItem, AppGridProps, app_highlight, app_icons, app_texts};
+use dokka_scene::{Scene, Size};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = AppGridProps {
@@ -1995,9 +2036,11 @@ pub fn empty_label(theme: &Theme, screen: Size) -> Text
 
 Botón compacto (principal, secundario o destructivo), en píldora para avisos y redondo para cerrar o volver. Estilos: Button, Round Button, Alert Button.
 
-`use dokka_ui::button;`
+Instalar: `dokka add button`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::button;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2019,9 +2062,9 @@ Solo está en su demo web (demos/button/src):
 Ejemplo, para `src/button.rs`:
 
 ```rust
-use dokka_ui::button::{ButtonProps, ButtonSize, ButtonStyle, button, button_height};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::button::{ButtonProps, ButtonSize, ButtonStyle, button, button_height};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = ButtonProps {
@@ -2099,9 +2142,11 @@ pub fn button_hit(bounds: Rect, x: f32, y: f32) -> bool
 
 Progreso en barra, en aro y el indicador giratorio de macOS. Estilos: Progress Bar, Circle Progress, macOS.
 
-`use dokka_ui::progress_bar;`
+Instalar: `dokka add progress_bar`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::progress_bar;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2119,9 +2164,9 @@ Solo está en su demo web (demos/progress_bar/src):
 Ejemplo, para `src/progress_bar.rs`:
 
 ```rust
-use dokka_ui::progress_bar::{progress_bar, progress_bar_size};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::progress_bar::{progress_bar, progress_bar_size};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let size = progress_bar_size();
@@ -2159,9 +2204,11 @@ pub fn progress_bar_busy(theme: &Theme, bounds: Rect, seconds: f32) -> [Panel; 2
 
 Interruptor que enciende o apaga una opción al momento.
 
-`use dokka_ui::switch;`
+Instalar: `dokka add switch`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::switch;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2186,9 +2233,9 @@ Solo está en su demo web (demos/switch/src):
 Ejemplo, para `src/switch.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::switch::{SwitchProps, switch_panels, switch_touch};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::switch::{SwitchProps, switch_panels, switch_touch};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // El interruptor se pega a la derecha de la fila que se le da.
@@ -2230,9 +2277,11 @@ pub fn switch_animate(theme: &Theme, panels: &mut [Panel], touch: Rect, lens: &L
 
 Deslizador con marca opcional del valor de fábrica.
 
-`use dokka_ui::slider;`
+Instalar: `dokka add slider`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::slider;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2255,9 +2304,9 @@ Solo está en su demo web (demos/slider/src):
 Ejemplo, para `src/slider.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::slider::{SliderColors, SliderProps, slider_panels, slider_track_bounds};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::slider::{SliderColors, SliderProps, slider_panels, slider_track_bounds};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let track = slider_track_bounds(Rect {
@@ -2337,9 +2386,11 @@ pub fn slider_hit(area: Rect, x: f32, y: f32) -> Option<f32>
 
 Pestañas o selector con una lente que se arrastra, y opciones de varias a la vez. Estilos: Pestañas, Relleno, Varias.
 
-`use dokka_ui::segmented_control;`
+Instalar: `dokka add segmented_control`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::segmented_control;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2363,11 +2414,11 @@ Solo está en su demo web (demos/segmented_control/src):
 Ejemplo, para `src/segmented_control.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::segmented_control::{
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::segmented_control::{
     SegmentedProps, SegmentedStyle, segmented_panels, segmented_texts, segmented_touch,
 };
-use dokka_ui::theme::Theme;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = SegmentedProps {
@@ -2456,9 +2507,11 @@ pub fn segmented_at(touch: Rect, count: usize, x: f32, y: f32) -> Option<usize>
 
 Puntos para indicar y cambiar de página, con cápsula de cristal o gota líquida. Estilos: Cristal, Líquido.
 
-`use dokka_ui::page_dots;`
+Instalar: `dokka add page_dots`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::page_dots;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2482,9 +2535,9 @@ Solo está en su demo web (demos/page_dots/src):
 Ejemplo, para `src/page_dots.rs`:
 
 ```rust
-use dokka_ui::page_dots::{PageDotsProps, page_dots};
-use dokka_ui::scene::{Scene, Size};
-use dokka_ui::theme::Theme;
+use crate::components::ui::page_dots::{PageDotsProps, dots_glass, page_dots};
+use dokka_scene::{Scene, Size};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = PageDotsProps {
@@ -2496,6 +2549,7 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
         total: 5,
         current: 1,
     };
+    scene.glass.push(dots_glass(&props, false));
     scene.dots.extend(page_dots(theme, &props));
 }
 ```
@@ -2534,6 +2588,8 @@ pub fn control_page(props: &PageDotsProps, first: f32, x: f32) -> usize
 
 pub fn drop_outlines(props: &PageDotsProps, first: f32, flow: &DotFlow) -> Vec<Vec<(f32, f32)>>
 
+pub fn dots_glass(props: &PageDotsProps, dark: bool) -> GlassPanel
+
 pub fn page_dots(theme: &Theme, props: &PageDotsProps) -> Vec<Dot>
 
 pub fn dot_at(props: &PageDotsProps, x: f32, y: f32) -> Option<usize>
@@ -2545,9 +2601,11 @@ pub fn dot_halo(theme: &Theme, props: &PageDotsProps) -> Panel
 
 Botones de anterior y siguiente en una cápsula.
 
-`use dokka_ui::nav_pill;`
+Instalar: `dokka add nav_pill`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::nav_pill;`
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2568,11 +2626,11 @@ Solo está en su demo web (demos/nav_pill/src):
 Ejemplo, para `src/nav_pill.rs`:
 
 ```rust
-use dokka_ui::nav_pill::{
+use crate::components::ui::nav_pill::{
     NavPillIcons, NavPillProps, nav_pill_divider, nav_pill_icons, nav_pill_panel,
 };
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = NavPillProps {
@@ -2640,9 +2698,11 @@ pub fn nav_pill_contains(bounds: Rect, x: f32, y: f32) -> bool
 
 Botones de cerrar, minimizar y ampliar la ventana.
 
-`use dokka_ui::window_controls;`
+Instalar: `dokka add window_controls`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::window_controls;`
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2661,9 +2721,9 @@ Solo está en su demo web (demos/window_controls/src):
 Ejemplo, para `src/window_controls.rs`:
 
 ```rust
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
-use dokka_ui::window_controls::{TrafficButtons, traffic_icons};
+use dokka_scene::Scene;
+use dokka_theme::Theme;
+use crate::components::ui::window_controls::{TrafficButtons, traffic_icons};
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // Con foco y sin el cursor encima.
@@ -2706,9 +2766,11 @@ pub fn traffic_at(x: f32, y: f32) -> Option<TrafficButton>
 
 Casilla de búsqueda: filtra una barra lateral o sugiere desde la barra de herramientas. Estilos: Ajustes, Barra, Launchpad.
 
-`use dokka_ui::search_field;`
+Instalar: `dokka add search_field`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::search_field;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2732,9 +2794,9 @@ Solo está en su demo web (demos/search_field/src):
 Ejemplo, para `src/search_field.rs`:
 
 ```rust
-use dokka_ui::scene::{Scene, Size};
-use dokka_ui::search_field::{SearchFieldProps, search_cursor, search_label, search_panel};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Scene, Size};
+use crate::components::ui::search_field::{SearchFieldProps, search_cursor, search_label, search_panel};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = SearchFieldProps {
@@ -2826,9 +2888,11 @@ pub fn search_label_at(color: Color, x: f32, center_y: f32, content: &str, size:
 
 Campo de texto con ayuda, foco, selección y botón para borrar.
 
-`use dokka_ui::text_field;`
+Instalar: `dokka add text_field`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::text_field;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2852,9 +2916,9 @@ Solo está en su demo web (demos/text_field/src):
 Ejemplo, para `src/text_field.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::text_field::{TextEdit, TextFieldProps, text_field};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::text_field::{TextEdit, TextFieldProps, text_field};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // La app guarda el `TextEdit` y le pasa las teclas.
@@ -2937,9 +3001,11 @@ pub fn text_field_index(bounds: Rect, edit: &TextEdit, x: f32, measure: &dyn Fn(
 
 Barra de herramientas de una ventana: grupos de cristal, título, buscador y un menú para lo que no cabe. Estilos: Archivos, Notas. Fondo: Flotante, Con fondo.
 
-`use dokka_ui::toolbar;`
+Instalar: `dokka add toolbar`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-icons, dokka-liquid, dokka-dropdown-menu, dokka-gradual-blur, dokka-search-field, dokka-segmented-control (todo llega con dokka-ui).
+`use crate::components::ui::toolbar;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-icons, dokka-liquid, dokka-dropdown-menu, dokka-gradual-blur, dokka-search-field, dokka-segmented-control (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -2965,9 +3031,9 @@ Solo está en su demo web (demos/toolbar/src):
 Ejemplo, para `src/toolbar.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
-use dokka_ui::toolbar::{
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
+use crate::components::ui::toolbar::{
     TOOLBAR_HEIGHT, ToolbarButton, ToolbarGroup, ToolbarProps, ToolbarSide, toolbar,
 };
 
@@ -2976,7 +3042,7 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
         side: ToolbarSide::Trailing,
         buttons: vec![ToolbarButton::new(
             "Compartir",
-            dokka_ui::icons::battery_mouse_icon,
+            dokka_icons::battery_mouse_icon,
         )],
     }];
     let props = ToolbarProps {
@@ -3144,9 +3210,11 @@ pub fn toolbar_slide(theme: &Theme, props: &ToolbarProps<'_>, piece: &mut Toolba
 
 Almacenamiento de un disco: espacio usado, barra por categorías y leyenda.
 
-`use dokka_ui::storage_bar;`
+Instalar: `dokka add storage_bar`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::storage_bar;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3164,9 +3232,9 @@ Solo está en su demo web (demos/storage_bar/src):
 Ejemplo, para `src/storage_bar.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::storage_bar::{StorageSegment, storage_bar, storage_bar_height, storage_color};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::storage_bar::{StorageSegment, storage_bar, storage_bar_height, storage_color};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let segments = [
@@ -3243,9 +3311,11 @@ pub fn storage_bar(theme: &Theme, bounds: Rect, segments: &[StorageSegment]) -> 
 
 Casillas cuadradas y botones de opción circulares, como los de macOS. Estilos: Cuadrado, Circular.
 
-`use dokka_ui::checkbox;`
+Instalar: `dokka add checkbox`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::checkbox;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3264,9 +3334,9 @@ Solo está en su demo web (demos/checkbox/src):
 Ejemplo, para `src/checkbox.rs`:
 
 ```rust
-use dokka_ui::checkbox::{CheckState, checkbox};
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
+use crate::components::ui::checkbox::{CheckState, checkbox};
+use dokka_scene::Scene;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let (panel, mark, text) = checkbox(theme, 20.0, 30.0, "Abrir al iniciar", CheckState::On);
@@ -3302,9 +3372,11 @@ pub fn checkbox_hit(x: f32, center_y: f32, text_width: f32, px: f32, py: f32) ->
 
 Aviso con punto de color, fichas de destinatarios y contador de avisos. Estilos: Aviso, Ficha, Contador.
 
-`use dokka_ui::tag;`
+Instalar: `dokka add tag`
 
-Para dejarlo funcionando. Depende de: dokka-scene (todo llega con dokka-ui).
+`use crate::components::ui::tag;`
+
+Para dejarlo funcionando. Depende de: dokka-scene (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3326,9 +3398,9 @@ Solo está en su demo web (demos/tag/src):
 Ejemplo, para `src/tag.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::tag::{NOTICE_HEIGHT, NoticeKind, notice, notice_width};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::tag::{NOTICE_HEIGHT, NoticeKind, notice, notice_width};
+use dokka_theme::Theme;
 
 pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
     // Se le pasa el ancho del texto, medido por la app.
@@ -3409,9 +3481,11 @@ pub const TOKEN_GAP: f32;
 
 Widgets de escritorio: calendario, reloj, baterías, tiempo, música y recordatorios, en tres tamaños y tres estilos. Estilos: Todos, Calendario, Reloj, Batería, Tiempo, Música, Recordatorios. Tamaño: Pequeño, Mediano, Grande. Estilo: Color, Transparente, Tintado. Tinte: Morado, Azul, Verde, Naranja.
 
-`use dokka_ui::widgets;`
+Instalar: `dokka add widgets`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene (todo llega con dokka-ui).
+`use crate::components::ui::widgets;`
+
+Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3432,9 +3506,9 @@ Solo está en su demo web (demos/widgets/src):
 Ejemplo, para `src/widgets.rs`:
 
 ```rust
-use dokka_ui::scene::{Color, Rect, Scene};
-use dokka_ui::theme::Theme;
-use dokka_ui::widgets::{
+use dokka_scene::{Color, Rect, Scene};
+use dokka_theme::Theme;
+use crate::components::ui::widgets::{
     ClockCity, ClockTime, WidgetLook, WidgetSize, WidgetStyle, clock_widget, widget_card,
     widget_size,
 };
@@ -3626,9 +3700,11 @@ pub fn weather_widget(look: &WidgetLook, bounds: Rect, size: WidgetSize, props: 
 
 Barra de apps con lupa, puntos, separador y etiquetas, y la línea que queda al ocultarse. Estilos: Dock, Home Line.
 
-`use dokka_ui::dock;`
+Instalar: `dokka add dock`
 
-Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme, dokka-tooltip (todo llega con dokka-ui).
+`use crate::components::ui::dock;`
+
+Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme, dokka-tooltip (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3652,10 +3728,10 @@ Solo está en su demo web (demos/dock/src):
 Ejemplo, para `src/dock.rs`:
 
 ```rust
-use dokka_ui::dock::{DockItem, DockProps, dock, dock_layout};
-use dokka_ui::model::DockPosition;
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::dock::{DockItem, DockProps, dock, dock_layout};
+use dokka_model::DockPosition;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let items = ["Correo", "Notas", "Fotos"].map(|label| DockItem {
@@ -3734,9 +3810,11 @@ pub fn dock(theme: &Theme, props: &DockProps<'_>, layout: &DockLayout) -> Scene
 
 Menú de batería con modos de energía y tus dispositivos, en lista o en anillos. Estilos: Lista, Anillos.
 
-`use dokka_ui::battery_panel;`
+Instalar: `dokka add battery_panel`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::battery_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-model, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3759,12 +3837,12 @@ Solo está en su demo web (demos/battery_panel/src):
 Ejemplo, para `src/battery_panel.rs`:
 
 ```rust
-use dokka_ui::battery_panel::{
+use crate::components::ui::battery_panel::{
     BatteryPanelIcons, BatteryPanelProps, EnergyMode, battery_panel, battery_panel_size,
 };
-use dokka_ui::model::{BatteryKind, BatteryPanelStyle, DeviceBattery};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use dokka_model::{BatteryKind, BatteryPanelStyle, DeviceBattery};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let devices = [DeviceBattery {
@@ -3854,9 +3932,11 @@ pub fn battery_panel(theme: &Theme, icons: &BatteryPanelIcons, bounds: Rect, pro
 
 Menú de red con Wi-Fi, punto de acceso, redes conocidas y VPN. Estilos: Wi-Fi, Ethernet, Sin internet.
 
-`use dokka_ui::network_panel;`
+Instalar: `dokka add network_panel`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme, dokka-switch (todo llega con dokka-ui).
+`use crate::components::ui::network_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-scene, dokka-theme, dokka-switch (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -3882,11 +3962,11 @@ Solo está en su demo web (demos/network_panel/src):
 Ejemplo, para `src/network_panel.rs`:
 
 ```rust
-use dokka_ui::network_panel::{
+use crate::components::ui::network_panel::{
     Network, NetworkIcons, NetworkPanelData, NetworkType, network_panel, network_size,
 };
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let known = [Network {
@@ -4003,9 +4083,11 @@ pub fn network_panel(theme: &Theme, icons: &NetworkIcons, bounds: Rect, data: &N
 
 Lista para cambiar de idioma.
 
-`use dokka_ui::language_panel;`
+Instalar: `dokka add language_panel`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::language_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4025,9 +4107,9 @@ Solo está en su demo web (demos/language_panel/src):
 Ejemplo, para `src/language_panel.rs`:
 
 ```rust
-use dokka_ui::language_panel::{LanguageEntry, LanguageIcons, language_panel, language_size};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::language_panel::{LanguageEntry, LanguageIcons, language_panel, language_size};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let languages = [
@@ -4091,9 +4173,11 @@ pub fn language_panel(theme: &Theme, icons: &LanguageIcons, bounds: Rect, langua
 
 Reproductor en tres estilos: MiniPlayer, carátula grande y Centro de control. Estilos: MiniPlayer, Carátula grande, Centro de control.
 
-`use dokka_ui::music_panel;`
+Instalar: `dokka add music_panel`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::music_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4115,11 +4199,11 @@ Solo está en su demo web (demos/music_panel/src):
 Ejemplo, para `src/music_panel.rs`:
 
 ```rust
-use dokka_ui::music_panel::{
+use crate::components::ui::music_panel::{
     MusicPanelIcons, MusicPanelState, MusicStyle, MusicTrack, music_panel, music_panel_size,
 };
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let track = MusicTrack {
@@ -4225,9 +4309,11 @@ pub fn music_panel(theme: &Theme, icons: &MusicPanelIcons, style: MusicStyle, bo
 
 Volumen, silencio y salida de audio, con volumen y salida propios para cada app. Estilos: Con mezclador, Sencillo.
 
-`use dokka_ui::volume_panel;`
+Instalar: `dokka add volume_panel`
 
-Para dejarlo funcionando. Depende de: dokka-dropdown-menu, dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-slider, dokka-switch (todo llega con dokka-ui).
+`use crate::components::ui::volume_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-dropdown-menu, dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-slider, dokka-switch (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4254,10 +4340,10 @@ Solo está en su demo web (demos/volume_panel/src):
 Ejemplo, para `src/volume_panel.rs`:
 
 ```rust
-use dokka_ui::model::AudioOutput;
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
-use dokka_ui::volume_panel::{VolumePanelIcons, VolumePanelProps, volume_panel, volume_panel_size};
+use dokka_model::AudioOutput;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
+use crate::components::ui::volume_panel::{VolumePanelIcons, VolumePanelProps, volume_panel, volume_panel_size};
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let outputs = [AudioOutput {
@@ -4373,9 +4459,11 @@ pub fn volume_panel_lenses(theme: &Theme, bounds: Rect, props: &VolumePanelProps
 
 Indicador de volumen en tres estilos: Golden Gate, clásico y iPhone, que brota del borde de la pantalla. Estilos: Golden Gate, Clásico, iPhone.
 
-`use dokka_ui::volume_hud;`
+Instalar: `dokka add volume_hud`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::volume_hud;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4399,9 +4487,9 @@ Solo está en su demo web (demos/volume_hud/src):
 Ejemplo, para `src/volume_hud.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
-use dokka_ui::volume_hud::{HudStyle, VolumeHudProps, volume_hud, volume_hud_bounds};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
+use crate::components::ui::volume_hud::{HudStyle, VolumeHudProps, volume_hud, volume_hud_bounds};
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let screen = Rect {
@@ -4476,9 +4564,11 @@ pub fn volume_hud(theme: &Theme, bounds: Rect, props: &VolumeHudProps) -> Overla
 
 Aviso de una nueva versión, para instalar o dejar para luego. Estilos: Estable, Prueba.
 
-`use dokka_ui::update_card;`
+Instalar: `dokka add update_card`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-button (todo llega con dokka-ui).
+`use crate::components::ui::update_card;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-model, dokka-scene, dokka-theme, dokka-button (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4497,10 +4587,10 @@ Solo está en su demo web (demos/update_card/src):
 Ejemplo, para `src/update_card.rs`:
 
 ```rust
-use dokka_ui::model::Version;
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
-use dokka_ui::update_card::{
+use dokka_model::Version;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
+use crate::components::ui::update_card::{
     UpdateCardIcons, UpdateCardProps, update_card_panel, update_card_size,
 };
 
@@ -4564,9 +4654,11 @@ pub fn update_card_size() -> Size
 
 Apps abiertas en segundo plano, para abrirlas o salir de ellas.
 
-`use dokka_ui::background_panel;`
+Instalar: `dokka add background_panel`
 
-Para dejarlo funcionando. Depende de: dokka-model, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::background_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-model, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4590,10 +4682,10 @@ Solo está en su demo web (demos/background_panel/src):
 Ejemplo, para `src/background_panel.rs`:
 
 ```rust
-use dokka_ui::background_panel::{BackgroundApp, background_panel, background_size};
-use dokka_ui::model::TrayItemId;
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::background_panel::{BackgroundApp, background_panel, background_size};
+use dokka_model::TrayItemId;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let apps = [BackgroundApp::new(TrayItemId(1), "Sincronizador", None)];
@@ -4645,9 +4737,11 @@ pub fn background_panel(theme: &Theme, bounds: Rect, apps: &[BackgroundApp], hig
 
 Centro de control con red, música, brillo y sonido.
 
-`use dokka_ui::control_center_panel;`
+Instalar: `dokka add control_center_panel`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-model, dokka-scene, dokka-theme, dokka-slider (todo llega con dokka-ui).
+`use crate::components::ui::control_center_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-liquid, dokka-model, dokka-scene, dokka-theme, dokka-slider (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4670,15 +4764,15 @@ Solo está en su demo web (demos/control_center_panel/src):
 Ejemplo, para `src/control_center_panel.rs`:
 
 ```rust
-use dokka_ui::control_center_panel::{
+use crate::components::ui::control_center_panel::{
     ControlCenterIcons, ControlCenterProps, ControlMotionRects, control_center_panel,
     control_center_size,
 };
-use dokka_ui::model::{
+use dokka_model::{
     ControlCells, HiddenControls, NetworkKind, NetworkState, NowPlayingInfo, VolumeState,
 };
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = ControlCenterProps {
@@ -4823,9 +4917,11 @@ pub fn control_center_lenses(theme: &Theme, icons: &ControlCenterIcons, bounds: 
 
 Convierte cualquier icono en una baldosa cuadrada. Estilos: Silueta, Cuadrado.
 
-`use dokka_ui::app_tile;`
+Instalar: `dokka add app_tile`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::app_tile;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4844,9 +4940,9 @@ Ejemplo, para `src/app_tile.rs`:
 ```rust
 use std::sync::Arc;
 
-use dokka_ui::app_tile::app_tile;
-use dokka_ui::scene::{Bitmap, Color, Icon, IconImage, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::app_tile::app_tile;
+use dokka_scene::{Bitmap, Color, Icon, IconImage, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // El icono de partida: un cuadro naranja, en BGRA premultiplicado.
@@ -4882,9 +4978,11 @@ pub fn app_tile(source: &Bitmap, theme: &Theme) -> Option<Bitmap>
 
 Buscador del sistema: barra, accesos rápidos y resultados con filtros.
 
-`use dokka_ui::spotlight;`
+Instalar: `dokka add spotlight`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-liquid, dokka-scene, dokka-theme, dokka-search-field (todo llega con dokka-ui).
+`use crate::components::ui::spotlight;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-liquid, dokka-scene, dokka-theme, dokka-search-field (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -4908,9 +5006,9 @@ Solo está en su demo web (demos/spotlight/src):
 Ejemplo, para `src/spotlight.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::spotlight::{SpotlightIcons, SpotlightProps, spotlight_panel, spotlight_size};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::spotlight::{SpotlightIcons, SpotlightProps, spotlight_panel, spotlight_size};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = SpotlightProps {
@@ -5017,9 +5115,11 @@ pub fn spotlight_hit(bounds: Rect, x: f32, y: f32, props: &SpotlightProps) -> Op
 
 Alerta sobre una ventana, con botones en cápsula, casilla y campo de contraseña. Estilos: Confirmar, Destructiva, Contraseña.
 
-`use dokka_ui::alert;`
+Instalar: `dokka add alert`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-checkbox, dokka-text-field (todo llega con dokka-ui).
+`use crate::components::ui::alert;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme, dokka-liquid, dokka-checkbox, dokka-text-field (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -5045,9 +5145,9 @@ Solo está en su demo web (demos/alert/src):
 Ejemplo, para `src/alert.rs`:
 
 ```rust
-use dokka_ui::alert::{AlertButton, AlertProps, AlertRole, alert};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::alert::{AlertButton, AlertProps, AlertRole, alert, alert_glass};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let buttons = [
@@ -5078,8 +5178,9 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // El ancho de cada texto lo sabe quien pinta; aquí va una estimación.
     let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
     let parts = alert(theme, &props, window, 0.0, &measure);
-    scene.flat_panels.push(parts.dim);
-    scene.flat_panels.push(parts.glass);
+    // El oscurecido va antes que el cristal; el cristal es del motor, no un panel plano.
+    scene.panels.push(parts.dim);
+    scene.glass.push(alert_glass(&parts, false));
     scene.icons.extend(parts.icons);
     scene.texts.extend(parts.texts);
     for (panel, text) in parts.buttons {
@@ -5163,6 +5264,8 @@ impl<'a> AlertButton<'a> {
     pub const fn new(label: &'a str, role: AlertRole) -> Self
 }
 
+pub fn alert_glass(parts: &AlertParts, dark: bool) -> GlassPanel
+
 pub fn alert_key(buttons: &[AlertButton], key: &str) -> Option<usize>
 
 pub fn alert(theme: &Theme, props: &AlertProps, window: Rect, shift: f32, measure: &Measure) -> AlertParts
@@ -5178,9 +5281,11 @@ pub const ALERT_RADIUS: f32;
 
 Hoja de cristal que cuelga de una ventana para una tarea corta: guardar, ver novedades o seguir unos pasos. También sube desde abajo. Estilos: Guardar, Novedades, Pasos, Inferior.
 
-`use dokka_ui::sheet;`
+Instalar: `dokka add sheet`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-checkbox, dokka-dropdown-list, dokka-switch, dokka-text-field (todo llega con dokka-ui).
+`use crate::components::ui::sheet;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme, dokka-liquid, dokka-checkbox, dokka-dropdown-list, dokka-switch, dokka-text-field (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -5206,9 +5311,11 @@ Solo está en su demo web (demos/sheet/src):
 Ejemplo, para `src/sheet.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::sheet::{SheetButton, SheetItem, SheetPlace, SheetProps, SheetRole, sheet};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::sheet::{
+    SheetButton, SheetItem, SheetPlace, SheetProps, SheetRole, sheet, sheet_glass,
+};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let items = [SheetItem::Check {
@@ -5239,8 +5346,8 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     };
     let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
     let parts = sheet(theme, &props, window, &measure);
-    scene.flat_panels.push(parts.dim);
-    scene.flat_panels.push(parts.glass);
+    scene.panels.push(parts.dim);
+    scene.glass.push(sheet_glass(&parts, false));
     scene.icons.extend(parts.icons);
     scene.texts.extend(parts.texts);
     for (panel, mark, text) in parts.marks {
@@ -5386,6 +5493,8 @@ impl<'a> SheetButton<'a> {
     pub const fn new(label: &'a str, role: SheetRole) -> Self
 }
 
+pub fn sheet_glass(parts: &SheetParts, dark: bool) -> GlassPanel
+
 pub fn sheet_key(buttons: &[SheetButton], key: &str) -> Option<usize>
 
 pub fn sheet(theme: &Theme, props: &SheetProps, window: Rect, measure: &Measure) -> SheetParts
@@ -5403,9 +5512,11 @@ pub const SHEET_RADIUS: f32;
 
 Notificación de cristal que llega por la derecha, con acciones, respuesta y grupos apilados. Estilos: Banner, Con acciones, Apiladas, Brotar.
 
-`use dokka_ui::notification;`
+Instalar: `dokka add notification`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-liquid, dokka-text-field (todo llega con dokka-ui).
+`use crate::components::ui::notification;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme, dokka-liquid, dokka-text-field (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -5432,9 +5543,9 @@ Solo está en su demo web (demos/notification/src):
 Ejemplo, para `src/notification.rs`:
 
 ```rust
-use dokka_ui::notification::{NotificationProps, notification};
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
+use crate::components::ui::notification::{NotificationProps, notification, notification_glass};
+use dokka_scene::Scene;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = NotificationProps {
@@ -5451,7 +5562,7 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     };
     let measure = |text: &str, size: f32, _bold: bool| text.chars().count() as f32 * size * 0.5;
     let parts = notification(theme, &props, 10.0, 10.0, &measure);
-    scene.flat_panels.push(parts.glass);
+    scene.glass.push(notification_glass(&parts));
     scene.icons.push(parts.icon);
     scene.texts.extend(parts.texts);
 }
@@ -5579,6 +5690,8 @@ impl NotificationRippleFrame {
     pub fn at(&self, dx: f32, dy: f32) -> NotificationRippleSample
 }
 
+pub fn notification_glass(parts: &NotificationParts) -> GlassPanel
+
 pub const NOTIFICATION_RIPPLE_REACH: f32;
 
 pub fn notification_stack(heights: &[f32], open: f32) -> Vec<NotificationSlot>
@@ -5600,9 +5713,11 @@ pub const NOTIFICATION_RADIUS: f32;
 
 Ayuda al dejar el ratón quieto, consejo con cierre y la etiqueta con nombre del Dock. Estilos: Ayuda, Consejo, Dock.
 
-`use dokka_ui::tooltip;`
+Instalar: `dokka add tooltip`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::tooltip;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -5623,14 +5738,14 @@ Solo está en su demo web (demos/tooltip/src):
 Ejemplo, para `src/tooltip.rs`:
 
 ```rust
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
-use dokka_ui::tooltip::help_tag;
+use dokka_scene::Scene;
+use dokka_theme::Theme;
+use crate::components::ui::tooltip::{help_tag, help_tag_glass};
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // Texto, ancho del texto, cursor, borde inferior del control y ancho de pantalla.
     let tag = help_tag(theme, "Guardar los cambios", 130.0, 120.0, 40.0, 800.0);
-    scene.flat_panels.push(tag.panel);
+    scene.glass.push(help_tag_glass(&tag));
     scene.texts.push(tag.text);
 }
 ```
@@ -5667,6 +5782,8 @@ pub fn help_tag(theme: &Theme, content: &str, text_width: f32, pointer_x: f32, c
 
 pub const HELP_DELAY: f32;
 
+pub fn help_tag_glass(tag: &HelpTag) -> GlassPanel
+
 pub fn tip_above(anchor: Rect, lines: usize, screen_width: f32) -> Tip
 
 pub fn tip_below(anchor: Rect, lines: usize, screen_width: f32) -> Tip
@@ -5690,9 +5807,11 @@ pub fn tooltip_side(theme: &Theme, text: &str, center_y: f32, target_side: f32, 
 
 Menú contextual con punta y submenús, como el de la línea del Dock.
 
-`use dokka_ui::menu_panel;`
+Instalar: `dokka add menu_panel`
 
-Para dejarlo funcionando. Depende de: dokka-icons, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::menu_panel;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-icons, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -5716,9 +5835,9 @@ Solo está en su demo web (demos/menu_panel/src):
 Ejemplo, para `src/menu_panel.rs`:
 
 ```rust
-use dokka_ui::menu_panel::{MenuChecks, MenuChevrons, MenuRow, menu_overlay, menu_size};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::menu_panel::{MenuChecks, MenuChevrons, MenuRow, menu_overlay, menu_size};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let rows = [
@@ -5804,14 +5923,16 @@ pub fn menu_row_top(rows: &[MenuRow], bounds: Rect, index: usize) -> f32
 
 Un botón que se convierte en una lista corta de acciones. Estilos: Con iconos, Compacto.
 
-`use dokka_ui::dropdown_menu;`
+Instalar: `dokka add dropdown_menu`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::dropdown_menu;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
 - Al soltar sobre el botón, abre; `dropdown_menu_hit` da la fila y pulsar fuera cierra.
-- Para la gota guarda un `DropdownDrop`: `set(true)` o `set(false)` y `frame` para colocarla.
+- Para la gota guarda un `DropdownDrop`: `set(true)` o `set(false)`, `tick` en cada fotograma y `frame` para calcularla; `dropdown_morph(&menu, &frame)` la convierte en dos capas, el cristal (`scene.overlay`) y las acciones (`scene.submenu`). Ejemplo animado: `cargo run -p dokka-ui --example gota`.
 - En cada `Frame`, llama a `tick` y pide más fotogramas solo mientras devuelva `true`.
 - Con las flechas, `dropdown_menu_next`.
 - La ventana de la librería no avisa del teclado: tu app lee las teclas por su cuenta.
@@ -5819,11 +5940,11 @@ Tu app conecta:
 El pintor necesita:
 
 - Es una `Overlay`: va en `scene.overlay`, donde solo cabe una (y un submenú).
-- El pintor de Windows aún no dibuja este contorno propio. En Windows el menú se ve rectangular redondeado, sin la gota.
+- El pintor de Windows dibuja la gota con su contorno fundido. Mientras brota, las acciones se recortan al contorno de la gota, pero no se inclinan ni se desenfocan.
 
 Solo está en su demo web (demos/dropdown_menu/src):
 
-- El pintado de la gota: recorte con su contorno, inclinación, escala, opacidad y desenfoque del contenido y del botón (`compact.rs`). El cálculo (`DropdownDrop`) sí está en la librería.
+- El recorte de las acciones al contorno de la gota, su inclinación y su desenfoque (`compact.rs`). El contorno, el cristal, la escala y la opacidad sí están en la librería (`DropdownDrop` y `dropdown_morph`).
 - La flexión al pulsar: crece a 1,025 con un suavizado de 0,04 s y cede al arrastrar como mucho 7 puntos, con resistencia 0,12.
 - El resaltado que se desliza hasta la fila: suavizado de 0,025 s.
 - El botón y lo que lleva, con colores para claro y oscuro (`paint.rs`).
@@ -5834,9 +5955,9 @@ Solo está en su demo web (demos/dropdown_menu/src):
 Ejemplo, para `src/dropdown_menu.rs`:
 
 ```rust
-use dokka_ui::dropdown_menu::{DropdownRow, DropdownStyle, dropdown_menu, dropdown_menu_size};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::dropdown_menu::{DropdownRow, DropdownStyle, dropdown_menu, dropdown_menu_size};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let rows = [
@@ -5865,7 +5986,7 @@ Tipos y firmas:
 
 - Crea las filas con `DropdownRow::item` y márcalas con `icon` o `destructive`; añade `Separator` entre grupos.
 - Coloca con `dropdown_menu_bounds`, dibuja con `dropdown_menu` y resuelve con `dropdown_menu_hit`; `dropdown_menu_next` sirve para las flechas.
-- Para la animación de gota guarda un `DropdownDrop` y llama a `tick`.
+- Para la animación de gota guarda un `DropdownDrop`, llama a `tick` en cada fotograma y pasa `frame` a `dropdown_morph`: devuelve el cristal para `scene.overlay` y las acciones para `scene.submenu`. Los iconos de las acciones están en `dokka-icons` (`action_rename_icon`, `action_delete_icon`…).
 - Pocas acciones y con nombre corto; la peligrosa al final.
 
 ```rust
@@ -5885,6 +6006,11 @@ pub struct DropFrame {
 
 pub struct DropdownDrop {
     // …campos privados
+}
+
+pub struct DropdownMorph {
+    pub glass: Overlay,
+    pub content: Overlay,
 }
 
 pub enum DropdownStyle {
@@ -5926,6 +6052,8 @@ pub fn dropdown_menu_hit(style: DropdownStyle, rows: &[DropdownRow], bounds: Rec
 
 pub fn dropdown_menu_next(rows: &[DropdownRow], current: Option<usize>, down: bool) -> Option<usize>
 
+pub fn dropdown_morph(menu: &Overlay, frame: &DropFrame) -> DropdownMorph
+
 pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[DropdownRow], highlighted: Option<usize>) -> Overlay
 ```
 
@@ -5933,9 +6061,11 @@ pub fn dropdown_menu(theme: &Theme, style: DropdownStyle, bounds: Rect, rows: &[
 
 Las ventanas de una app en una tarjeta que brota del Dock, con cerrar, fijar y música.
 
-`use dokka_ui::preview_card;`
+Instalar: `dokka add preview_card`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-icons, dokka-scene, dokka-theme, dokka-popover (todo llega con dokka-ui).
+`use crate::components::ui::preview_card;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-liquid, dokka-icons, dokka-scene, dokka-theme, dokka-popover (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -5957,9 +6087,9 @@ Solo está en su demo web (demos/preview_card/src):
 Ejemplo, para `src/preview_card.rs`:
 
 ```rust
-use dokka_ui::preview_card::{PreviewWindow, WindowButtonIcons, preview_card, preview_size};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::preview_card::{PreviewWindow, WindowButtonIcons, preview_card, preview_size};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // `window` es el identificador de la ventana de la que se muestra la miniatura.
@@ -6081,9 +6211,11 @@ pub fn window_button_areas(bounds: Rect, index: usize) -> [Rect; 2]
 
 Ventana emergente con una punta que señala lo que la abre; se cierra al pulsar fuera y se despega arrastrándola.
 
-`use dokka_ui::popover;`
+Instalar: `dokka add popover`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::popover;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6106,9 +6238,9 @@ Solo está en su demo web (demos/popover/src):
 Ejemplo, para `src/popover.rs`:
 
 ```rust
-use dokka_ui::popover::{POPOVER_WIDTH, popover_detached, popover_panel};
-use dokka_ui::scene::{Scene, Size};
-use dokka_ui::theme::Theme;
+use crate::components::ui::popover::{POPOVER_WIDTH, popover_detached, popover_panel};
+use dokka_scene::{Scene, Size};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let size = Size {
@@ -6169,9 +6301,11 @@ pub fn text(theme: &Theme, content: String, center: (f32, f32), size: f32, is_bo
 
 Cabecera de página con icono, título y ayuda, que se puede cerrar.
 
-`use dokka_ui::page_header;`
+Instalar: `dokka add page_header`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-button (todo llega con dokka-ui).
+`use crate::components::ui::page_header;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-button (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6194,9 +6328,9 @@ Ejemplo, para `src/page_header.rs`:
 ```rust
 use std::sync::Arc;
 
-use dokka_ui::page_header::{PageHeader, page_header};
-use dokka_ui::scene::{Color, Drawing, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::page_header::{PageHeader, page_header};
+use dokka_scene::{Color, Drawing, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let header = PageHeader {
@@ -6245,9 +6379,11 @@ pub fn page_header(theme: &Theme, x: f32, y: f32, width: f32, header: &PageHeade
 
 Casilla con la opción elegida; el menú para cambiarla se abre encima.
 
-`use dokka_ui::dropdown_list;`
+Instalar: `dokka add dropdown_list`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::dropdown_list;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6269,9 +6405,9 @@ Solo está en su demo web (demos/dropdown_list/src):
 Ejemplo, para `src/dropdown_list.rs`:
 
 ```rust
-use dokka_ui::dropdown_list::{DROPDOWN_LIST_HEIGHT, dropdown_list_button};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::dropdown_list::{DROPDOWN_LIST_HEIGHT, dropdown_list_button};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let bounds = Rect {
@@ -6314,9 +6450,11 @@ pub fn dropdown_list_menu(theme: &Theme, bounds: Rect, props: &DropdownListProps
 
 Fecha y hora: calendario que se despliega, en la fila o desde el reloj, ruedas y campo con flechas. Estilos: Compacto, En línea, Calendario, Hora, Campo.
 
-`use dokka_ui::date_picker;`
+Instalar: `dokka add date_picker`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme, dokka-calendar-panel, dokka-date-stepper, dokka-switch, dokka-wheel-picker (todo llega con dokka-ui).
+`use crate::components::ui::date_picker;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme, dokka-calendar-panel, dokka-date-stepper, dokka-switch, dokka-wheel-picker (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6343,9 +6481,9 @@ Solo está en su demo web (demos/date_picker/src):
 Ejemplo, para `src/date_picker.rs`:
 
 ```rust
-use dokka_ui::date_picker::{ROW_HEIGHT, date_label, date_picker_card, date_picker_row};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::date_picker::{ROW_HEIGHT, date_label, date_picker_card, date_picker_row};
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let row = Rect {
@@ -6391,9 +6529,11 @@ pub const ROW_HEIGHT: f32;
 
 Ruedas que se arrastran, se lanzan y caen en una opción. Estilos: Hora, Fecha y hora.
 
-`use dokka_ui::wheel_picker;`
+Instalar: `dokka add wheel_picker`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::wheel_picker;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6415,9 +6555,9 @@ Solo está en su demo web (demos/wheel_picker/src):
 Ejemplo, para `src/wheel_picker.rs`:
 
 ```rust
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
-use dokka_ui::wheel_picker::{Wheel, WheelColumn, wheel_columns};
+use dokka_scene::Scene;
+use dokka_theme::Theme;
+use crate::components::ui::wheel_picker::{Wheel, WheelColumn, wheel_columns};
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let hours: Vec<String> = (0..24).map(|hour| format!("{hour:02}")).collect();
@@ -6489,9 +6629,11 @@ pub const WHEEL_HEIGHT: f32;
 
 La ventana de esquinas redondeadas donde va todo lo demás: semáforos, título, filo, sombra y estado inactivo. Estilos: Con barra, Solo título, Panel. Esquina: Tahoe, Golden Gate.
 
-`use dokka_ui::window;`
+Instalar: `dokka add window`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-window-controls (todo llega con dokka-ui).
+`use crate::components::ui::window;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-window-controls (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6513,10 +6655,10 @@ Solo está en su demo web (demos/window/src):
 Ejemplo, para `src/window.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::theme::Theme;
-use dokka_ui::window::{WindowCorner, WindowProps, WindowStyle, window};
-use dokka_ui::window_controls::TrafficButtons;
+use dokka_scene::{Rect, Scene};
+use dokka_theme::Theme;
+use crate::components::ui::window::{WindowCorner, WindowProps, WindowStyle, window};
+use crate::components::ui::window_controls::TrafficButtons;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let props = WindowProps {
@@ -6591,9 +6733,11 @@ pub fn window_hit(bounds: Rect, style: WindowStyle, x: f32, y: f32) -> Option<Wi
 
 Barra lateral con secciones que se pliegan, contadores y un segundo nivel; flotante, al borde de la ventana o fija a un lado. Estilos: Flotante, Al borde, Fijo. Contenido: Archivos, Notas, Ajustes.
 
-`use dokka_ui::sidebar;`
+Instalar: `dokka add sidebar`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::sidebar;`
+
+Para dejarlo funcionando. Depende de: dokka-glass, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6619,11 +6763,11 @@ Solo está en su demo web (demos/sidebar/src):
 Ejemplo, para `src/sidebar.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::sidebar::{
-    SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize, sidebar,
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::sidebar::{
+    SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize, sidebar, sidebar_glass,
 };
-use dokka_ui::theme::Theme;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let items = vec![SidebarItem {
@@ -6658,7 +6802,9 @@ pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
         height: 400.0,
     };
     let parts = sidebar(theme, window, 220.0, &props);
-    scene.flat_panels.push(parts.panel);
+    scene
+        .glass
+        .push(sidebar_glass(&parts, SidebarPlace::Edge, false));
     scene.flat_panels.extend(parts.highlights);
     scene.icons.extend(parts.icons);
     scene.texts.extend(parts.texts);
@@ -6726,6 +6872,10 @@ pub struct SidebarParts {
     pub content: f32,
 }
 
+pub fn sidebar_glass(parts: &SidebarParts, place: SidebarPlace, dark: bool) -> GlassPanel
+
+pub const WINDOW_RADIUS: f32;
+
 pub fn sidebar_step(sections: &[SidebarSection], selected: Option<usize>, forward: bool) -> Option<usize>
 
 pub fn sidebar_panel(theme: &Theme, window: Rect, width: f32, place: SidebarPlace) -> Panel
@@ -6741,9 +6891,11 @@ pub fn sidebar_hit(parts: &SidebarParts, x: f32, y: f32) -> Option<SidebarHit>
 
 Lista agrupada en tarjetas y tabla de columnas que se ordenan y se ensanchan, también como árbol. Estilos: Agrupada, Columnas, Árbol.
 
-`use dokka_ui::table;`
+Instalar: `dokka add table`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::table;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6768,9 +6920,9 @@ Solo está en su demo web (demos/table/src):
 Ejemplo, para `src/table.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::table::{Accessory, ListRow, ListSection, grouped_list};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::table::{Accessory, ListRow, ListSection, grouped_list};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let sections = [ListSection {
@@ -6902,9 +7054,11 @@ pub fn table_sort(rows: &mut [TableRow], column: usize, ascending: bool)
 
 Sube y baja un valor de paso en paso. De cristal, se deja jalar y repite al mantenerlo. Estilos: Mac, Horizontal.
 
-`use dokka_ui::stepper;`
+Instalar: `dokka add stepper`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::stepper;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -6927,9 +7081,9 @@ Solo está en su demo web (demos/stepper/src):
 Ejemplo, para `src/stepper.rs`:
 
 ```rust
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::stepper::{StepperProps, StepperStyle, stepper, stepper_size};
-use dokka_ui::theme::Theme;
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::stepper::{StepperProps, StepperStyle, stepper, stepper_size};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let (width, height) = stepper_size(StepperStyle::Horizontal);
@@ -7013,9 +7167,11 @@ pub fn stepper_step(value: i64, side: StepperSide, increment: i64, range: (i64, 
 
 Mostrar y ocultar detalles: triángulo con texto, botón de cristal que amplía un diálogo y grupos que se abren. Estilos: Triángulo, Botón, Grupos.
 
-`use dokka_ui::disclosure;`
+Instalar: `dokka add disclosure`
 
-Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::disclosure;`
+
+Para dejarlo funcionando. Depende de: dokka-liquid, dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -7037,9 +7193,9 @@ Solo está en su demo web (demos/disclosure/src):
 Ejemplo, para `src/disclosure.rs`:
 
 ```rust
-use dokka_ui::disclosure::disclosure_triangle;
-use dokka_ui::scene::Scene;
-use dokka_ui::theme::Theme;
+use crate::components::ui::disclosure::disclosure_triangle;
+use dokka_scene::Scene;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     // `open` va de 0 (cerrado) a 1 (abierto).
@@ -7080,9 +7236,11 @@ pub const GROUP_HEADER: f32;
 
 Casilla de color con muestras rápidas en un globo de cristal o la ventana de colores con rueda, deslizadores y lápices. Estilos: Muestras, Selector.
 
-`use dokka_ui::color_well;`
+Instalar: `dokka add color_well`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-popover (todo llega con dokka-ui).
+`use crate::components::ui::color_well;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-popover (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -7106,9 +7264,9 @@ Solo está en su demo web (demos/color_well/src):
 Ejemplo, para `src/color_well.rs`:
 
 ```rust
-use dokka_ui::color_well::{Layer, WELL_HEIGHT, WELL_WIDTH, WellState, color_well};
-use dokka_ui::scene::{Color, Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::color_well::{Layer, WELL_HEIGHT, WELL_WIDTH, WellState, color_well};
+use dokka_scene::{Color, Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let state = WellState {
@@ -7255,9 +7413,11 @@ pub fn color_wheel(side: u32, brightness: f32) -> Arc<Bitmap>
 
 Casilla donde se escribe lo que se quiera o se elige de una lista, con autocompletado. Estilos: Lista, Autocompletar.
 
-`use dokka_ui::combo_box;`
+Instalar: `dokka add combo_box`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-text-field (todo llega con dokka-ui).
+`use crate::components::ui::combo_box;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme, dokka-text-field (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -7281,10 +7441,10 @@ Solo está en su demo web (demos/combo_box/src):
 Ejemplo, para `src/combo_box.rs`:
 
 ```rust
-use dokka_ui::combo_box::{COMBO_HEIGHT, ComboProps, combo_box};
-use dokka_ui::scene::{Rect, Scene};
-use dokka_ui::text_field::TextEdit;
-use dokka_ui::theme::Theme;
+use crate::components::ui::combo_box::{COMBO_HEIGHT, ComboProps, combo_box};
+use dokka_scene::{Rect, Scene};
+use crate::components::ui::text_field::TextEdit;
+use dokka_theme::Theme;
 
 pub fn ejemplo(theme: &Theme, scene: &mut Scene) {
     let edit = TextEdit::new("Madrid");
@@ -7364,9 +7524,11 @@ pub const COMBO_ROWS: usize;
 
 Desenfoque progresivo en el borde de una lista o cabecera.
 
-`use dokka_ui::gradual_blur;`
+Instalar: `dokka add gradual_blur`
 
-Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (todo llega con dokka-ui).
+`use crate::components::ui::gradual_blur;`
+
+Para dejarlo funcionando. Depende de: dokka-scene, dokka-theme (se instalan solos con dokka add).
 
 Tu app conecta:
 
@@ -7384,9 +7546,9 @@ Solo está en su demo web (demos/gradual_blur/src):
 Ejemplo, para `src/gradual_blur.rs`:
 
 ```rust
-use dokka_ui::gradual_blur::{GradualBlurProps, gradual_blur};
-use dokka_ui::scene::{BlurEdge, Color, Rect, Scene};
-use dokka_ui::theme::Theme;
+use crate::components::ui::gradual_blur::{GradualBlurProps, gradual_blur};
+use dokka_scene::{BlurEdge, Color, Rect, Scene};
+use dokka_theme::Theme;
 
 pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
     let veil = gradual_blur(GradualBlurProps {
@@ -7403,7 +7565,7 @@ pub fn ejemplo(_theme: &Theme, scene: &mut Scene) {
     });
     // El resultado describe el desenfoque; lo aplica el pintor que sepa hacerlo
     // (el de Windows de la librería no desenfoca dentro de una ventana).
-    scene.flat_panels.push(dokka_ui::scene::Panel {
+    scene.flat_panels.push(dokka_scene::Panel {
         bounds: veil.bounds,
         corner_radius: 0.0,
         border_width: 0.0,

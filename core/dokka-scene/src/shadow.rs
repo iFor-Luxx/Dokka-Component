@@ -13,6 +13,13 @@ pub struct Shadow {
     pub offset: (f32, f32),
 }
 
+/// La sombra de una gota de cristal suelta (el menú de la barra, un panel flotante).
+pub const DROP_SHADOW: Shadow = Shadow {
+    color: crate::Color::rgba(0, 0, 0, 70),
+    blur: 30.0,
+    offset: (0.0, 12.0),
+};
+
 /// Sombra distinta para la pieza cuyo cristal tiene exactamente estos límites.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LiftShadow {

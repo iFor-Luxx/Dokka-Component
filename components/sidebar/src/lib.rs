@@ -7,10 +7,12 @@
 //! [`sidebar_step`] mueve la elección con las flechas. No guarda estado: tu
 //! aplicación le dice qué está abierto, elegido y desplazado.
 
+mod glass;
 mod keys;
 mod props;
 mod view;
 
+pub use glass::{WINDOW_RADIUS, sidebar_glass};
 pub use keys::sidebar_step;
 pub use props::{SidebarHit, SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize};
 pub use view::{SidebarParts, sidebar, sidebar_hit, sidebar_panel, sidebar_search_bounds};

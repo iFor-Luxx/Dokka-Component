@@ -86,9 +86,11 @@ fn overlay(panel: Panel) -> Overlay {
         panel,
         highlight: None,
         tiles: Vec::new(),
-        panel_shadow: None,
+        panel_shadow: Some(dokka_scene::DROP_SHADOW),
         tile_shadow: None,
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: None,
         pill: None,
         flat_panels: Vec::new(),
         dividers: Vec::new(),
@@ -105,6 +107,7 @@ fn overlay(panel: Panel) -> Overlay {
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }
 

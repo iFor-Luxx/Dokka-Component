@@ -13,7 +13,7 @@
   En web tienes miles de librerías UI. En Windows + Rust no hay nada: todo toca crearlo de cero. Dokka Components UI es esa pieza que falta: interruptores, deslizadores, dock, spotlight, centro de control, ventanas, tablas y más, con Liquid Glass y movimiento elástico. Sin webview, sin runtime.
 </p>
 
-<h3 align="center"><code>dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }</code></h3>
+<h3 align="center"><code>dokka add switch</code></h3>
 
 <p align="center">
   <img src="./Frame%203.webp" alt="Dokka Components UI en acción" width="960" />
@@ -21,7 +21,7 @@
 
 ## Cómo funciona
 
-La librería pone la interfaz y tu aplicación pone la lógica. Los componentes se importan y se usan tal cual: no se copian, no se redibujan y no conocen el núcleo de tu app. Reciben datos, los muestran y dicen qué se pulsó.
+La librería pone la interfaz y tu aplicación pone la lógica. Cada componente se instala por separado con `dokka add`, en `src/components/ui/` de tu proyecto, y se usa tal cual: no se edita, no se crea otro en su lugar y no se borra. No conocen el núcleo de tu app: reciben datos, los muestran y dicen qué se pulsó. Así todos tus proyectos usan los mismos componentes.
 
 El ejemplo [`dokka-ui/examples/separado`](./dokka-ui/examples/separado) lo muestra en tres archivos: la lógica, la interfaz y el que las conecta.
 
@@ -38,11 +38,11 @@ La Skill está en https://dokkaui.pages.dev/skill/dokka-ui/SKILL.md.
 
 ## Características
 
-- **Una sola línea.** Se añade como dependencia y las mejoras llegan al subir la etiqueta.
+- **Un comando por componente.** `dokka add <nombre>` lo copia a `src/components/ui/<nombre>/`, con los componentes de los que depende.
 - **Sin dependencias pesadas.** Un componente solo conoce el núcleo (`dokka-scene`, `dokka-theme`, `dokka-model`, `dokka-icons`) y, si lo necesita, otro componente declarado en su `Cargo.toml`.
 - **Teclado y foco incluidos.** Varios componentes traen funciones de ayuda (`table_step`, `sidebar_step`, `alert_key`, `sheet_key`…); el foco y los lectores los pone tu aplicación.
 - **Motor líquido.** `dokka-liquid` da movimiento elástico y aspecto de cristal a cualquier pieza (`Liquid`, `Glide`, `Lens`, `Swell`…), reutilizable fuera de los componentes.
-- **Solo lo que necesitas.** Usas solo lo que importas, del interruptor suelto a las ventanas completas.
+- **Solo lo que necesitas.** Instalas solo lo que usas, del interruptor suelto a las ventanas completas.
 
 ## Componentes
 
@@ -59,18 +59,35 @@ La Skill está en https://dokkaui.pages.dev/skill/dokka-ui/SKILL.md.
 
 ## Instalación
 
-Requiere Rust 1.88 o superior (edición 2024). La app añade una línea: no copia ni modifica componentes.
+Requiere Rust 1.88 o superior (edición 2024). Cada componente se instala por separado y se usa tal cual.
 
-**1. Añade la línea.** La etiqueta fija la versión: nada cambia hasta que la subas.
+**1. Instala el comando.**
 
-```toml
-[dependencies]
-dokka-ui = { git = "https://github.com/iFor-Luxx/Dokka-Component.git", tag = "v0.1.0" }
+```bash
+cargo install --git https://github.com/iFor-Luxx/Dokka-Component.git dokka
 ```
 
-**2. Importa lo que uses.** Cada componente es un módulo (`dokka_ui::switch`, `dokka_ui::button`…). La base está en `scene`, `theme`, `icons`, `model` y `liquid`; el pintor y las ventanas de Windows, en `win`. Las pantallas `dock` y `menubar` se activan con `features = ["screens"]`.
+**2. Prepara tu proyecto.** En la carpeta del proyecto, crea `src/components/ui/`, añade la base al `Cargo.toml` (escena, tema, iconos, modelos, motor líquido y el pintor de Windows) y deja un `AGENTS.md` con las reglas de uso.
 
-**3. Píntalo en Windows.** Un componente describe qué dibujar: una `Scene` (se pinta tal cual), un `Overlay` (va en `scene.overlay`) o piezas sueltas que se suman a la escena (los paneles planos, en `flat_panels`). La ventana y el pintor se usan así:
+```bash
+dokka init
+```
+
+**3. Añade los componentes.** Si uno depende de otros, se instalan solos. Para recibir una versión nueva se vuelve a instalar con `--overwrite`, que reemplaza la carpeta entera: por eso no se edita.
+
+```bash
+dokka add switch
+```
+
+Cada componente queda como un módulo de tu proyecto (`crate::components::ui::switch`). La base se importa de sus crates (`dokka_scene`, `dokka_theme`, `dokka_icons`, `dokka_model`, `dokka_liquid`) y el pintor, de `dokka_win_composition`, `dokka_win_surface` y `dokka_win_text`.
+
+## Reglas
+
+- No edites, crees ni borres componentes: lo que hay en `src/components/ui/` se usa tal cual.
+- Si falta un componente, o a uno le falta algo, avisa para que se añada a la librería; no lo escribas en tu app.
+- La interfaz no conoce la lógica ni el núcleo de tu proyecto: recibe datos y devuelve acciones. La lógica no importa nada de `src/components/ui/`.
+
+**4. Píntalo en Windows.** Un componente describe qué dibujar: una `Scene` (se pinta tal cual), un `Overlay` (va en `scene.overlay`) o piezas sueltas que se suman a la escena (los paneles planos, en `flat_panels`). La ventana y el pintor se usan así:
 
 ```rust
 let mut window = InstallerWindow::create()?;
@@ -81,7 +98,7 @@ let mut renderer = InstallerRenderer::attach(
     window.raw(),
     window.scale(),
     typography::FONT_FAMILY,
-    dokka_ui::icons::LUCIDE_FONT_BYTES,
+    dokka_icons::LUCIDE_FONT_BYTES,
     &InstallerPhoto::solid(BACKGROUND, WIDTH, HEIGHT, RADIUS),
     &InstallerEntryData::none(),
 )?;
@@ -102,7 +119,9 @@ cargo run -p dokka-ui --example ventana
 ```text
 core/                base compartida: scene, model, theme, icons, liquid
 components/<nombre>/ un crate por componente, con su Cargo.toml
-dokka-ui/            la entrada única para usarla como dependencia
+cli/                 el comando dokka: init, add y list
+mcp/                 el servidor MCP para asistentes de IA
+dokka-ui/            los ejemplos que se compilan y salen en la documentación
 render/              pintores de referencia (web sobre canvas, Windows nativo)
 ```
 

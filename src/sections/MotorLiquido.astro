@@ -1,11 +1,11 @@
 ---
 import { InstallCommand } from "@/components/blocks/InstallCommand"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { repositorio } from "@/data/instalacion"
+import { aProyecto, repositorio } from "@/data/instalacion"
 import { motorLiquido } from "@/data/sitio"
 import ejemplo from "/core/dokka-liquid/examples/uso.rs?raw"
 
-const codigo = [{ id: "uso", label: "uso.rs", cmd: ejemplo.trim().replaceAll("dokka_liquid", "dokka_ui::liquid").replaceAll("dokka_scene", "dokka_ui::scene").replaceAll("dokka_theme", "dokka_ui::theme") }]
+const codigo = [{ id: "uso", label: "uso.rs", cmd: aProyecto(ejemplo.trim()) }]
 ---
 
 <section id="motor-liquido" class="flex scroll-mt-24 flex-col gap-5">
@@ -16,7 +16,7 @@ const codigo = [{ id: "uso", label: "uso.rs", cmd: ejemplo.trim().replaceAll("do
 
   <h3 class="mt-4 text-base font-semibold">Úsalo en tu app</h3>
   <p class="text-muted-foreground">
-    Viene con la librería, en <code class="font-mono text-sm">dokka_ui::liquid</code>. Tu aplicación guarda un <code class="font-mono text-sm">Liquid</code> por pieza, le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
+    Viene con la base de la librería, en <code class="font-mono text-sm">dokka_liquid</code>, que deja <code class="font-mono text-sm">dokka init</code>. Tu aplicación guarda un <code class="font-mono text-sm">Liquid</code> por pieza, le avisa del ratón y en cada fotograma coloca con él lo que va a dibujar.
   </p>
   <InstallCommand client:load comandos={codigo} language="rust" />
 

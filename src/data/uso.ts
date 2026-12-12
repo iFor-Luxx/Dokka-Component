@@ -300,7 +300,7 @@ export const uso: Record<string, Uso> = {
     como: [
       "Crea las filas con `DropdownRow::item` y márcalas con `icon` o `destructive`; añade `Separator` entre grupos.",
       "Coloca con `dropdown_menu_bounds`, dibuja con `dropdown_menu` y resuelve con `dropdown_menu_hit`; `dropdown_menu_next` sirve para las flechas.",
-      "Para la animación de gota guarda un `DropdownDrop` y llama a `tick`.",
+      "Para la animación de gota guarda un `DropdownDrop`, llama a `tick` en cada fotograma y pasa `frame` a `dropdown_morph`: devuelve el cristal para `scene.overlay` y las acciones para `scene.submenu`. Los iconos de las acciones están en `dokka-icons` (`action_rename_icon`, `action_delete_icon`…).",
       "Pocas acciones y con nombre corto; la peligrosa al final.",
     ],
   },
@@ -580,7 +580,7 @@ export const uso: Record<string, Uso> = {
     como: [
       "Dibuja con `settings_window`, que devuelve un `SettingsWindow`; `hit` dice qué control hay en cada punto.",
       "Guarda tú los valores y vuelve a dibujar al cambiarlos.",
-      "Al copiarla al proyecto puedes quitar o cambiar páginas.",
+      "Elige qué páginas muestra con los datos que le pasas; no se edita el componente.",
     ],
   },
   setup_wizard: {

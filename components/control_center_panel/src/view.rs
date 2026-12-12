@@ -112,6 +112,8 @@ pub fn control_center_panel(
             offset: (0.0, measures::SHADOW_OFFSET_Y),
         }),
         lift_shadow: lift_shadow(theme, &layout, props.lifted),
+        glass: None,
+        tile_glass: Some(dokka_glass::presets::CONTROL),
         pill: None,
         highlight: None,
         flat_panels: pieces.flats,
@@ -129,6 +131,7 @@ pub fn control_center_panel(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }
 

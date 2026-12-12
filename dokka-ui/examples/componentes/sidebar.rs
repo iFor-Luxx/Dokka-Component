@@ -1,6 +1,6 @@
 use dokka_ui::scene::{Rect, Scene};
 use dokka_ui::sidebar::{
-    SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize, sidebar,
+    SidebarItem, SidebarPlace, SidebarProps, SidebarSection, SidebarSize, sidebar, sidebar_glass,
 };
 use dokka_ui::theme::Theme;
 
@@ -37,7 +37,9 @@ pub(crate) fn ejemplo(theme: &Theme, scene: &mut Scene) {
         height: 400.0,
     };
     let parts = sidebar(theme, window, 220.0, &props);
-    scene.flat_panels.push(parts.panel);
+    scene
+        .glass
+        .push(sidebar_glass(&parts, SidebarPlace::Edge, false));
     scene.flat_panels.extend(parts.highlights);
     scene.icons.extend(parts.icons);
     scene.texts.extend(parts.texts);

@@ -146,6 +146,7 @@ fn base(theme: &Theme, window: Rect) -> Scene {
             offset: (0.0, measures::SHADOW_OFFSET_Y),
         }),
         panels: Vec::new(),
+        glass: Vec::new(),
         flat_panels: Vec::new(),
         highlight: None,
         dividers: Vec::new(),

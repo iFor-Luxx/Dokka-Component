@@ -45,10 +45,10 @@ pub(crate) fn components() -> Vec<Component> {
     for block in text.split("\n### ").skip(1) {
         // El último componente de una familia acaba donde empieza la siguiente.
         let block = block.split("\n## ").next().unwrap_or(block).trim();
-        let Some(slug) = block
-            .lines()
-            .find_map(|line| line.strip_prefix("`use dokka_ui::")?.strip_suffix(";`"))
-        else {
+        let Some(slug) = block.lines().find_map(|line| {
+            line.strip_prefix("`use crate::components::ui::")?
+                .strip_suffix(";`")
+        }) else {
             continue;
         };
         let mut lines = block.lines().filter(|line| !line.is_empty());
@@ -64,33 +64,39 @@ pub(crate) fn components() -> Vec<Component> {
     found
 }
 
-/// La línea de `Cargo.toml`, con las pantallas activadas para que valga todo.
-fn dependency() -> Option<String> {
-    let line = llms()
-        .lines()
-        .find(|line| line.starts_with("dokka-ui = {"))?
-        .to_owned();
-    if line.contains("features") {
-        return Some(line);
+/// El código de la librería, escrito para un proyecto con los componentes instalados:
+/// la base son sus crates y cada componente vive en `components/ui/`.
+fn to_project(code: &str) -> String {
+    let mut text = code.replace("\r\n", "\n");
+    for (from, to) in [
+        ("dokka_ui::win::composition", "dokka_win_composition"),
+        ("dokka_ui::win::surface", "dokka_win_surface"),
+        ("dokka_ui::win::text", "dokka_win_text"),
+        ("dokka_ui::scene", "dokka_scene"),
+        ("dokka_ui::theme", "dokka_theme"),
+        ("dokka_ui::icons", "dokka_icons"),
+        ("dokka_ui::model", "dokka_model"),
+        ("dokka_ui::liquid", "dokka_liquid"),
+        ("dokka_ui::", "crate::components::ui::"),
+        ("`dokka_ui`", "`components::ui`"),
+    ] {
+        text = text.replace(from, to);
     }
-    let open = line.strip_suffix('}')?.trim_end();
-    Some(format!("{open}, features = [\"screens\"] }}"))
+    text
 }
 
-/// Los archivos de una app nueva: ruta y contenido.
-pub(crate) fn base_project(name: &str) -> Option<[(&'static str, String); 4]> {
+/// Los archivos de una app nueva: ruta y contenido. Las dependencias y el componente de
+/// ejemplo los añade `dokka` después.
+pub(crate) fn base_project(name: &str) -> [(&'static str, String); 4] {
     let manifest = format!(
-        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n\
-         [dependencies]\n{}\n\n[workspace]\n",
-        dependency()?
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\n\n[workspace]\n"
     );
-    let file = |text: &str| text.replace("\r\n", "\n");
-    Some([
+    [
         ("Cargo.toml", manifest),
-        ("src/app_core.rs", file(APP_CORE)),
-        ("src/ui.rs", file(UI)),
-        ("src/main.rs", file(MAIN)),
-    ])
+        ("src/app_core.rs", to_project(APP_CORE)),
+        ("src/ui.rs", to_project(UI)),
+        ("src/main.rs", to_project(MAIN)),
+    ]
 }
 
 #[cfg(test)]
@@ -114,9 +120,10 @@ mod tests {
     #[test]
     fn rules_and_project_are_complete() {
         let rules = rules();
-        assert!(rules.contains("Usa los componentes tal cual"));
+        assert!(rules.contains("No edites, crees ni borres componentes"));
         assert!(rules.contains("Reglas"));
         let files = base_project("mi-app");
-        assert!(files.is_some_and(|files| files[0].1.contains("features = [\"screens\"]")));
+        assert!(files[2].1.contains("crate::components::ui::switch"));
+        assert!(files.iter().all(|(_, text)| !text.contains("dokka_ui")));
     }
 }

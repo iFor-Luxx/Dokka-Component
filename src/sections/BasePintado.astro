@@ -1,0 +1,22 @@
+---
+import { InstallCommand } from "@/components/blocks/InstallCommand"
+import { pintado } from "@/data/arquitectura"
+
+const diagrama = [{ id: "pintado", label: "Del componente a la pantalla", cmd: pintado.diagrama }]
+---
+
+<section id="base-y-pintado" class="flex scroll-mt-24 flex-col gap-5">
+  <h2 class="font-serif text-3xl tracking-tight">Base y pintado</h2>
+  <p class="text-muted-foreground">{pintado.resumen}</p>
+  <InstallCommand client:load comandos={diagrama} language="text" lines={45} />
+
+  <h3 class="mt-4 text-base font-semibold">Qué pasa en cada fotograma</h3>
+  <ol class="flex list-decimal flex-col gap-2 pl-5 text-muted-foreground">
+    {pintado.pasos.map((p) => <li>{p}</li>)}
+  </ol>
+
+  <h3 class="mt-4 text-base font-semibold">Reglas del pintado</h3>
+  <ul class="flex list-disc flex-col gap-2 pl-5 text-muted-foreground">
+    {pintado.reglas.map((r) => <li>{r}</li>)}
+  </ul>
+</section>

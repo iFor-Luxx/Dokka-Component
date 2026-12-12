@@ -82,6 +82,8 @@ pub fn gallery_panel(
         }),
         tile_shadow: None,
         lift_shadow: None,
+        glass: Some(dokka_glass::presets::DROP),
+        tile_glass: None,
         pill: None,
         highlight: None,
         flat_panels: flats,
@@ -104,6 +106,7 @@ pub fn gallery_panel(
         origin: (0.0, 0.0),
         liquid: Vec::new(),
         fused: Vec::new(),
+        content_clip: None,
     }
 }
 

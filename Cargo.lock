@@ -23,6 +23,7 @@ name = "dokka-alert"
 version = "0.1.0"
 dependencies = [
  "dokka-checkbox",
+ "dokka-glass",
  "dokka-liquid",
  "dokka-scene",
  "dokka-text-field",
@@ -49,6 +50,7 @@ dependencies = [
 name = "dokka-background-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-model",
  "dokka-scene",
  "dokka-theme",
@@ -58,6 +60,7 @@ dependencies = [
 name = "dokka-battery-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-model",
  "dokka-scene",
@@ -113,6 +116,7 @@ dependencies = [
 name = "dokka-control-center-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-liquid",
  "dokka-model",
@@ -126,6 +130,7 @@ name = "dokka-control-gallery"
 version = "0.1.0"
 dependencies = [
  "dokka-control-center-panel",
+ "dokka-glass",
  "dokka-model",
  "dokka-scene",
  "dokka-search-field",
@@ -826,6 +831,7 @@ version = "0.1.0"
 dependencies = [
  "dokka-demo-dropdown-menu",
  "dokka-dropdown-menu",
+ "dokka-icons",
  "dokka-liquid",
  "dokka-model",
  "dokka-scene",
@@ -914,6 +920,7 @@ dependencies = [
 name = "dokka-dropdown-list"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -922,9 +929,14 @@ dependencies = [
 name = "dokka-dropdown-menu"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-scene",
  "dokka-theme",
 ]
+
+[[package]]
+name = "dokka-glass"
+version = "0.1.0"
 
 [[package]]
 name = "dokka-gradual-blur"
@@ -947,6 +959,7 @@ dependencies = [
 name = "dokka-language-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-scene",
  "dokka-theme",
@@ -970,6 +983,7 @@ dependencies = [
 name = "dokka-menu-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-scene",
  "dokka-theme",
@@ -1003,6 +1017,7 @@ version = "0.1.0"
 name = "dokka-music-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1021,6 +1036,7 @@ dependencies = [
 name = "dokka-network-panel"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-scene",
  "dokka-switch",
@@ -1031,6 +1047,7 @@ dependencies = [
 name = "dokka-notification"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-liquid",
  "dokka-scene",
  "dokka-text-field",
@@ -1041,6 +1058,7 @@ dependencies = [
 name = "dokka-page-dots"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
@@ -1067,6 +1085,7 @@ dependencies = [
 name = "dokka-preview-card"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-liquid",
  "dokka-popover",
@@ -1085,6 +1104,9 @@ dependencies = [
 [[package]]
 name = "dokka-scene"
 version = "0.1.0"
+dependencies = [
+ "dokka-glass",
+]
 
 [[package]]
 name = "dokka-search-field"
@@ -1152,6 +1174,7 @@ version = "0.1.0"
 dependencies = [
  "dokka-checkbox",
  "dokka-dropdown-list",
+ "dokka-glass",
  "dokka-liquid",
  "dokka-scene",
  "dokka-switch",
@@ -1163,6 +1186,7 @@ dependencies = [
 name = "dokka-sidebar"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1180,6 +1204,7 @@ dependencies = [
 name = "dokka-spotlight"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-icons",
  "dokka-liquid",
  "dokka-scene",
@@ -1261,6 +1286,7 @@ dependencies = [
 name = "dokka-tooltip"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-scene",
  "dokka-theme",
 ]
@@ -1287,6 +1313,7 @@ dependencies = [
  "dokka-dock",
  "dokka-dropdown-list",
  "dokka-dropdown-menu",
+ "dokka-glass",
  "dokka-gradual-blur",
  "dokka-icons",
  "dokka-language-panel",
@@ -1340,6 +1367,7 @@ name = "dokka-update-card"
 version = "0.1.0"
 dependencies = [
  "dokka-button",
+ "dokka-glass",
  "dokka-icons",
  "dokka-model",
  "dokka-scene",
@@ -1363,6 +1391,7 @@ dependencies = [
 name = "dokka-volume-hud"
 version = "0.1.0"
 dependencies = [
+ "dokka-glass",
  "dokka-liquid",
  "dokka-scene",
  "dokka-theme",
@@ -1373,6 +1402,7 @@ name = "dokka-volume-panel"
 version = "0.1.0"
 dependencies = [
  "dokka-dropdown-menu",
+ "dokka-glass",
  "dokka-icons",
  "dokka-model",
  "dokka-scene",
@@ -1415,6 +1445,7 @@ name = "dokka-win-composition"
 version = "0.1.0"
 dependencies = [
  "dokka-button",
+ "dokka-glass",
  "dokka-icons",
  "dokka-scene",
  "dokka-theme",
